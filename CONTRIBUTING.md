@@ -76,4 +76,8 @@ You may use them; much of TepUI is written with them. You answer for what you se
 
 ## License
 
-Contributions are under the [Apache License 2.0](LICENSE), as its section 5 says. Only send in what you have the right to. If you adapt code from another project, say so in the pull request, keep its copyright notice, and add it to [NOTICE](NOTICE).
+TepUI is under the [Apache License 2.0](LICENSE), and so are contributions to it.
+
+Before we merge your first pull request, we ask you to sign the [Contributor License Agreement](CLA.md) with Vindhya Data Science Inc., which runs the project. You keep the copyright in your work and can use it as you like. Vindhya gets a permanent license to use, change and distribute it, also under other terms, and to any patents of yours that it needs. If your employer has rights to what you write, you need their permission.
+
+Only send in what you have the right to. If you adapt code from another project, say so in the pull request, keep its copyright notice, and add it to [NOTICE](NOTICE).
