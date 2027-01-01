@@ -259,6 +259,7 @@ public struct Stepper<LabelView: View>: _ControlView {
         environment: EnvironmentValues,
         modifiers: ModifierContext
     ) {
+        if _LabeledFields.showsTitle(customLabel == nil && steps == nil ? title : nil, before: self, isPicker: true, on: node, reconciler: reconciler, environment: environment, modifiers: modifiers) { return }
         let hidesLabel = modifiers.labelsHidden ?? environment.inheritedStyles.labelsHidden == true
         if let steps {
             reconciler.releaseWidget(of: node)

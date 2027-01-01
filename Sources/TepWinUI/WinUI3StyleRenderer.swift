@@ -44,7 +44,7 @@ package enum WinUI3StyleRenderer {
         case .callout: return 13
         case .footnote: return 12
         case .caption: return 12
-        case .caption2: return 11
+        case .caption2: return 12 // Windows has no smaller text
         }
     }
 

@@ -179,6 +179,7 @@ public struct DatePicker: _ControlView {
             label: _StyleContent(Text(verbatim: title)), selection: selection, minimumDate: range?.lowerBound, maximumDate: range?.upperBound,
             displayedComponents: displayedComponents, title: title
         )) { return }
+        if _LabeledFields.showsTitle(environment.inheritedStyles.showsCalendar == true ? nil : title, before: self, isPicker: true, on: node, reconciler: reconciler, environment: environment, modifiers: modifiers) { return }
         var props = WidgetProperties()
         props.title = title
         props.doubleValue = selection.wrappedValue.timeIntervalSince1970
@@ -235,6 +236,7 @@ public struct ColorPicker: _ControlView {
         environment: EnvironmentValues,
         modifiers: ModifierContext
     ) {
+        if _LabeledFields.showsTitle(title, before: self, isPicker: true, on: node, reconciler: reconciler, environment: environment, modifiers: modifiers) { return }
         var props = WidgetProperties()
         props.title = title
         props.color = selection.wrappedValue.value

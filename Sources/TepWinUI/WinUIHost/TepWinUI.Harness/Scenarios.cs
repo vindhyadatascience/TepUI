@@ -521,6 +521,7 @@ public static class Scenarios
         ["windowtabs"] = new Scenario("windowtabs", tepui_demo_create_winui_windowtabs_session, CheckWindowTabsAsync),
         ["overlaysizes"] = new Scenario("overlaysizes", tepui_demo_create_winui_overlaysizes_session, CheckOverlaySizesAsync),
         ["paddedframes"] = new Scenario("paddedframes", tepui_demo_create_winui_paddedframes_session, CheckPaddedFramesAsync),
+        ["formcards"] = new Scenario("formcards", tepui_demo_create_winui_formcards_session, CheckFormCardsAsync),
         ["mapandtips"] = new Scenario("mapandtips", tepui_demo_create_winui_mapandtips_session, CheckMapAndTipsAsync),
         ["stackframes"] = new Scenario("stackframes", tepui_demo_create_winui_stackframes_session, CheckStackFramesAsync),
         ["spokenactions"] = new Scenario("spokenactions", tepui_demo_create_winui_spokenactions_session, CheckSpokenActionsAsync),
@@ -5539,6 +5540,49 @@ public static class Scenarios
     }
 
     /// <summary>A Form scrolls and insets its rows (TepFormDemoView, docs/conformance/containers.md).</summary>
+    [DllImport("TepApp")]
+    private static extern ulong tepui_demo_create_winui_formcards_session();
+
+    /// <summary>TepFormCardsDemoView: containers.form-cards, and what has a surface of its own or asks for none.</summary>
+    private static async Task CheckFormCardsAsync(HarnessContext ctx)
+    {
+        await Task.Delay(300);
+        await ctx.CaptureAsync("first");
+        FrameworkElement? Card(string text)
+        {
+            DependencyObject? at = ctx.TextBlockWith(text);
+            while (at is not null and not TepListRow { IsCard: true }) at = VisualTreeHelper.GetParent(at);
+            return at as FrameworkElement;
+        }
+        static Windows.UI.Color? ColorOf(FrameworkElement? card) => ((card as Grid)?.Background as SolidColorBrush)?.Color;
+        var (reminders, units, whole, sheet) = (Card("Reminders"), Card("Units"), Card("Whole row"), Card("With a sheet"));
+        ctx.Expect(reminders is not null && units is not null && whole is not null && sheet is not null, "containers.form-cards: a switch, a picker, a plain button and a row with a sheet should be on cards");
+        ctx.Expect(Card("On the page") is null && Card("Details") is null && Card("Add a row") is null, "containers.form-cards: a clear row, a group and a button should be on no card");
+        ctx.Expect(ColorOf(Card("Colored")) is { A: 255 } own && own != ColorOf(reminders), "containers.form-cards: a row's own background should be that of its card");
+        if (reminders is null || units is null) return;
+        var (first, second) = (ctx.BoundsOf(reminders), ctx.BoundsOf(units));
+        ctx.Expect(first.Height is >= 47 and <= 51 && second.Height is >= 47 and <= 51 && Math.Abs(second.Top - first.Bottom - 4) <= 1,
+            $"containers.form-cards: cards should be 48 high and 4 apart ({first.Height:F0}, {second.Height:F0}, {second.Top - first.Bottom:F1})");
+        var choice = ctx.Find<ComboBox>(_ => true);
+        ctx.Expect(choice is not null && ctx.BoundsOf(choice).Left > first.Left + first.Width / 2 && Math.Abs(first.Right - ctx.BoundsOf(choice).Right - 16) <= 1 && choice.Header is null &&
+            Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(choice) == "Units", "containers.form-cards: a picker should be at the end of its card, with its title at the start and as its name");
+        // A link to a page is a card too, and can be pressed anywhere.
+        var link = ctx.Find<Button>(b => VisualTreeDump.TextOf(b).Contains("Profile"));
+        ctx.Expect(link is not null && Math.Abs(ctx.BoundsOf(link).Left - first.Left) <= 1 && Math.Abs(ctx.BoundsOf(link).Right - first.Right) <= 1 && Math.Abs(first.Top - ctx.BoundsOf(link).Bottom - 4) <= 1 &&
+            VisualTreeDump.Walk(link).OfType<FontIcon>().Any(i => ctx.BoundsOf(i).Right > first.Right - 32), "containers.form-cards: a link should be as wide as the cards, with an arrow at its end");
+        ctx.Expect(link is not null && Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(link)?.GetName() == "Profile", "containers.form-cards: a link should be called by its title");
+        await ctx.InvokeButtonAsync("Add a row");
+        await ctx.ExpectSoonAsync("One more", "containers.form-cards: a row should come");
+        await Task.Delay(200);
+        ctx.Expect(Card("One more") is not null && Card("With a sheet") is not null, "containers.form-cards: a row that comes later should be on a card, and the others stay");
+        if (Card("One more") is { } more && Card("With a sheet") is { } last)
+            ctx.Expect(Math.Abs(ctx.BoundsOf(last).Top - ctx.BoundsOf(more).Bottom - 4) <= 1, $"containers.form-cards: a card with a sheet should be as near as others, not {ctx.BoundsOf(last).Top - ctx.BoundsOf(more).Bottom:F1}");
+        await ctx.CaptureAsync("more");
+        if (link is null) return;
+        await ctx.InvokeAsync(link, "Profile");
+        await ctx.ExpectSoonAsync("The profile", "containers.form-cards: the link should open its page");
+    }
+
     private static async Task CheckFormAsync(HarnessContext ctx)
     {
         await Task.Delay(200);
@@ -5547,27 +5591,38 @@ public static class Scenarios
         if (scroller is null) return;
         var edges = ctx.BoundsOf(scroller);
         var field = ctx.Find<TextBox>(_ => true);
-        ctx.Expect(field is not null && Math.Abs(ctx.BoundsOf(field).Left - edges.Left - 16) <= 1 && Math.Abs(edges.Right - ctx.BoundsOf(field).Right - 16) <= 1,
-            "containers.form: a text field should fill the form, 16 in from both edges");
+        ctx.Expect(field is not null && Math.Abs(ctx.BoundsOf(field).Left - edges.Left - 32) <= 1 && Math.Abs(edges.Right - ctx.BoundsOf(field).Right - 32) <= 1,
+            "containers.form: a text field should fill its card, 16 in from its edges");
         foreach (var text in new[] { "Owner", "Entry 0 of 0" })
         {
-            ctx.Expect(ctx.BoundsOfText(text) is { } b && Math.Abs(b.Left - edges.Left - 16) <= 1, $"containers.form: '{text}' should start 16 from the edge");
+            ctx.Expect(ctx.BoundsOfText(text) is { } b && Math.Abs(b.Left - edges.Left - 32) <= 1, $"containers.form: '{text}' should start 16 from the edge of its card");
         }
-        ctx.Expect(ctx.BoundsOfText("Nobody") is { } trailing && Math.Abs(edges.Right - trailing.Right - 16) <= 1, "containers.form: a row's trailing text should end 16 from the edge");
+        ctx.Expect(ctx.BoundsOfText("Nobody") is { } trailing && Math.Abs(edges.Right - trailing.Right - 32) <= 1, "containers.form: a row's trailing text should end 16 from the edge of its card");
         var save = ctx.Find<Button>(b => VisualTreeDump.TextOf(b) == "Save draft");
         ctx.Expect(save is { BorderThickness.Left: > 0 } && ctx.BoundsOf(save).Width < 200 && Math.Abs(ctx.BoundsOf(save).Left - edges.Left - 16) <= 1,
             "containers.form: a button should stay a bordered button at the leading edge");
+        // containers.form-cards: each row is on a card, 4 from the next one. Buttons and the footer are on none.
+        Windows.Foundation.Rect Card(string text)
+        {
+            DependencyObject? at = ctx.TextBlockWith(text);
+            while (at is not null && !(at is Grid { BorderThickness.Left: 1, CornerRadius.TopLeft: 4, Background: SolidColorBrush { Color.A: > 0 } })) at = VisualTreeHelper.GetParent(at);
+            return at is FrameworkElement card ? ctx.BoundsOf(card) : default;
+        }
+        var (cityCard, countryCard) = (Card("City"), Card("Country of residence"));
+        ctx.Expect(Math.Abs(cityCard.Left - edges.Left - 16) <= 1 && Math.Abs(edges.Right - cityCard.Right - 16) <= 1 && cityCard.Height is >= 47 and <= 50 && Math.Abs(countryCard.Top - cityCard.Bottom - 4) <= 1,
+            $"containers.form-cards: rows should be on cards, 16 from the edges and 4 apart ({cityCard.Left:F0} to {cityCard.Right:F0}, {cityCard.Height:F0} high, {countryCard.Top - cityCard.Bottom:F1} apart)");
+        ctx.Expect(Card("Drafts stay on this device.").Width == 0 && Card("Save draft").Width == 0, "containers.form-cards: a footer and a button should be on no card");
         // containers.form.labeled-fields: under one another they have one width, at the end of their
         // rows, whatever their labels. In a narrow window they give way to the labels.
         Windows.Foundation.Rect Field(string prompt) => ctx.Find<TextBox>(b => b.PlaceholderText == prompt) is { } box ? ctx.BoundsOf(box) : default;
         var (city, country) = (Field("The city"), Field("The country"));
-        ctx.Expect(Math.Abs(city.Width - 240) <= 1 && Math.Abs(country.Width - 240) <= 1 && Math.Abs(edges.Right - city.Right - 16) <= 1 && Math.Abs(edges.Right - country.Right - 16) <= 1,
-            $"containers.form.labeled-fields: both should be 240 wide and end 16 from the edge (from {city.Left:F0} and {country.Left:F0} to {city.Right:F0} and {country.Right:F0} in {edges.Right:F0})");
+        ctx.Expect(Math.Abs(city.Width - 240) <= 1 && Math.Abs(country.Width - 240) <= 1 && Math.Abs(edges.Right - city.Right - 32) <= 1 && Math.Abs(edges.Right - country.Right - 32) <= 1,
+            $"containers.form.labeled-fields: both should be 240 wide and end 16 from the edge of their cards (from {city.Left:F0} and {country.Left:F0} to {city.Right:F0} and {country.Right:F0} in {edges.Right:F0})");
         // containers.form.field-titles: a field with a prompt has its title before it, also with text in it, and is named by it.
         foreach (var (title, titled) in new (string, FrameworkElement?)[] { ("Nickname", ctx.Find<TextBox>(b => b.PlaceholderText == "Short name")), ("Door code", ctx.Find<PasswordBox>(b => b.PlaceholderText == "Six digits")) })
         {
             var place = titled is null ? default : ctx.BoundsOf(titled);
-            ctx.Expect(titled is not null && ctx.BoundsOfText(title) is { } before && Math.Abs(before.Left - edges.Left - 16) <= 1 && before.Right <= place.Left &&
+            ctx.Expect(titled is not null && ctx.BoundsOfText(title) is { } before && Math.Abs(before.Left - edges.Left - 32) <= 1 && before.Right <= place.Left &&
                 Math.Abs((before.Top + before.Bottom) - (place.Top + place.Bottom)) <= 4 && Math.Abs(place.Left - city.Left) <= 1 && Math.Abs(place.Right - city.Right) <= 1,
                 $"containers.form.field-titles: '{title}' should be at the row's start, level with its field, and the field under the others ({place.Left:F0} to {place.Right:F0})");
             var name = titled is null ? null : Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(titled)?.GetName();
@@ -5579,7 +5634,7 @@ public static class Scenarios
         await Task.Delay(600);
         await ctx.CaptureAsync("narrow");
         var (narrow, label) = (Field("The country"), ctx.BoundsOfText("Country of residence") ?? default);
-        ctx.Expect(Math.Abs(label.Width - (labelWidth ?? 0)) <= 1 && narrow.Left >= label.Right && narrow.Width is > 40 and < 200 && Math.Abs(ctx.BoundsOf(scroller).Right - narrow.Right - 16) <= 1,
+        ctx.Expect(Math.Abs(label.Width - (labelWidth ?? 0)) <= 1 && narrow.Left >= label.Right && narrow.Width is > 40 and < 200 && Math.Abs(ctx.BoundsOf(scroller).Right - narrow.Right - 32) <= 1,
             $"containers.form.labeled-fields: a narrow window should keep the label whole ({label.Width:F0} of {labelWidth:F0}) and the field in the row ({narrow.Left:F0} to {narrow.Right:F0})");
         ctx.Window.AppWindow.Resize(size);
         await Task.Delay(600);
@@ -5593,7 +5648,7 @@ public static class Scenarios
         // An update lays the rows out again: their insets must not add up.
         await ctx.InvokeButtonAsync("Save draft");
         await ctx.InvokeButtonAsync("Save draft");
-        ctx.Expect(ctx.BoundsOfText("Entry 0 of 2") is { } again && Math.Abs(again.Left - edges.Left - 16) <= 1, "containers.form: rows should keep their inset after an update");
+        ctx.Expect(ctx.BoundsOfText("Entry 0 of 2") is { } again && Math.Abs(again.Left - edges.Left - 32) <= 1, "containers.form: rows should keep their inset after an update");
         // present.group: every section stays when an alert is attached to the group they are in,
         // also one added later.
         var tops = new[] { "Plan", "Free", "Devices", "This computer", "Notice", "Saved to this computer" }.Select(t => ctx.BoundsOfText(t)?.Top).ToList();

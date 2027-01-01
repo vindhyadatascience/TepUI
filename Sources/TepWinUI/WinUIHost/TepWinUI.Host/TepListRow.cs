@@ -103,6 +103,20 @@ internal sealed class TepListRow : Grid
     /// </summary>
     public bool IsPlain { get; set; }
 
+    /// <summary>A plain row of a form: on a card, as the rows of Windows' own settings are.</summary>
+    public bool IsCard
+    {
+        get => _isCard;
+        set
+        {
+            if (_isCard == value) return;
+            _isCard = value;
+            BorderThickness = new Thickness(value ? 1 : 0);
+            Paint();
+        }
+    }
+
+    private bool _isCard;
     private Brush? _own, _rest;
 
     /// <summary>The row's own background, which also stays when the row is selected, and the one it has while nothing is done with it.</summary>
@@ -166,6 +180,12 @@ internal sealed class TepListRow : Grid
     {
         _indicator.Visibility = _isSelected ? Visibility.Visible : Visibility.Collapsed;
         _indicator.Background = TepWinUIRenderer.ThemeBrush("AccentFillColorDefaultBrush", ActualTheme);
+        if (_isCard)
+        {
+            Background = _own ?? TepWinUIRenderer.ThemeBrush("CardBackgroundFillColorDefaultBrush", ActualTheme);
+            BorderBrush = TepWinUIRenderer.ThemeBrush("CardStrokeColorDefaultBrush", ActualTheme);
+            return;
+        }
         Background = _own ?? (!IsEnabled || !(_isSelected || _isHovered || _isPressed)
             ? _rest ?? new SolidColorBrush(Microsoft.UI.Colors.Transparent) // which can still be clicked
             : TepWinUIRenderer.ThemeBrush(_isPressed ? "SubtleFillColorTertiaryBrush" : "SubtleFillColorSecondaryBrush", ActualTheme));

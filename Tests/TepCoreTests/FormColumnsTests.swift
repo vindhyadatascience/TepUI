@@ -155,4 +155,37 @@ struct FormColumnsTests {
         #expect(shown(backend).texts == ["Names", "Year"]) // the section's heading is a text there
         reconciler.unmount()
     }
+
+    @Test("Pickers in a grouped form can have their titles at the start of the row, and keep them as names")
+    func titlesOfPickers() throws {
+        struct Rows: View {
+            var body: some View {
+                Picker("Units", selection: .constant(1)) { Text("Metric").tag(1) }
+                Picker("Inline", selection: .constant(1)) { Text("One").tag(1) }.pickerStyle(.inline)
+                Picker("Hidden", selection: .constant(1)) { Text("Two").tag(1) }.labelsHidden()
+                HStack { Picker("Inside", selection: .constant(1)) { Text("Three").tag(1) } }
+                DatePicker("Day", selection: .constant(Date(timeIntervalSince1970: 0)))
+                DatePicker("Month", selection: .constant(Date(timeIntervalSince1970: 0))).datePickerStyle(.graphical)
+                Stepper("Count", value: .constant(1), in: 0...5)
+            }
+        }
+        func texts(_ root: some View) -> Set<String> {
+            let backend = MockBackend(autoFlush: true), reconciler = Reconciler(backend: backend)
+            reconciler.mount(root)
+            defer { reconciler.unmount() }
+            return Set(backend.widgets.values.map(\.descriptor).filter { $0.kind == .text }.compactMap(\.properties.text))
+        }
+        let usual = _LabeledFields.areTitlesBeforeControls
+        defer { _LabeledFields.areTitlesBeforeControls = usual }
+        _LabeledFields.areTitlesBeforeControls = false
+        #expect(texts(Form { Rows() }).isDisjoint(with: ["Units", "Day", "Count"]))
+        _LabeledFields.areTitlesBeforeControls = true
+        #expect(texts(Form { Rows() }).intersection(["Units", "Inline", "Hidden", "Inside", "Day", "Month", "Count"]) == ["Units", "Day", "Count"])
+        #expect(texts(VStack { Rows() }).isDisjoint(with: ["Units", "Day", "Count"]))
+        let backend = MockBackend(autoFlush: true), reconciler = Reconciler(backend: backend)
+        reconciler.mount(Form { Rows() })
+        let units = try #require(backend.widgets.values.first { $0.descriptor.kind == .picker && $0.descriptor.properties.title == "Units" })
+        #expect(units.descriptor.properties.labelsHidden == true && units.descriptor.properties.accessibilityLabel == "Units")
+        reconciler.unmount()
+    }
 }

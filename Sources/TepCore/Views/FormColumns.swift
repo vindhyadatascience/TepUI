@@ -55,6 +55,16 @@ enum _LabeledFields {
         #endif
     }()
 
+    /// Whether the titles of pickers and steppers go before them too, at the start of the row. Windows' own controls have
+    /// theirs above them, and in its settings it is at the start of the card. Other platforms' rows do so by themselves.
+    static var areTitlesBeforeControls: Bool = {
+        #if os(Windows)
+        true
+        #else
+        false
+        #endif
+    }()
+
     /// Only a field that is the whole control, and has no width of its own.
     static func limit(_ properties: inout WidgetProperties, of node: ViewNode, in environment: EnvironmentValues) {
         guard let width, let control = environment.labeledControl else { return }
@@ -98,11 +108,11 @@ extension _LabeledFields {
     /// A field with a prompt that is a whole row of a grouped form: its title goes before it, as in a
     /// `LabeledContent`. The prompt is gone once there is text, and then nothing would say what it is.
     static func showsTitle(
-        _ title: String?, before field: some View, on node: ViewNode, reconciler: Reconciler,
+        _ title: String?, before field: some View, isPicker: Bool = false, on node: ViewNode, reconciler: Reconciler,
         environment: EnvironmentValues, modifiers: ModifierContext
     ) -> Bool {
         let id = node.identity.appending(.slot(91))
-        guard width != nil, environment.isInGroupedForm, environment.labeledControl == nil, let title, !title.isEmpty,
+        guard isPicker ? areTitlesBeforeControls : width != nil, environment.isInGroupedForm, environment.labeledControl == nil, let title, !title.isEmpty,
               (modifiers.labelsHidden ?? environment.inheritedStyles.labelsHidden) != true, isRow(node)
         else {
             if node.childrenByIdentity[id] != nil { reconciler.replaceChildren(of: node, with: []) } // it had one before
@@ -111,6 +121,7 @@ extension _LabeledFields {
         var own = modifiers
         let ofRow = own.takeRowModifiers()
         if own.accessibilityLabel == nil { own.accessibilityLabel = title }
+        if isPicker { own.labelsHidden = true }
         let row = HStack(spacing: 8) {
             Text(verbatim: title).accessibilityHidden(true)
             Spacer().layoutPriority(-1)

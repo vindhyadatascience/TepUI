@@ -1746,3 +1746,38 @@ private struct WindowBackgroundDemoApp: App {
 public func tepui_demo_create_winui_window_background_session() -> UInt64 {
     TepUIThread.withUIThread { TepWinUISessionRegistry.shared.createAppSession(WindowBackgroundDemoApp()) } ?? 0
 }
+
+/// What a form puts on cards, and what not (`containers.form-cards`).
+private struct TepFormCardsDemoView: View {
+    @State private var isOn = true
+    @State private var presses = 0
+    @State private var hasMore = false
+    @State private var unit = "Metric"
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Account") {
+                    NavigationLink("Profile") { Text("The profile") }
+                    Toggle("Reminders", isOn: $isOn)
+                    Picker("Units", selection: $unit) { ForEach(["Metric", "Imperial"], id: \.self) { Text($0) } }
+                    Button { presses += 1 } label: { HStack { Text("Whole row"); Spacer(); Text("\(presses)") } }.buttonStyle(.plain)
+                    Text("On the page").listRowBackground(Color.clear)
+                    Text("Colored").listRowBackground(Color.green)
+                    DisclosureGroup("Details") { Text("Inside") }
+                }
+                Section {
+                    Button("Add a row") { hasMore = true }
+                    if hasMore { Text("One more") }
+                    Text("With a sheet").sheet(isPresented: .constant(false)) { Text("Sheet") }
+                }
+            }
+            .navigationTitle("Settings")
+        }
+    }
+}
+
+@_cdecl("tepui_demo_create_winui_formcards_session")
+public func tepui_demo_create_winui_formcards_session() -> UInt64 {
+    TepUIThread.withUIThread { TepWinUISessionRegistry.shared.createSession { TepFormCardsDemoView() } } ?? 0
+}
