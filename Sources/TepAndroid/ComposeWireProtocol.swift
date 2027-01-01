@@ -369,6 +369,7 @@ package struct WireWidgetPayload: Codable, Equatable, Sendable {
     public let zoomID: String?
     public let keepsSideGestures: Bool?
     public let isDrawnAsOne: Bool?
+    public let truncationMode: String?
     public let isFocusSection: Bool?
     public let alignsByWriting: Bool?
     /// Of a sheet in a wide window; 0 is the size of the content.

@@ -928,7 +928,6 @@ package final class GTK4AdwaitaBackend: TepBackend {
         "network-wireless-offline-symbolic": ["dialog-warning-symbolic", "network-workgroup-symbolic"],
         "network-wireless-symbolic": ["network-workgroup-symbolic", "network-server-symbolic"],
         "night-light-symbolic": ["display-brightness-symbolic"],
-        "non-starred-symbolic": ["bookmark-new-symbolic"],
         "notifications-disabled-symbolic": ["audio-volume-muted-symbolic", "emblem-important-symbolic"],
         "object-flip-horizontal-symbolic": ["view-refresh-symbolic", "orientation-landscape-symbolic"],
         "object-rotate-left-symbolic": ["gesture-rotate-anticlockwise-symbolic", "view-refresh-symbolic"],
@@ -2075,6 +2074,12 @@ package final class GTK4AdwaitaBackend: TepBackend {
             case .center: 2
             case .bottom, .lastTextBaseline: 3
             }
+            let baseline: Int32 = switch descriptor.properties.verticalAlignment?.kind {
+            case .firstTextBaseline: 1
+            case .lastTextBaseline: 2
+            default: 0
+            }
+            tepui_stack_set_baseline(parentPtr, baseline)
             let hasSpacer = children.contains { liveWidgets[$0]?.kind == .spacer }
             // A spacer gets only its least length beside what fills the row.
             let filling = Set(children.filter { child in
@@ -2090,11 +2095,16 @@ package final class GTK4AdwaitaBackend: TepBackend {
                         tepui_widget_set_size_request(childPtr, Int32(minLen.rounded()), -1)
                     }
                 } else {
+                    let isLine = childDesc.kind == .divider && childDesc.properties.frame?.height == nil
                     if childDesc.kind == .divider {
                         tepui_orientable_set_vertical(childPtr, 1)
                     }
                     stackPlaces[childHandle] = (-1, crossAlign)
-                    if childDesc.properties.frame?.height == nil && expandsVertically(childHandle) {
+                    if isLine {
+                        // As high as the row, which doesn't grow for it.
+                        stackPlaces[childHandle] = (-1, 0)
+                        tepui_widget_set_align(childPtr, -1, 0)
+                    } else if childDesc.properties.frame?.height == nil && expandsVertically(childHandle) {
                         gtk_widget_set_vexpand(childPtr, 1)
                         tepui_widget_set_align(childPtr, -1, 0)
                     } else if childDesc.properties.frame?.height == nil && hasFixedRatio(childHandle) {
@@ -5977,7 +5987,8 @@ package final class GTK4AdwaitaBackend: TepBackend {
         case .trailing, .listRowSeparatorTrailing: 3
         }
         let cellVCode: Int32 = switch gridAlign.vertical.kind {
-        case .top, .firstTextBaseline: 1
+        case .firstTextBaseline: 4
+        case .top: 1
         case .center: 2
         case .bottom, .lastTextBaseline: 3
         }
@@ -5999,7 +6010,8 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 let rowCells = childMap[childHandle] ?? []
                 let rowVCode: Int32 = switch liveWidgets[childHandle]?.properties.verticalAlignment?.kind {
                 case nil: cellVCode
-                case .top, .firstTextBaseline: 1
+                case .firstTextBaseline: 4
+                case .top: 1
                 case .center: 2
                 case .bottom, .lastTextBaseline: 3
                 }
@@ -7893,7 +7905,9 @@ package final class GTK4AdwaitaBackend: TepBackend {
         case .image:
             let props = descriptor.properties
             let usePicture: Bool
-            if props.imageData != nil || props.imagePixels != nil || props.imageContentMode != nil {
+            if props.systemImage != nil {
+                usePicture = props.isOn == true // resizable: GtkImage keeps its size
+            } else if props.imageData != nil || props.imagePixels != nil || props.imageContentMode != nil {
                 usePicture = true
             } else if case .filePath = props.imageSource {
                 usePicture = true
@@ -8460,7 +8474,9 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 default: props.isOn == true ? 2 : 3
                 }
                 tepui_picture_set_content_fit(ptr, fitCode)
-                if showResized(props, in: ptr) {
+                if let symbol = props.systemImage {
+                    tepui_picture_set_symbol(ptr, Self.freedesktopIconName(for: symbol), symbolSize(props))
+                } else if showResized(props, in: ptr) {
                     // It is made for its size when it draws.
                 } else {
                     let (frameW, frameH) = resolvePictureTargetSize(for: handle, props: props)
@@ -8757,13 +8773,13 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 gtk_widget_set_vexpand(ptr, 0)
             }
             let align = frame.alignment
-            if descriptor.kind == .text && props.textAlignment == nil && (finiteW > 0 || finiteH > 0 || expandH || maxWidth > 0) {
+            if descriptor.kind == .text && (finiteW > 0 || finiteH > 0 || expandH || maxWidth > 0) {
                 let labelCode: Int32 = switch align.horizontal.kind {
                 case .leading, .listRowSeparatorLeading: 0
                 case .center: 1
                 case .trailing, .listRowSeparatorTrailing: 2
                 }
-                tepui_label_set_alignment(ptr, labelCode)
+                tepui_label_set_place(ptr, labelCode)
             }
             if descriptor.kind == .text {
                 let down: Float = switch align.vertical.kind {

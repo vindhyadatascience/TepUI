@@ -190,6 +190,8 @@ winui works layout: VStack(alignment: .leading) child
 android works test: layoutConformancePhone360dp
 [HStack]
 shared works HStack allocates least-flexible children first
+gtk works test: Rows stand on their text, lines of a text start together
+android works test: viewsOfARowStandOnTheFirstOrLastLine
 gtk works layout.hstack-top
 winui works layout: HStack(alignment: .top) child
 android works test: hStackKeepsTrailingControlsVisibleWithWrappedTextFieldAndLeadingMenu
@@ -209,6 +211,7 @@ gtk works test: Matrix: stacks, grids and layouts put their views
 winui works theme: theme.switch: Divider should change
 winui works canvas: stacks.divider: 17 between the texts
 android works device: a divider lies between
+gtk works test: Rows stand on their text, lines of a text start together
 [Grid]
 shared works contentMargins are inside the scroll view, and grid cells keep
 gtk works grid.columns-align
@@ -306,6 +309,7 @@ gtk works test: Matrix: room goes to a priority
 winui works arrangements: layout.measured: the text of higher priority should stay whole
 android shown test: drawingAndEffectsConformanceLiveRendering
 android works test: aViewOfHigherPriorityLeavesTheOthersOfItsRowTheirLeastWidth
+android works test: aViewOfHigherPriorityGetsItsWidthFirst
 [.ignoresSafeArea]
 gtk works test: Matrix: a picture from an address
 shared works What a view or modifier says reaches the host
@@ -718,6 +722,8 @@ gtk works test: GTK4: an image has its own size unless
 gtk works test: GTK4: an image that is larger than its place
 winui works styles: styles.image-mode: each image should take
 android works test: aLargeImageIsDecodedOffTheMainThreadAndKeepsItsPlace
+android works test: aResizableSymbolFillsItsFrame
+gtk works test: Rows stand on their text, lines of a text start together
 winui works pagelooks: styles.symbol-scale: a large symbol
 winui works picturemodes: drawing.resized-images: caps should keep their size
 winui works picturemodes: styles.template-image: a button that is off should have another color

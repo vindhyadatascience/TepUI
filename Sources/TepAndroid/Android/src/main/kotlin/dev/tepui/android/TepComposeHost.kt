@@ -1089,7 +1089,12 @@ internal fun TepRenderNode(
                     },
                     maxLines = node.lineLimit ?: Int.MAX_VALUE,
                     minLines = minOf(node.bars.own.minLines, node.lineLimit ?: Int.MAX_VALUE),
-                    overflow = TextOverflow.Ellipsis,
+                    // Android can't shorten several lines there.
+                    overflow = when (node.bars.own.truncationMode.takeIf { node.lineLimit == 1 }) {
+                        "head" -> TextOverflow.StartEllipsis
+                        "middle" -> TextOverflow.MiddleEllipsis
+                        else -> TextOverflow.Ellipsis
+                    },
                     onTextLayout = { result ->
                         partPaints.place(result)
                         textScale = measurer?.let { tepTextScale(result, textScale, node.minimumScaleFactor, it) } ?: 1f
@@ -2348,7 +2353,7 @@ internal fun TepRenderNode(
             }
             val sectionEnds = tepSectionEnds(node, store)
             if (sharesWidth && !hasFillingSibling && sectionEnds == null && node.children.none(isLimited) &&
-                node.children.any { store.nodes[it]?.kind == "spacer" }
+                node.children.any { id -> store.nodes[id]?.let { it.kind == "spacer" || (it.layoutPriority ?: 0f) != 0f } == true }
             ) {
                 CompositionLocalProvider(LocalTepInHorizontalRow provides true) { TepSpacedRow(node, store, bridge, baseModifier, alignment) }
             } else Row(
@@ -3758,7 +3763,15 @@ private fun TepImageNode(
         val iconVector = resolveMaterialIcon(node.materialIcon ?: "help_outline")
         val paint = tepForegroundBrush(node, colorScheme)
         val iconDesc = node.accessibilityLabel ?: node.title
-        if (hasFixedFrame) {
+        if (node.imageResizable) {
+            Image(
+                painter = androidx.compose.ui.graphics.vector.rememberVectorPainter(iconVector),
+                contentDescription = iconDesc,
+                colorFilter = ColorFilter.tint(iconTint),
+                contentScale = resizableScale(node),
+                modifier = modifier.paintedOver(paint),
+            )
+        } else if (hasFixedFrame) {
             Box(
                 modifier = modifier,
                 contentAlignment = resolveFrameAlignment(node.frameHorizontalAlignment, node.frameVerticalAlignment),

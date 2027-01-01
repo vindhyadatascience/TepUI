@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.max
 
 /**
- * An `HStack` with a `Spacer`: the views get their widths first, and the spacers share what is left. The weights of a
+ * An `HStack` with a `Spacer` or a `.layoutPriority`: the views get their widths first, and the spacers share what is left. The weights of a
  * `Row` can't do that, since a view that uses less than its share leaves a gap. Of several texts the longest gives way.
  * A view of higher priority leaves the others the least width that they can have.
  */
@@ -50,7 +50,9 @@ internal fun TepSpacedRow(node: TepWidgetNode, store: TepStore, bridge: TepEvent
         val least = IntArray(views.size)
         if (constraints.hasBoundedWidth) for (index in order) if (order.any { priority(it) > priority(index) }) {
             // Some views, such as lazy ones, can't tell theirs.
-            least[index] = runCatching { measurables[index].minIntrinsicWidth(constraints.maxHeight) }.getOrDefault(0)
+            val its = runCatching { measurables[index].minIntrinsicWidth(constraints.maxHeight) }.getOrDefault(0)
+            // A text can be as short as an ellipsis.
+            least[index] = if (views[index]?.kind == "text") minOf(its, 16.dp.roundToPx()) else its
         }
         order.forEachIndexed { place, index ->
             val sharing = if (lengths[index] == 0) 1 else order.drop(place).count { priority(it) == priority(index) }

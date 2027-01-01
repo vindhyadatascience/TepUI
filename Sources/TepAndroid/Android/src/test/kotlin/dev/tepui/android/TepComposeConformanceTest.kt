@@ -6003,6 +6003,45 @@ class TepComposeConformanceTest {
         assertEquals("sun.big", tepSpokenName("sun.big"))
     }
 
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h800dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aViewOfHigherPriorityGetsItsWidthFirst() {
+        show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "hStack", "spacing": 8, "width": 120 } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "text", "text": "the first", "lineLimit": 1, "layoutPriority": 1 } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "text", "text": "the second", "lineLimit": 1 } }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 3] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        fun isCut(text: String): Boolean {
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            composeRule.onNodeWithText(text).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            return results.single().isLineEllipsized(0)
+        }
+        assertEquals(listOf(false, true), listOf(isCut("the first"), isCut("the second")))
+    }
+
+    /** As iOS: the symbol is as large as its frame, and a text is shortened where it says. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h800dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aResizableSymbolFillsItsFrame() {
+        val (store, _) = show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "vStack", "width": 200, "height": 200, "background": { "r": 1, "g": 1, "b": 1, "a": 1 } } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "image", "systemImage": "star.fill", "materialIcon": "star", "imageResizable": true, "width": 200, "height": 100, "foreground": { "r": 1, "g": 0, "b": 0, "a": 1 } } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "text", "text": "a text that is much longer than its frame", "width": 100, "lineLimit": 1, "truncationMode": "middle" } }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 3] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        composeRule.onNodeWithText("a text", substring = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        assertEquals(androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis, results.single().layoutInput.overflow)
+        val picture = composeRule.runOnIdle { TepPictures.draw(TepPictures.activity!!.get()!!, store, RecordingBridge(), -1.0, -1.0, 1.0) }!!
+        val red = (0 until picture.width).filter { x -> (0 until picture.height).any { y -> picture.getPixel(x, y) == 0xFFFF0000.toInt() } }
+        assertTrue("${red.minOrNull()} to ${red.maxOrNull()}", red.isNotEmpty() && red.last() - red.first() > 140)
+    }
+
     /** Two rows, whose swipe actions are Pin, and Delete and Flag. */
     private fun showSwipedRows(allowsFullSwipe: Boolean): RecordingBridge {
         fun row(at: Int, name: String) = arrayOf(
