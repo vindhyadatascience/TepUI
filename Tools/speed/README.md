@@ -1,7 +1,7 @@
 # Speed
 
-How long TepUI's core takes for a change on a screen with a thousand rows: from the event until the widgets that change are
-known. The host's own work (layout and drawing) isn't in it. The median of 40 changes is printed.
+How long TepUI's core takes for a change on a screen with a thousand rows, and on one with views deep in others: from the event
+until the widgets that change are known. The host's own work (layout and drawing) isn't in it. The median of 40 changes is printed.
 
 ```bash
 swift run -c release -Xswiftc -enable-testing --package-path Tools/speed

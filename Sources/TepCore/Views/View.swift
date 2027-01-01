@@ -155,6 +155,9 @@ public struct TupleView<each Content: View>: _BuiltinView, _ComparedInput {
     /// the stack, and a screen would be thousands of bytes in each.
     private final class Storage: @unchecked Sendable {
         let value: (repeat each Content)
+        /// Another one that this was compared with and isn't the same as. Each view around asks again, so that what changes
+        /// deep inside would be looked for once for every level.
+        @MainActor var different: ObjectIdentifier?
         init(_ value: (repeat each Content)) { self.value = value }
     }
 
@@ -167,8 +170,12 @@ public struct TupleView<each Content: View>: _BuiltinView, _ComparedInput {
 
     func isSameInput(as other: Self) -> Bool {
         if storage === other.storage { return true }
+        if storage.different == ObjectIdentifier(other.storage) { return false }
         for (first, second) in repeat (each value, each other.value) {
-            if !SameInputs.areSame(first, second) { return false }
+            if !SameInputs.areSame(first, second) {
+                storage.different = ObjectIdentifier(other.storage)
+                return false
+            }
         }
         return true
     }
