@@ -2390,9 +2390,9 @@ def screens_of_the_second_half():
     show("projection", "projections")
     stands_still()
     picture = Picture()
-    picture.shows("a sheared view leans", "sheared", (0.2, 0.05, "red"), (0.2, 0.9, "white"), (1.8, 0.9, "red"), (1.8, 0.05, "white"))
+    picture.shows("a sheared view leans", "sheared", (0.1, 0.05, "red"), (0.1, 0.9, "white"), (0.9, 0.9, "red"), (0.9, 0.05, "white"))
     # Its right side is half as far away from the left as without it, and half as high.
-    picture.shows("a view in perspective gets smaller with the distance", "far", (0.04, 0.9, "blue"), (0.46, 0.4, "blue"), (0.46, 0.65, "white"), (0.6, 0.1, "white"))
+    picture.shows("a view in perspective gets smaller with the distance", "far", (0.02, 0.9, "blue"), (0.23, 0.4, "blue"), (0.23, 0.65, "white"), (0.3, 0.1, "white"))
 
     show("ownStops", "asked 0 place 0")
     left, top, right, bottom = bounds(find("own tiles"))
