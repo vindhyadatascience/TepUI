@@ -84,7 +84,13 @@ class Driver:
         return (left + right) // 2, (top + bottom) // 2
 
     def tap(self, name):
-        self.shell("input tap %d %d" % self.middle(self.find(name, acts=True)))
+        # A slow emulator takes its time to open a menu, and says nothing of the screen while something on it moves.
+        end = time.time() + 15
+        while not (control := self.find(name, acts=True)):
+            if time.time() > end:
+                raise LookupError(f"no {name!r} to tap; on screen: {self.names()}")
+            time.sleep(0.2)
+        self.shell("input tap %d %d" % self.middle(control))
         time.sleep(0.5)
 
     def hold(self, name):
