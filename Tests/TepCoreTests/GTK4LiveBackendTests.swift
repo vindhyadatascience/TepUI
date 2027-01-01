@@ -261,6 +261,8 @@ struct GTK4LiveBackendTests {
         textShadowProps.shadowColor = .black
         let textShadowCSS = GTK4StyleRenderer.cssRules(for: textShadowProps, handle: WidgetHandle(rawValue: 71), kind: .text)
         #expect(textShadowCSS.contains("text-shadow: 1px 2px 4px"))
+        #expect(GTK4StyleRenderer.cssRules(for: textShadowProps, handle: WidgetHandle(rawValue: 72), kind: .vStack).contains("drop-shadow(1px 2px 4px"))
+        textShadowProps.backgroundColor = .white
         let boxShadowCSS = GTK4StyleRenderer.cssRules(for: textShadowProps, handle: WidgetHandle(rawValue: 72), kind: .vStack)
         #expect(boxShadowCSS.contains("box-shadow: 1px 2px 4px"))
 

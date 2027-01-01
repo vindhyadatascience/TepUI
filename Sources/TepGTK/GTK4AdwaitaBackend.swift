@@ -210,8 +210,14 @@ package enum GTK4StyleRenderer {
 
         if let bg = properties.backgroundColor ?? (kind == .colorPicker ? nil : properties.color) {
             declarations.append("background-color: \(cssColor(bg, role: .background));")
-            if kind == .color || kind == .shape, properties.backgroundColor != nil, let color = properties.color.map({ cssColor($0, role: .background) }) {
-                declarations.append("background-image: linear-gradient(\(color), \(color));") // in front of its background
+            if kind == .color || kind == .shape, let color = properties.color.map({ cssColor($0, role: .background) }) {
+                // In front of its background, and not in the padding between them.
+                if properties.backgroundColor != nil {
+                    declarations.append("background-image: linear-gradient(\(color), \(color)), none;")
+                    declarations.append("background-clip: content-box, border-box;")
+                } else {
+                    declarations.append("background-clip: content-box;")
+                }
             }
         }
 
@@ -259,14 +265,16 @@ package enum GTK4StyleRenderer {
         }
 
         var filterParts: [String] = []
-        if let shadowRadius = properties.shadowRadius, shadowRadius > 0 {
+        if let shadowRadius = properties.shadowRadius {
+            // Of its own box if that is painted, else of what is drawn in it, as in a stack or beside a padding.
+            let isBox = declarations.contains { $0.hasPrefix("background") }
             let sx = Int((properties.shadowX ?? 0).rounded())
             let sy = Int((properties.shadowY ?? 0).rounded())
             let sr = Int(shadowRadius.rounded())
             let sc = cssColor(properties.shadowColor ?? .black)
-            if kind == .text {
+            if kind == .text, !isBox {
                 declarations.append("text-shadow: \(sx)px \(sy)px \(sr)px \(sc);")
-            } else if kind == .image {
+            } else if kind == .image || !isBox {
                 filterParts.append("drop-shadow(\(sx)px \(sy)px \(sr)px \(sc))")
             } else {
                 declarations.append("box-shadow: \(sx)px \(sy)px \(sr)px \(sc);")
@@ -7296,7 +7304,7 @@ package final class GTK4AdwaitaBackend: TepBackend {
             if ancProps.measuresIdealHeight == true { return 0 }
 
             if let limit = ancProps.frame?.width ?? ancProps.frame?.maxWidth, limit.isFinite, limit > 0 {
-                if ancProps.paddingInsideFrame == true || ancProps.paddingInsideBackground == true,
+                if ancProps.paddingInsideFrame == true || (ancProps.paddingInsideBackground == true && ancProps.paddingAroundFrame == (0, 0)),
                    let pad = ancProps.padding {
                     inset += Double(pad.leading + pad.trailing)
                 }
@@ -8674,8 +8682,9 @@ package final class GTK4AdwaitaBackend: TepBackend {
                     finiteW = max(1, Int32((Double(finiteH) * ratio).rounded()))
                 }
             }
+            let around = props.paddingAroundFrame
             if finiteW > 0 || finiteH > 0 {
-                tepui_widget_set_size_request(ptr, finiteW, finiteH)
+                tepui_widget_set_size_request(ptr, finiteW > 0 ? finiteW + around.width : finiteW, finiteH > 0 ? finiteH + around.height : finiteH)
             }
             if descriptor.kind == .group, props.gestureKind == nil, props.windowTabs == nil {
                 let width = frame.width.map { $0.isFinite ? Int32($0.rounded()) : 0 } ?? 0
@@ -8687,7 +8696,7 @@ package final class GTK4AdwaitaBackend: TepBackend {
             }
             let maxWidth = limit(of: handle, .horizontal)
             let maxHeight = (props.placedHeight ?? answer).map { Int32(max(1, min($0.rounded(), 100_000))) } ?? limit(of: handle, .vertical)
-            tepui_widget_set_limits(ptr, maxWidth, maxHeight)
+            tepui_widget_set_limits(ptr, maxWidth > 0 ? maxWidth + around.width : maxWidth, maxHeight > 0 ? maxHeight + around.height : maxHeight)
             tepui_widget_set_exact_height(ptr, frame.height?.isFinite == true ? 1 : 0)
             if props.measuresIdealHeight == true { syncLayoutSlot(props, handle: handle, ptr: ptr) }
             if descriptor.kind == .zStack, props.gestureKind == "geometry" { tepui_widget_set_told_height(ptr, heights == nil ? 0 : 2) }
@@ -9488,6 +9497,15 @@ package final class GTK4AdwaitaBackend: TepBackend {
         }
     }
     #endif
+}
+
+private extension WidgetProperties {
+    /// The room of padding that came after a frame and before a background, which is around the frame. GTK counts padding
+    /// as part of a widget's size. Nothing for a frame with only a maximum: padding before it looks the same.
+    var paddingAroundFrame: (width: Int32, height: Int32) {
+        guard self.paddingInsideBackground == true, self.paddingInsideFrame != true, self.frame?.countsPadding == true, let padding = self.padding else { return (0, 0) }
+        return (Int32((padding.leading + padding.trailing).rounded()), Int32((padding.top + padding.bottom).rounded()))
+    }
 }
 
 private extension WidgetDescriptor {

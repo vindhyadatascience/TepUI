@@ -195,6 +195,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -456,7 +457,7 @@ fun TepComposeHost(
             baseColorScheme
         }
     }
-    CompositionLocalProvider(LocalLayoutDirection provides if (store.isRightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+    CompositionLocalProvider(LocalLayoutDirection provides store.direction) {
     MaterialTheme(colorScheme = tepPreferredColors(store.preferredColorScheme, activeColorScheme)) {
     val textInputFocused = remember { mutableStateOf(false) }
     LaunchedEffect(bridge, isDark) {
@@ -939,7 +940,7 @@ internal fun TepRenderNode(
     // moves because of a change is animated here.
     val batchAnimation = remember(handle) { node.animationName ?: store.createdWith[handle] }
     val hasFixedFrame = node.widthDp != null || node.heightDp != null
-    val usesTextGlyphShadow = node.kind == "text" && node.backgroundColor == null && (node.shadowRadiusDp ?: 0f) > 0f
+    val usesTextGlyphShadow = node.kind == "text" && node.backgroundColor == null && node.shadowRadiusDp != null
     val skipOffset = handle in LocalTepSuppressedOffsetHandles.current
     val roomAlignment = LocalTepRoom.current?.takeIf { handle in it.children }?.alignment
     var baseModifier = Modifier.applyTepWidgetModifiers(
@@ -5641,6 +5642,21 @@ private fun Modifier.tepShadow(shape: Shape, color: Color, radius: Dp, offset: D
     }
 }
 
+/** The shadow of what is drawn in a view that has no background of its own, such as a stack, a picture or a padded view. */
+private fun Modifier.tepShadowOfContent(color: Color, radius: Dp, offset: DpOffset): Modifier = drawWithCache {
+    val shadow = obtainGraphicsLayer().apply {
+        compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(color)
+        // Half of the radius is the deviation of the blur; an effect's radius is 1.73 times that.
+        if (radius > 0.dp) renderEffect = radius.toPx().times(0.87f).let { androidx.compose.ui.graphics.BlurEffect(it, it, androidx.compose.ui.graphics.TileMode.Decal) }
+    }
+    onDrawWithContent {
+        shadow.record { this@onDrawWithContent.drawContent() }
+        translate(offset.x.toPx(), offset.y.toPx()) { drawLayer(shadow) }
+        drawContent()
+    }
+}
+
 /** Leaves of what was drawn before only what is under the opaque parts of this. */
 private fun Modifier.tepCutsWhatIsBelow(): Modifier = tepDrawnWith(BlendMode.DstIn)
 
@@ -5996,12 +6012,15 @@ private fun Modifier.applyTepWidgetModifiers(
             defaultRoundedCornerDp = if (shapeKind == "roundedRectangle") 8f else 0f,
         )
         if (!skipBoxShadow && shadowRadiusDp != null) {
-            decorated = decorated.tepShadow(
-                shape = decorationShape,
-                color = shadowColor?.resolve(colorScheme) ?: Color.Black.copy(alpha = 0.33f),
-                radius = shadowRadiusDp.dp,
-                offset = DpOffset((shadowXDp ?: 0f).dp, (shadowYDp ?: 0f).dp),
-            )
+            val color = shadowColor?.resolve(colorScheme) ?: Color.Black.copy(alpha = 0.33f)
+            val offset = DpOffset((shadowXDp ?: 0f).dp, (shadowYDp ?: 0f).dp)
+            val isBox = backgroundColor != null || glassEffect
+            // Before Android 12 nothing blurs what is drawn.
+            decorated = if (isBox || (shadowRadiusDp > 0f && android.os.Build.VERSION.SDK_INT < 31)) {
+                decorated.tepShadow(decorationShape, color, shadowRadiusDp.dp, offset)
+            } else {
+                decorated.tepShadowOfContent(color, shadowRadiusDp.dp, offset)
+            }
         }
         if (clipPathJson != null) {
             decorated = decorated.clip(TepPathShape(clipPathJson))

@@ -277,6 +277,7 @@ gtk works layout.frame.center
 winui works spacer: Framed
 android works test: layoutConformancePhone360dp
 [.padding]
+gtk works test: Padding between a frame and a background is around the frame
 shared works Consecutive paddings add up
 gtk works decor.padding-order
 winui works decor: decor.chip
@@ -877,6 +878,8 @@ android works device: a border lies at the edge
 winui works arrangements: layout.measured: a border should be 4 wide at each edge
 [.shadow]
 shared works What a view or modifier says reaches the host
+gtk works test: A shadow has the shape of what is drawn
+android works test: aShadowHasTheShapeOfWhatIsDrawnUnlessTheViewHasABackground
 gtk works test: Matrix: colors, shadows, effects and moves
 winui works decor: decor.shadow: four views have .shadow
 android works device: a shadow is outside of its view, where it was moved to
@@ -970,6 +973,7 @@ android works test: theScreenReadersFocusMovesAndIsReported
 shared works Traits add up; an ignored element keeps its text
 gtk works a11y.value
 winui works a11y: a11y.hidden: the hidden star image
+android works test: aScreenReaderGetsLabelsValuesAndHintsAndNothingOfHiddenViews
 android works test: accessibilityTraitsAndCombinedElements
 [.onTapGesture]
 shared works A tap says where it was
@@ -985,6 +989,7 @@ android works device: a long press is recognized
 shared works A drag begins at its minimum distance
 gtk works gestures.drag
 gtk works gestures.magnification
+android works test: twoFingersTurn
 android works test: dragsAreInDpAndZeroDistanceBeginsAtTouchDown
 shared works Pinching and turning at once gives both values
 winui works pinch: gestures.pinch: a turn by

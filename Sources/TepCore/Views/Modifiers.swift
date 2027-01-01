@@ -450,7 +450,7 @@ public struct _OnChangeView<Content: View, Value: Equatable>: _BuiltinView {
 
 extension FrameConstraints {
     /// Whether the padding of what is in this frame is part of the frame's size, fixed or least.
-    var countsPadding: Bool { width != nil || height != nil || (minWidth ?? 0) > 0 || (minHeight ?? 0) > 0 }
+    package var countsPadding: Bool { width != nil || height != nil || (minWidth ?? 0) > 0 || (minHeight ?? 0) > 0 }
 }
 
 // MARK: - View Extension Modifiers

@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.LayoutDirection
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -544,7 +545,7 @@ class TepStore {
         private set
 
     /** The app's language, and not the system's, says so: an app that has no Arabic stays from left to right. */
-    internal var isRightToLeft by mutableStateOf(false)
+    internal var direction by mutableStateOf(LayoutDirection.Ltr)
         private set
 
     /** Grows with each change to what is shown. */
@@ -731,7 +732,7 @@ class TepStore {
                             val nextTitle = item.optStringOrNull("text")
                             if (pageTitle != nextTitle) pageTitle = nextTitle
                         }
-                        "rightToLeft" -> isRightToLeft = true
+                        "rightToLeft" -> direction = LayoutDirection.Rtl
                         "announce" -> enqueueCommand(TepHostCommand.Announce(item.getString("text")))
                         "haptic" -> enqueueCommand(TepHostCommand.Vibrate(item.getString("text")))
                         "sound" -> enqueueCommand(TepHostCommand.Sound(TepSoundRequest(item.getJSONObject("sound"))))

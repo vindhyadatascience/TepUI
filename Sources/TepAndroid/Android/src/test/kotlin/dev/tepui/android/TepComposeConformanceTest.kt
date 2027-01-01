@@ -2554,6 +2554,71 @@ class TepComposeConformanceTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aShadowHasTheShapeOfWhatIsDrawnUnlessTheViewHasABackground() {
+        show("""{ "op": "create", "handle": 1, "widget": { "kind": "text", "text": "page" } }""", """{ "op": "setRoot", "handle": 1 }""")
+        val activity = TepPictures.activity!!.get()!!
+        val (red, blue, white) = listOf(Triple(1, 0, 0), Triple(0, 0, 1), Triple(1, 1, 1)).map { (r, g, b) -> """{ "r": $r, "g": $g, "b": $b, "a": 1 }""" }
+        val shadow = """"shadowColor": $red, "shadowRadius": 0"""
+        fun picture(vararg widgets: String): (Int, Int) -> String {
+            val store = TepStore()
+            store.applyMutationBatchJson(
+                """{ "abiVersion": 1, "mutations": [
+                    { "op": "create", "handle": 1, "widget": { "kind": "group", "width": 80, "height": 80 } }, ${widgets.joinToString()},
+                    { "op": "setChildren", "handle": 1, "children": [2] }, { "op": "setRoot", "handle": 1 } ] }""",
+            )
+            val picture = composeRule.runOnIdle { TepPictures.draw(activity, store, RecordingBridge(), -1.0, -1.0, 1.0) }!!
+            assertEquals(80 to 80, picture.width to picture.height)
+            return { x, y ->
+                when (picture.getPixel(x, y)) {
+                    android.graphics.Color.RED -> "red"
+                    android.graphics.Color.BLUE -> "blue"
+                    android.graphics.Color.WHITE -> "white"
+                    android.graphics.Color.TRANSPARENT -> "clear"
+                    else -> "other"
+                }
+            }
+        }
+        // The square is from 20 to 60, and its shadow from 35 to 75.
+        fun square(more: String) = """{ "op": "create", "handle": 2, "widget": { "kind": "color", "width": 40, "height": 40, "fillColor": $blue, $shadow, "shadowX": 15, "shadowY": 15,
+            "padding": { "top": 20, "leading": 20, "bottom": 20, "trailing": 20 } $more } }"""
+        val plain = picture(square(""))
+        assertEquals(listOf("blue", "red", "red", "clear", "clear"), listOf(plain(40, 40), plain(70, 50), plain(50, 70), plain(70, 25), plain(10, 10)))
+        val onWhite = picture(square(""", "paddingInsideBackground": true, "background": $white"""))
+        assertEquals(listOf("blue", "white", "white"), listOf(onWhite(40, 40), onWhite(70, 50), onWhite(10, 10)))
+        // Each view of a stack has one.
+        val stack = picture(
+            """{ "op": "create", "handle": 2, "widget": { "kind": "hStack", "spacing": 40, $shadow, "shadowX": 0, "shadowY": 30 } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "color", "width": 20, "height": 20, "fillColor": $blue } }""",
+            """{ "op": "create", "handle": 4, "widget": { "kind": "color", "width": 20, "height": 20, "fillColor": $blue } }""",
+            """{ "op": "setChildren", "handle": 2, "children": [3, 4] }""",
+        )
+        val top = (0 until 80).first { stack(10, it) == "blue" }
+        assertEquals(listOf("red", "clear", "red", "clear"), listOf(stack(10, top + 40), stack(40, top + 40), stack(70, top + 40), stack(40, top + 10)))
+    }
+
+    @Test
+    fun aScreenReaderGetsLabelsValuesAndHintsAndNothingOfHiddenViews() {
+        show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "vStack" } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "text", "text": "42", "accessibilityLabel": "Used", "accessibilityValue": "42 percent", "accessibilityIdentifier": "used" } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "button", "text": "Save", "accessibilityHint": "Keeps the note", "accessibilityIdentifier": "save" } }""",
+            """{ "op": "create", "handle": 4, "widget": { "kind": "vStack", "accessibilityHidden": true } }""",
+            """{ "op": "create", "handle": 5, "widget": { "kind": "text", "text": "Ornament" } }""",
+            """{ "op": "setChildren", "handle": 4, "children": [5] }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 3, 4] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        val used = composeRule.onNodeWithTag("used").fetchSemanticsNode().config
+        assertEquals(listOf("Used"), used[SemanticsProperties.ContentDescription])
+        assertEquals("42 percent", used[SemanticsProperties.StateDescription])
+        val save = composeRule.onNodeWithTag("save").fetchSemanticsNode().config
+        assertEquals("Keeps the note", save[androidx.compose.ui.semantics.SemanticsActions.OnClick].label)
+        assertNotNull(save[androidx.compose.ui.semantics.SemanticsActions.OnClick].action)
+        composeRule.onNodeWithText("Ornament").assertDoesNotExist()
+    }
+
+    @Test
     fun partOfAnAppCanHaveTheOtherDirection() {
         val store = TepStore()
         val rtl = """"layoutDirection": "rightToLeft""""
@@ -6838,6 +6903,7 @@ class TepComposeConformanceTest {
 
     @Test
     @Config(sdk = [34], qualifiers = "ar-ldrtl-w360dp-h800dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun theDirectionIsThatOfTheAppsLanguageAndNotOfTheSystems() {
         val (store, _) = show(
             """{ "op": "create", "handle": 1, "widget": { "kind": "hStack" } }""",
@@ -6848,6 +6914,18 @@ class TepComposeConformanceTest {
         )
         fun left(text: String) = composeRule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.left
         assertTrue(left("one") < left("two"))
+        // And so is a picture of a view.
+        val color = """"kind": "color", "width": 20, "height": 20, "fillColor""""
+        val apart = TepStore()
+        apart.applyMutationBatchJson(
+            """{ "abiVersion": 1, "mutations": [
+                { "op": "create", "handle": 1, "widget": { "kind": "hStack", "spacing": 0 } },
+                { "op": "create", "handle": 2, "widget": { $color: { "r": 1, "g": 0, "b": 0, "a": 1 } } },
+                { "op": "create", "handle": 3, "widget": { $color: { "r": 0, "g": 0, "b": 1, "a": 1 } } },
+                { "op": "setChildren", "handle": 1, "children": [2, 3] }, { "op": "setRoot", "handle": 1 } ] }""",
+        )
+        val picture = composeRule.runOnIdle { TepPictures.draw(TepPictures.activity!!.get()!!, apart, RecordingBridge(), -1.0, -1.0, 1.0) }!!
+        assertEquals(android.graphics.Color.RED, picture.getPixel(10, 10))
         store.applyMutationBatchJson("""{ "abiVersion": 1, "mutations": [ { "op": "rightToLeft" } ] }""")
         composeRule.waitForIdle()
         assertTrue(left("one") > left("two"))

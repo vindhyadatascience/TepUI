@@ -247,6 +247,7 @@ public final class TepAndroidSessionRegistry {
         let id = nextID
         nextID += 1
         let backend = ComposeBackend()
+        if isRightToLeft() { backend.goRightToLeft() }
         let reconciler = Reconciler(backend: backend)
         reconciler.mount(view)
         sessions[id] = Session(id: id, backend: backend, reconciler: reconciler)

@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import java.lang.ref.WeakReference
 import java.nio.ByteBuffer
@@ -38,6 +39,7 @@ internal object TepPictures {
         view.setContent {
             CompositionLocalProvider(
                 LocalTepDrawsPicture provides true,
+                LocalLayoutDirection provides store.direction,
                 LocalDensity provides Density(scale.toFloat(), fontScale = 1f),
             ) {
                 // As Apple's: light, whatever the app shows.

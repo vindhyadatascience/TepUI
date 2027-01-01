@@ -1155,6 +1155,80 @@ extension GTK4LiveBackendTests {
         #expect(!NSPasteboard.general._hasFiles)
     }
 
+    @Test("Padding between a frame and a background is around the frame, and not taken from it")
+    func livePaddingAroundFrames() throws {
+        let session = GTK4HarnessSession(title: "Padding", width: 400, height: 400)
+        defer { session.close() }
+        let backend = session.backend
+        guard backend.isLiveDisplayActive else { return }
+        /// How large the view is: where what is beside it and below it begins.
+        func size(_ view: some View) throws -> [Int] {
+            #expect(session.mountAndPresent(HStack(alignment: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) { view; Color.red.frame(width: 5, height: 5).accessibilityIdentifier("below") }
+                Color.red.frame(width: 5, height: 5).accessibilityIdentifier("beside")
+                Spacer(minLength: 0)
+            }.frame(width: 400, height: 400, alignment: .topLeading).accessibilityIdentifier("all")))
+            session.pump(ticks: 10)
+            func place(_ name: String) throws -> CGPoint {
+                let handle = try #require(backend.liveWidgets.first { $0.value.properties.accessibilityIdentifier == name }?.key)
+                return backend.livePlace(of: handle).origin
+            }
+            let (all, below, beside) = (try place("all"), try place("below"), try place("beside"))
+            return [Int(beside.x - all.x), Int(below.y - all.y)]
+        }
+        let stack = VStack { Text("a") }
+        #expect(try size(Color.blue.frame(width: 40, height: 50).padding(20).background(.white)) == [80, 90])
+        #expect(try size(Text("a").frame(width: 40, height: 50).padding(20).background(.white)) == [80, 90])
+        #expect(try size(stack.frame(width: 40, height: 50).padding(20).background(.white)) == [80, 90])
+        #expect(try size(Group { Color.blue }.frame(width: 40, height: 50).padding(20).border(.red)) == [80, 90])
+        #expect(try size(Color.blue.frame(width: 40, height: 50).background(.green).padding(20).background(.white)) == [80, 90])
+        #expect(try size(Text("a").frame(minWidth: 40, minHeight: 50).padding(20).background(.white)) == [80, 90])
+        #expect(try size(stack.frame(minWidth: 40, minHeight: 50).padding(.leading, 20).background(.white)) == [60, 50])
+        #expect(try size(Text("a").frame(width: 40, height: 50).padding(20)) == [80, 90])
+        // The color itself isn't in the padding.
+        #expect(session.mountAndPresent(Color.blue.frame(width: 40, height: 40).padding(20).background(.white).accessibilityIdentifier("square")))
+        session.pump(ticks: 10)
+        let square = try #require(backend.liveWidgets.first { $0.value.kind == .color }?.key)
+        let middle = backend.liveColor(of: square, x: 0.5, y: 0.5), edge = backend.liveColor(of: square, x: -0.3, y: 0.5)
+        #expect(middle != edge && edge == 0xFFFFFF)
+        #expect(try size(Text("a").padding(10).frame(width: 40, height: 50).background(.white)) == [40, 50])
+        #expect(try size(Color.blue.padding(10).frame(width: 40, height: 50).background(.white)) == [40, 50])
+    }
+
+    @Test("A shadow has the shape of what is drawn, not that of the box around it")
+    func liveShadowsOfContent() throws {
+        let session = GTK4HarnessSession(title: "Shadows", width: 300, height: 400)
+        defer { session.close() }
+        let backend = session.backend
+        guard backend.isLiveDisplayActive else { return }
+        struct Shadows: View {
+            var body: some View {
+                VStack(spacing: 0) {
+                    Color.blue.frame(width: 40, height: 40).padding(20).shadow(color: .red, radius: 0, x: 15, y: 15)
+                    HStack(spacing: 40) { Color.blue.frame(width: 20, height: 40); Color.blue.frame(width: 20, height: 40) }
+                        .shadow(color: .red, radius: 1, y: 30).frame(width: 80, height: 80, alignment: .top)
+                    Color.blue.frame(width: 40, height: 40).padding(20).background(.white).shadow(color: .red, radius: 0, x: 15, y: 15)
+                }
+                .frame(width: 80, height: 240).background(.white).accessibilityIdentifier("shadows")
+            }
+        }
+        #expect(session.mountAndPresent(Shadows()))
+        session.pump(ticks: 20)
+        let all = try #require(backend.liveWidgets.first { $0.value.properties.accessibilityIdentifier == "shadows" }?.key)
+        /// Places in points from the top left corner.
+        func color(_ x: Double, _ y: Double) -> String {
+            guard let color = backend.liveColor(of: all, x: x / 80, y: y / 240) else { return "none" }
+            let (red, green, blue) = (color >> 16 & 0xFF, color >> 8 & 0xFF, color & 0xFF)
+            return red > 200 && green > 200 && blue > 200 ? "white" : red > blue ? "red" : "blue"
+        }
+        // The square is from 20 to 60, and its shadow from 35 to 75.
+        #expect([color(40, 40), color(70, 50), color(50, 70), color(70, 25), color(10, 10)] == ["blue", "red", "red", "white", "white"])
+        // Each view of a stack has one.
+        #expect([color(10, 90), color(10, 140), color(40, 140), color(70, 140)] == ["blue", "red", "white", "red"])
+        // With a background it is that of the whole.
+        #expect([color(40, 200), color(70, 210), color(10, 170)] == ["blue", "white", "white"])
+    }
+
     // Measured in SwiftUI on macOS 27.
     @Test("A control in a larger frame keeps its size and its look, and the frame's color is around it")
     func liveControlsInLargeFrames() async throws {
