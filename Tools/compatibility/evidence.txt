@@ -383,6 +383,7 @@ winui works controls: Grouped metrics
 shared works A DisclosureGroup without a binding starts collapsed
 gtk works controls.disclosure-expanded
 winui works controls: controls.disclosure: should start collapsed
+winui works severalviews: containers.several-views: '
 android works test: controlsConformanceLiveRenderingAndDisclosure
 [OutlineGroup]
 gtk works test: The app hears what a real mouse and keyboard do
@@ -681,6 +682,7 @@ android shown test: harmonyWave4CanvasChartsColorDialogDateTimeSecureFieldSteppe
 android works device: a stepper stops at the end of its range
 gtk works test: Live GTK4 controls: segmented/inline Picker
 winui works controls: controls.stepper-label: 
+winui works severalviews: controls.stepper-bounds: '
 [ProgressView]
 gtk works test: Live GTK4 deep controls: GtkDropDown
 winui works demo: expected ProgressBar to advance

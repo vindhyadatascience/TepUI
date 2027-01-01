@@ -106,7 +106,8 @@ Windows' list of apps. CI makes one for a new app, installs it, opens the app an
 ([test](../Tests/WindowsPackages/test.ps1)). The program is called after the app (`--app-name`) and says its version. Its icon is
 the `.ico` that `--icon` names, or else is made of the images up to 256 pixels wide in the package's `AppIcon`; without either it
 has TepUI's. To sign the installer, add `--sign-cert MyCertificate.pfx --sign-password <password>`; `--timestamp-url` names another
-time server than DigiCert's.
+time server than DigiCert's. `signtool.exe` has to be on the PATH (`osslsigncode` elsewhere). That signs the installer, not the program
+in it. If your certificate isn't a file, [sign the installer afterwards](#33-signing-with-a-cloud-service).
 
 On Linux or a Mac both formats can be made of parts that were built on Windows: `--swift-dll <path>` names the app's library, with
 Swift's runtime and the package's resources beside it, and `--host-pack <folder or zip>` a launcher of the same TepUI, as
@@ -150,15 +151,47 @@ Windows only installs a package whose certificate it trusts, and says `0x800B010
 try one of your own on your PC, make a certificate for it:
 
 ```powershell
-$certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=YourOrganization" -CertStoreLocation Cert:\CurrentUser\My
+$certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=YourOrganization" -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(7)
 Export-PfxCertificate $certificate MyCertificate.pfx -Password (ConvertTo-SecureString $env:CERT_PASSWORD -AsPlainText -Force)
-Export-Certificate $certificate -FilePath MyCertificate.cer
-# In a PowerShell that runs as administrator. Take it out again when you are done.
+Export-Certificate -Cert $certificate -FilePath MyCertificate.cer
+# In a PowerShell that runs as administrator:
 Import-Certificate MyCertificate.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 ```
 
+Remove it when you are done, from `Cert:\LocalMachine\TrustedPeople` and from `My` and `CA` in `Cert:\CurrentUser`.
+
 With Windows' developer mode on, `Add-AppxPackage -Register <that folder>\AppxManifest.xml` installs the app from the folder, without
 packing or signing, to try it. An installed app can't write to its own folder.
+
+### 3.3 Signing With a Cloud Service
+
+Many certificates today are kept by a service and can't be had as a file. Package without `--sign-cert`, and sign what comes out with the
+service's own tool. With Microsoft's Artifact Signing (formerly Trusted Signing), install
+[its client tools](https://learn.microsoft.com/azure/artifact-signing/how-to-signing-integrations), and say in a file `metadata.json` what
+to sign with:
+
+```json
+{
+  "Endpoint": "https://<region>.codesigning.azure.net",
+  "CodeSigningAccountName": "<account>",
+  "CertificateProfileName": "<profile>",
+  "ExcludeCredentials": ["InteractiveBrowserCredential", "ManagedIdentityCredential"]
+}
+```
+
+It signs as whoever is signed in to Azure, for instance with `az login`. The last line lets it fail instead of opening a browser,
+which suits scripts.
+
+```powershell
+SignTool.exe sign /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 `
+  /dlib <folder of the client tools>\Azure.CodeSigning.Dlib.dll /dmdf metadata.json dist\MyApp-win-x64-Setup.exe
+```
+
+An `.msix` is signed in the same way; its manifest's `Publisher` has to be the certificate's whole subject. Keep the time stamp (`/tr`):
+these certificates are valid for three days, and the signature lasts longer only with it.
+
+Like `--sign-cert`, this signs the installer alone. The installed program and `Uninstall.exe` have no signature, so Windows names no
+publisher when someone removes the app. In an MSIX package the signature covers everything.
 
 ---
 

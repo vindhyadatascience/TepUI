@@ -28,8 +28,19 @@ Add-Type -AssemblyName System.Drawing
 $red = [Drawing.Bitmap]::new(32, 32)
 [Drawing.Graphics]::FromImage($red).Clear([Drawing.Color]::Red)
 $red.Save("$set\icon_32.png")
-& $tepui package --target windows --format nsis --app-name $name --version 1.2.3 --url-scheme packagedapp --opens text/plain,.packaged
+# A certificate that nobody trusts, for a day: enough to see that the installer is signed with it.
+$own = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=TepUI Test" -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(1)
+Export-PfxCertificate $own "$Work\own.pfx" -Password (ConvertTo-SecureString "packaged" -AsPlainText -Force) | Out-Null
+foreach ($store in "My", "CA") { Remove-Item "Cert:\CurrentUser\$store\$($own.Thumbprint)" -ErrorAction Ignore }
+$signtool = Get-Item "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+$env:PATH += ";$($signtool.DirectoryName)"
+& $tepui package --target windows --format nsis --app-name $name --version 1.2.3 --url-scheme packagedapp --opens text/plain,.packaged `
+    --sign-cert "$Work\own.pfx" --sign-password packaged
+Remove-Item "$Work\own.pfx"
 $Setup = (Get-Item "dist\*-Setup.exe").FullName
+$signature = Get-AuthenticodeSignature $Setup
+if ($signature.SignerCertificate.Thumbprint -ne $own.Thumbprint -or -not $signature.TimeStamperCertificate) { throw "the installer isn't signed: $($signature.StatusMessage)" }
+"ok    the installer is signed, with the time"
 
 $library = "PackagedAppBridge"
 # What tepui package has built.
@@ -119,10 +130,12 @@ foreach ($logo in @("StoreLogo", 50, 50), @("Square44x44Logo", 44, 44), @("Squar
 }
 $developer = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock"
 if (-not (Test-Path $developer)) { New-Item $developer | Out-Null }
+$before = (Get-ItemProperty $developer).AllowDevelopmentWithoutDevLicense
 Set-ItemProperty $developer AllowDevelopmentWithoutDevLicense 1
+try {
 Add-AppxPackage -Register "$msix\AppxManifest.xml"
 $package = Get-AppxPackage dev.tepui.demo
-Start-Process explorer.exe "shell:AppsFolder\$($package.PackageFamilyName)!App"
+Start-Process "shell:AppsFolder\$($package.PackageFamilyName)!App"
 $own = { Get-Process $name -ErrorAction Ignore | Where-Object Path -eq "$msix\$name.exe" }
 for ($i = 0; $i -lt 60 -and -not (& $own | Where-Object MainWindowHandle -ne 0); $i++) { Start-Sleep 1 }
 $running = & $own | Where-Object MainWindowHandle -ne 0
@@ -131,7 +144,12 @@ Start-Sleep 3
 if ($running.HasExited) { throw "the app of the MSIX package ended with $($running.ExitCode)" }
 $running.CloseMainWindow() | Out-Null
 if (-not $running.WaitForExit(30000)) { $running.Kill(); throw "the app of the MSIX package doesn't end with its window" }
-Remove-AppxPackage $package.PackageFullName
+} finally {
+    $package = Get-AppxPackage dev.tepui.demo
+    if ($package) { Remove-AppxPackage $package.PackageFullName }
+    if ($null -eq $before) { Remove-ItemProperty $developer AllowDevelopmentWithoutDevLicense }
+    else { Set-ItemProperty $developer AllowDevelopmentWithoutDevLicense $before }
+}
 if (Get-AppxPackage dev.tepui.demo) { throw "the MSIX package is left after it was removed" }
 "ok    it opens as an MSIX package, and that is removed"
 

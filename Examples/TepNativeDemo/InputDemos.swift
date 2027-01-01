@@ -2011,3 +2011,52 @@ struct TepTextLinesDemoView: View {
 public func tepui_demo_create_winui_textlines_session() -> UInt64 {
     TepUIThread.withUIThread { TepWinUISessionRegistry.shared.createSession { TepTextLinesDemoView() } } ?? 0
 }
+
+/// Several views in containers that WinUI gives only one, and steppers with and without bounds.
+struct TepSeveralViewsDemoView: View {
+    @State private var rows = 3
+    @State private var count = 3
+    @State private var low = -5
+    @State private var bounded = 2
+    @State private var open = true
+    @State private var inner = true
+    @State private var showsSheet = false
+    var body: some View {
+        HStack(alignment: .top) {
+            VStack {
+                ScrollView { Text("scrolled 1"); Text("scrolled 2") }.frame(height: 100)
+                NavigationStack { Text("page 1"); Text("page 2") }.frame(height: 160)
+                Button("Fewer") { rows -= 1 }
+                Button("Sheet") { showsSheet = true }
+            }
+            .frame(width: 130)
+            List {
+                DisclosureGroup("Listed", isExpanded: $open) { Text("listed 1"); Text("listed 2"); Text("listed 3") }
+                Text("after the group")
+            }
+            .frame(width: 280)
+            ScrollView {
+                VStack(alignment: .leading) {
+                    DisclosureGroup("Repeated", isExpanded: $open) { ForEach(0..<rows, id: \.self) { Text("repeated \($0 + 1)") } }
+                    DisclosureGroup("Outer", isExpanded: $open) {
+                        Text("outer 1")
+                        DisclosureGroup("Inner", isExpanded: $inner) { Text("inner 1"); Text("inner 2") }
+                        Text("outer 2")
+                    }
+                    GroupBox("Box") { Text("boxed 1"); Text("boxed 2") }
+                    Stepper("Count: \(count)", value: $count).accessibilityIdentifier("free")
+                    Stepper("Low: \(low)", value: $low).accessibilityIdentifier("low")
+                    Stepper("Bounded: \(bounded)", value: $bounded, in: 1...3).accessibilityIdentifier("bounded")
+                }
+            }
+            .frame(width: 380)
+        }
+        .padding(8)
+        .sheet(isPresented: $showsSheet) { Text("sheet 1"); Text("sheet 2") }
+    }
+}
+
+@_cdecl("tepui_demo_create_winui_severalviews_session")
+public func tepui_demo_create_winui_severalviews_session() -> UInt64 {
+    TepUIThread.withUIThread { TepWinUISessionRegistry.shared.createSession { TepSeveralViewsDemoView() } } ?? 0
+}

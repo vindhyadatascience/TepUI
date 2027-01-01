@@ -130,6 +130,7 @@ package struct WidgetProperties: Equatable, Hashable, Sendable {
         public var urlString: String?
         public var isExpanded: Bool?
         /// A Section whose first child is its header view (`Section { } header: { }`).
+        /// Whether the first child of a section or a `DisclosureGroup`, or the last of a `GroupBox`, is its label.
         public var sectionHasHeaderView: Bool?
         /// The last child is a footer.
         public var sectionHasFooterView: Bool?

@@ -6063,6 +6063,26 @@ class TepComposeConformanceTest {
         composeRule.runOnIdle { assertEquals("[(5, false)]", bridge.boolChanges.toString()) }
     }
 
+    /** A box's label of views is its last child, and a group's the first; without one, all are what is inside. */
+    @Test
+    fun labelsOfViewsStandFirst() {
+        show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "vStack" } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "groupBox", "sectionHasHeaderView": true } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "text", "text": "In the box" } }""",
+            """{ "op": "create", "handle": 4, "widget": { "kind": "text", "text": "Box" } }""",
+            """{ "op": "create", "handle": 5, "widget": { "kind": "disclosureGroup", "sectionHasHeaderView": true, "isExpanded": true } }""",
+            """{ "op": "create", "handle": 6, "widget": { "kind": "text", "text": "Group" } }""",
+            """{ "op": "create", "handle": 7, "widget": { "kind": "text", "text": "In the group" } }""",
+            """{ "op": "setChildren", "handle": 2, "children": [3, 4] }""",
+            """{ "op": "setChildren", "handle": 5, "children": [6, 7] }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 5] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        val tops = listOf("Box", "In the box", "Group", "In the group").map { composeRule.onNodeWithText(it).getUnclippedBoundsInRoot().top.value }
+        assertEquals(tops.sorted(), tops)
+    }
+
     /** A menu in a row is as wide as what it shows, and a symbol in a button of its tint can be seen. */
     @Test
     @Config(sdk = [34], qualifiers = "w411dp-h800dp-mdpi")

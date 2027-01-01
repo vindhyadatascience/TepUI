@@ -616,6 +616,7 @@ public struct DisclosureGroup<LabelView: View, Content: View>: _BuiltinView {
         )) { return }
         var props = WidgetProperties()
         props.title = title
+        props.sectionHasHeaderView = customLabel != nil ? true : nil
         props.isExpanded = expanded
         modifiers.applying(to: &props, environment: environment)
         let open: (@MainActor () -> Void)? = if expanded { nil } else { { @MainActor in boolHandler?(true) } }
@@ -704,6 +705,7 @@ public struct GroupBox<LabelView: View, Content: View>: _BuiltinView {
         )) { return }
         var props = WidgetProperties()
         props.title = title
+        props.sectionHasHeaderView = customLabel != nil ? true : nil
         modifiers.applying(to: &props, environment: environment)
         _ = reconciler.upsertWidget(
             on: node,
