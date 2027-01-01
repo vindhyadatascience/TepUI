@@ -761,19 +761,13 @@ package final class Reconciler {
         node.parent = parent
         if isShownAgain, node === existing, isUnchanged(node, in: environment, with: modifiers) { return node }
         if node.evaluatedInputs != nil {
-            if node.evaluatedInputs is _AnyEvaluatedBuiltin {
-                if reuseBuiltin(view, on: node, isShownAgain: isShownAgain, environment: environment, modifiers: modifiers) {
-                    return node
-                }
-            } else {
-                switch reuse(view, on: node, isShownAgain: isShownAgain, environment: environment, modifiers: modifiers) {
-                case .all: return node
-                case .body:
-                    isViewShownAgain = true
-                    showLastBody(of: V.self, on: node, environment: environment, modifiers: modifiers)
-                    return node
-                case .nothing: break
-                }
+            switch reuse(view, on: node, isShownAgain: isShownAgain, environment: environment, modifiers: modifiers) {
+            case .all: return node
+            case .body:
+                isViewShownAgain = true
+                showLastBody(of: V.self, on: node, environment: environment, modifiers: modifiers)
+                return node
+            case .nothing: break
             }
         }
         if node.keptRows != nil, showsSameRows(view, on: node, environment: environment, modifiers: modifiers) { return node }
@@ -825,40 +819,9 @@ package final class Reconciler {
         return last
     }
 
-    @inline(never)
-    private func reuseBuiltin<V: View>(
-        _ view: V, on node: ViewNode, isShownAgain: Bool, environment: EnvironmentValues, modifiers: ModifierContext
-    ) -> Bool {
-        guard !evaluatesAll, !isMeasurementProbe, !asksOnlyForSize, !node.isDirty,
-              let cached = node.evaluatedInputs as? _EvaluatedBuiltin<V>,
-              modifiers.isSame(as: cached.modifiers),
-              environment.isUnchanged(from: node.environment) || SameInputs.areSame(environment, node.environment),
-              isShownAgain || SameInputs.areSame(view, cached.view) else { return false }
-        return true
-    }
-
-    @inline(never)
-    private func cacheBuiltin<V: View>(
-        _ view: V, builtin: any _BuiltinView, on node: ViewNode, modifiers: ModifierContext
-    ) {
-        guard builtin is any _CacheableBuiltinView,
-              !isMeasurementProbe, !asksOnlyForSize,
-              node.dataMotion == nil, node.passage == nil, node.leaving.isEmpty, node.seenThrough.isEmpty,
-              !SameInputs.isAnimatable(V.self),
-              !SameInputs.comparison(of: V.self).isNever else { return }
-        node.evaluatedInputs = _EvaluatedBuiltin(view: view, modifiers: modifiers)
-    }
-
     /// Whether `node` shows the same as `view` would, where all that is around it is as it was.
     func isShowing<V: View>(_ view: V, on node: ViewNode) -> Bool {
-        guard node.viewTypeID == ObjectIdentifier(V.self) else { return false }
-        if unchangedInputs(of: node, view: view, isShownAgain: false) != nil { return true }
-        if !evaluatesAll, !isMeasurementProbe, !asksOnlyForSize, !node.isDirty,
-           let cached = node.evaluatedInputs as? _EvaluatedBuiltin<V>,
-           SameInputs.areSame(view, cached.view) {
-            return true
-        }
-        return false
+        node.viewTypeID == ObjectIdentifier(V.self) && unchangedInputs(of: node, view: view, isShownAgain: false) != nil
     }
 
     @inline(never)
@@ -960,7 +923,6 @@ package final class Reconciler {
         let view = animator.shown(target, on: node)
         if SameInputs.isBuiltin(V.self), let builtin = view as? any _BuiltinView {
             reconcileBuiltin(builtin, into: node, environment: environment, modifiers: modifiers)
-            cacheBuiltin(view, builtin: builtin, on: node, modifiers: modifiers)
             // Keep reevaluation closure up to date in case a modifier/parent triggers refresh.
             node.reevaluateSelf = { [weak self, weak node] in
                 guard let self, let node else { return }

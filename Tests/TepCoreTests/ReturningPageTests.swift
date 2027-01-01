@@ -412,11 +412,36 @@ struct ReturningPageTests {
         let detail: String
     }
 
+    private struct LazyListRowLabel: View {
+        let item: LazyListRowItem
+        let counter: EvalCounter
+
+        var body: some View {
+            counter.hit("row-\(item.id)")
+            return HStack {
+                VStack(alignment: .leading) {
+                    Text(verbatim: item.title)
+                    Text(verbatim: item.detail)
+                }
+                Spacer()
+                Text(verbatim: "#\(item.id)")
+            }
+            .padding(6)
+        }
+    }
+
     private struct LazyListScreen: View {
         @State var items: [LazyListRowItem]
         @State var headerTick = 0
         @State var selectedID: Int?
         let captureSelfInRows: Bool
+        let rowCounter: EvalCounter?
+
+        init(items: [LazyListRowItem], captureSelfInRows: Bool, rowCounter: EvalCounter? = nil) {
+            self._items = State(initialValue: items)
+            self.captureSelfInRows = captureSelfInRows
+            self.rowCounter = rowCounter
+        }
 
         var body: some View {
             VStack(spacing: 4) {
@@ -434,15 +459,7 @@ struct ReturningPageTests {
                                 Button {
                                     selectedID = item.id
                                 } label: {
-                                    HStack {
-                                        VStack(alignment: .leading) {
-                                            Text(verbatim: item.title)
-                                            Text(verbatim: item.detail)
-                                        }
-                                        Spacer()
-                                        Text(verbatim: "#\(item.id)")
-                                    }
-                                    .padding(6)
+                                    LazyListRowLabel(item: item, counter: rowCounter!)
                                 }
                             }
                         }
@@ -468,7 +485,7 @@ struct ReturningPageTests {
         }
     }
 
-    @Test("Windowed LazyVStack ForEach skips unchanged rows and builtin row subtrees on parent state updates")
+    @Test("Windowed LazyVStack ForEach skips unchanged rows and composite row subtrees on parent state updates")
     func windowedLazyForEachSkipsUnchangedSubtrees() throws {
         let initialItems = (0..<200).map { LazyListRowItem(id: $0, title: "Item \($0)", detail: "Detail \($0)") }
 
@@ -494,25 +511,30 @@ struct ReturningPageTests {
         plainReconciler.flushIfNeeded()
         #expect(plainBackend.findWidgets { $0.descriptor.properties.text == "Updated 0" }.count == 1)
 
-        // 2. Closure-capturing windowed ForEach (Button { selectedID = item.id } label: { HStack { ... } }):
-        //    builtin row label subtrees must short-circuit via _EvaluatedBuiltin instead of walking every leaf
+        // 2. Closure-capturing windowed ForEach with composite row labels:
+        //    unchanged composite row labels must short-circuit via _EvaluatedInputs without re-evaluating row bodies
+        let rowCounter = EvalCounter()
         let capBackend = MockBackend(autoFlush: true)
         capBackend.buildsRowsLazily = true
         let capReconciler = Reconciler(backend: capBackend)
-        capReconciler.mount(LazyListScreen(items: initialItems, captureSelfInRows: true))
+        capReconciler.mount(LazyListScreen(items: initialItems, captureSelfInRows: true, rowCounter: rowCounter))
         let capInitialEvals = capReconciler.evaluationCount
         #expect(capInitialEvals > 200)
+        let initialRowCounts = rowCounter.counts
+        #expect(!initialRowCounts.isEmpty)
 
         let bumpCap = try #require(capBackend.findWidgets { $0.descriptor.properties.title == "Bump Header" }.first).handle
         let capBefore = capReconciler.evaluationCount
         capBackend.tap(bumpCap)
         capReconciler.flushIfNeeded()
         let capDelta = capReconciler.evaluationCount - capBefore
-        #expect(capDelta < capInitialEvals / 3, "Builtin row labels should short-circuit, got \(capDelta) vs initial \(capInitialEvals)")
+        #expect(rowCounter.counts == initialRowCounts, "Unchanged composite row labels must not re-evaluate")
+        #expect(capDelta < capInitialEvals / 3, "Composite row labels should short-circuit, got \(capDelta) vs initial \(capInitialEvals)")
 
         let editCap = try #require(capBackend.findWidgets { $0.descriptor.properties.title == "Edit Row 0" }.first).handle
         capBackend.tap(editCap)
         capReconciler.flushIfNeeded()
+        #expect(rowCounter.counts["row-0"] == (initialRowCounts["row-0"] ?? 0) + 1)
         #expect(capBackend.findWidgets { $0.descriptor.properties.text == "Updated 0" }.count == 1)
     }
 
