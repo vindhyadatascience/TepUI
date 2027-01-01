@@ -73,7 +73,12 @@ for _ in $(seq 20); do locked || break; sleep 2; done
 # A new system is busy for a while after it says that it has started. Android 9's system bars then
 # stopped answering for so long that the system ended them, and the touches of that time were lost.
 busy() { LIMIT=60 adb shell cat /proc/loadavg | awk '{ exit !($1 > 4) }'; }
-settling=$SECONDS
-for _ in $(seq 36); do busy || break; sleep 5; done
+# The load is that of the last minute, so right after the start it can still be low: it has to stay so for half a minute.
+settling=$SECONDS; quiet=0
+for _ in $(seq 36); do
+    if busy; then quiet=0; else quiet=$((quiet + 1)); fi
+    [ $quiet -lt 7 ] || break
+    sleep 5
+done
 echo "it settled after $((SECONDS - settling)) s more"
 "$@"
