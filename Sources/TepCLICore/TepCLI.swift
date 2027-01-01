@@ -4,7 +4,7 @@ import Foundation
 public struct TepCLI {
     public static let version = "0.1.0"
     /// How the packages that `init` and `adopt` write ask for TepUI.
-    static let packageDependency = ".package(url: \"https://github.com/vindhyadatascience/TepUI.git\", branch: \"main\")"
+    static let packageDependency = ".package(url: \"https://github.com/vindhyadatascience/TepUI.git\", .upToNextMinor(from: \"\(version)\"))"
 
     private let host: TepHostPlatform
     private let runner: any TepCommandRunner

@@ -3,7 +3,7 @@
 TepUI follows [semantic versioning](https://semver.org). Until 1.0.0, a new minor version (0.2.0) can change names that are
 TepUI's own, and says so here; a patch version (0.1.1) doesn't. The names and signatures of SwiftUI stay those of SwiftUI.
 
-## 0.1.0 (not released yet)
+## 0.1.0 (2027-01-01)
 
 The first release.
 
@@ -14,7 +14,7 @@ The first release.
   `TipKit`, `StoreKit` and [more](README.md#what-you-get). Each covers part of the original.
 - **Desktops**: several windows, menus with shortcuts, toolbars, the mouse and drag and drop, also on Android's desktop.
 - **Native code inside**: a view or a whole screen in Kotlin or C#, and TepUI views in a Compose app.
-- **The `tepui` command** makes a new app (`init`), takes over an Xcode project (`adopt`), and runs and packages the app for
+- **The `tepui` command** makes a new app (`init`) with an Xcode project for iPhone and iPad, takes over an Xcode project (`adopt`), and runs and packages the app for
   each platform.
 - **`TepAdaptive`** for layouts that suit phones and desktops, and the separate package
   [`TepWebGPU`](Packages/TepWebGPU/README.md) for drawing on the GPU.

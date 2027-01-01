@@ -10,7 +10,7 @@
 
 On Apple platforms your app uses Apple's own SwiftUI, with nothing in between. Elsewhere TepUI runs the same Swift code and shows it with the system's own controls: no web view, and no imitation of another platform's look.
 
-> **Status: early.** New apps are the best fit today. Existing apps usually need some changes first, mostly around frameworks that only Apple has, such as StoreKit and HealthKit. The API can still change, and there are no tagged releases yet.
+> **Status: early.** New apps are the best fit today. Existing apps usually need some changes first, mostly around frameworks that only Apple has, such as StoreKit and HealthKit. Until 1.0.0 a new minor version can change names that are TepUI's own; the [changelog](CHANGELOG.md) says which.
 
 ## Platforms
 
