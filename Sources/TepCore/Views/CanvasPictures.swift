@@ -193,7 +193,7 @@ final class _CanvasPictures {
 
 private extension EnvironmentValues {
     @MainActor
-    func isSame(as other: EnvironmentValues) -> Bool { isUnchanged(from: other) || SameInputs.areSame(self, other) }
+    func isSame(as other: EnvironmentValues) -> Bool { SameInputs.areSame(self, other) }
 }
 
 extension _ViewPicture {

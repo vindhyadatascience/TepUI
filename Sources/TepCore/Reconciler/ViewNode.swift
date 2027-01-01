@@ -144,7 +144,7 @@ package final class ViewNode {
 
     @inline(never)
     func keep(ifSame next: inout EnvironmentValues) {
-        if next.isUnchanged(from: environment) || SameInputs.areSame(next, environment) { next = environment }
+        if SameInputs.areSame(next, environment) { next = environment }
     }
 
     @inline(never)

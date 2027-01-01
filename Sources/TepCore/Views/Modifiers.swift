@@ -193,7 +193,7 @@ public struct _EnvironmentModifierView<Content: View>: _BuiltinView, _ComparedIn
         transform(&lhs)
         var rhs = _EnvironmentProbe.base
         other.transform(&rhs)
-        return lhs.isUnchanged(from: rhs) || SameInputs.areSame(lhs, rhs)
+        return SameInputs.areSame(lhs, rhs)
     }
 
     func _reconcile(
