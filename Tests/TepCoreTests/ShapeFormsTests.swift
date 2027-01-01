@@ -123,7 +123,7 @@ struct ShapeFormsTests {
         corners.elements = path
         #expect(!corners.contains(CGPoint(x: 10, y: 10)) && corners.contains(CGPoint(x: 1, y: 1)))
         #expect(color.opacity == 0.5)
-        let gradient = backend.findWidgets { $0.descriptor.properties.gradientStops?.count == 9 }
+        let gradient = backend.findWidgets { $0.descriptor.properties.gradientStops?.count == 7 }
         #expect(gradient.count == 1)
         #expect(FillShapeStyle().tertiary._resolvedColorValue!.opacity < FillShapeStyle()._resolvedColorValue!.opacity)
         withExtendedLifetime(reconciler) {}

@@ -468,10 +468,16 @@ public struct MapZoomStepper: View {
     public init(scope: Namespace.ID? = nil) {}
     public var body: some View {
         VStack(spacing: 4) {
-            Button { context?.zoom(1) } label: { Image(systemName: "plus") }.accessibilityLabel("Zoom in")
-            Button { context?.zoom(-1) } label: { Image(systemName: "minus") }.accessibilityLabel("Zoom out")
+            button("plus", by: 1).accessibilityLabel("Zoom in")
+            button("minus", by: -1).accessibilityLabel("Zoom out")
         }
         .buttonStyle(.bordered)
+    }
+
+    /// Buttons can be seen through, and in the dark theme white signs are lost on a light map.
+    private func button(_ sign: String, by levels: Double) -> some View {
+        Button { context?.zoom(levels) } label: { Image(systemName: sign) }
+            .background { RoundedRectangle(cornerRadius: 5).fill(.background) }
     }
 }
 

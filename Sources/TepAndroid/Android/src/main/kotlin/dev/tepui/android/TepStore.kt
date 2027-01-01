@@ -3,6 +3,7 @@ package dev.tepui.android
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
@@ -393,6 +394,7 @@ data class TepScrollRequest(
  * The widgets, each a state of its own: who reads one is composed again when that one changes. To Compose, a
  * `mutableStateMapOf` is a single state, so that each change would compose all of them.
  */
+@Stable
 class TepNodes {
     private val states = HashMap<Long, MutableState<TepWidgetNode?>>()
     private val liveHandles = HashSet<Long>()
@@ -446,6 +448,7 @@ class TepNodes {
  * When [applyMutationBatchJson] processes a batched JSON diff from Swift `TepCore`,
  * only modified entries in [nodes] change—causing Compose to recompose solely those widgets.
  */
+@Stable
 class TepStore {
     val nodes = TepNodes()
 
@@ -455,42 +458,8 @@ class TepStore {
     /** The views with `.toolbar(.hidden, for: .tabBar)`. */
     internal val tabBarHiders = mutableStateMapOf<Long, Unit>()
 
-    /** The split views, and views in them, with `.toolbar(removing: .sidebarToggle)`. */
-    internal val sidebarToggleRemovers = mutableStateMapOf<Long, Unit>()
-
-    /** The sheets that fill their window and that only the app closes (`.fullScreenCover`). */
-    internal val windowCovers = mutableStateMapOf<Long, Unit>()
-
-    /** The sheets with an active `.dismissalConfirmationDialog` that asks before user dismissal. */
-    internal val sheetDismissConfirmers = mutableStateMapOf<Long, Unit>()
-
-    /** `dark` or `light` for the sheets whose content asks for it, and for parts of the window with their own. */
-    internal val sheetSchemes = mutableStateMapOf<Long, String>()
-
-    /** What `presentationDetents(_:selection:)` says a sheet's height is now: a part of the screen if at most 1, or dp. */
-    internal val sheetDetents = mutableStateMapOf<Long, Float>()
-    /** How many lines of room a text has at least. */
-    internal val minLines = mutableStateMapOf<Long, Int>()
-    /** The system's bars that a view hides: 1 the status bar, 2 the navigation bar. */
-    internal val hiddenBars = mutableStateMapOf<Long, Int>()
-    internal val sheetHandleHiders = mutableStateMapOf<Long, Unit>()
     /** The sheets drawn in the window that cover what is behind them, which a screen reader then leaves out. */
     internal val coveringSheets = mutableStateMapOf<Long, Unit>()
-
-    /** The views whose `fontSizeSp` stays when the person sets up larger text. */
-    internal val fixedFonts = mutableStateMapOf<Long, Unit>()
-    /** `.focusable()` views. */
-    internal val tapFocusTakers = mutableStateMapOf<Long, Unit>()
-
-    /** The names that views have by `.nativeControl`. */
-    internal val nativeControls = mutableStateMapOf<Long, String>()
-
-    /** The layouts that asked for the height they are offered, and the slots of their views that got or are asked one. */
-    internal val layoutHeights = mutableStateMapOf<Long, TepLayoutHeights>()
-    internal val slotHeights = mutableStateMapOf<Long, TepSlotHeights>()
-
-    /** Handles that currently have at least one side-table flag entry set. */
-    private val flaggedHandles = HashSet<Long>()
 
     /** Non-snapshot child -> parent handle index for O(depth) ancestor queries without node subscriptions. */
     private val parentOf = HashMap<Long, Long>()
@@ -519,22 +488,8 @@ class TepStore {
     }
 
     private fun clearFlags(handle: Long) {
-        if (!flaggedHandles.remove(handle)) return
-        nativeControls.remove(handle)
-        sheetSchemes.remove(handle)
-        layoutHeights.remove(handle)
-        slotHeights.remove(handle)
-        sheetDetents.remove(handle)
-        hiddenBars.remove(handle)
-        minLines.remove(handle)
         menuBarHiders.remove(handle)
         tabBarHiders.remove(handle)
-        sidebarToggleRemovers.remove(handle)
-        windowCovers.remove(handle)
-        sheetDismissConfirmers.remove(handle)
-        fixedFonts.remove(handle)
-        tapFocusTakers.remove(handle)
-        sheetHandleHiders.remove(handle)
     }
     var rootHandle by mutableStateOf<Long?>(null)
     /** Whether Swift took the key press that was last sent. */
@@ -1407,48 +1362,24 @@ class TepStore {
             }
         }
 
-        // Update side-table flag maps only when a flag is set or the handle previously had flags.
-        val computedSlotHeights = if (!placedHeight.isNaN() || askedSizesArr != null) {
-            tepSlotHeights(placedHeight, askedSizesArr)
-        } else {
-            null
-        }
-        val hasAnyFlag = nativeControl != null || preferredScheme != null || layoutHeightsArr != null ||
-            computedSlotHeights != null || !sheetDetent.isNaN() || hiddenSystemBars > 0 || minLinesVal > 1 ||
-            hidesWindowToolbar || hidesTabBarFlag || removesSidebarToggle || coversWindow || confirmsDismissal || fontSizeIsFixed ||
-            takesFocusOnClick || hidesSheetHandle
-        if (hasAnyFlag || handle in flaggedHandles) {
-            fun <T> syncValue(map: MutableMap<Long, T>, value: T?) {
-                if (value != null) {
-                    if (map[handle] != value) map[handle] = value
-                } else if (handle in map) {
-                    map.remove(handle)
-                }
-            }
-            fun syncFlag(map: MutableMap<Long, Unit>, active: Boolean) {
-                if (active) {
-                    if (handle !in map) map[handle] = Unit
-                } else if (handle in map) {
-                    map.remove(handle)
-                }
-            }
-            syncValue(nativeControls, nativeControl)
-            syncValue(sheetSchemes, preferredScheme)
-            syncValue(layoutHeights, layoutHeightsArr?.let(::tepLayoutHeights))
-            syncValue(slotHeights, computedSlotHeights)
-            syncValue(sheetDetents, if (!sheetDetent.isNaN()) sheetDetent.toFloat() else null)
-            syncValue(hiddenBars, if (hiddenSystemBars > 0) hiddenSystemBars else null)
-            syncValue(minLines, if (minLinesVal > 1) minLinesVal else null)
-            syncFlag(menuBarHiders, hidesWindowToolbar)
-            syncFlag(tabBarHiders, hidesTabBarFlag)
-            syncFlag(sidebarToggleRemovers, removesSidebarToggle)
-            syncFlag(windowCovers, coversWindow)
-            syncFlag(sheetDismissConfirmers, confirmsDismissal)
-            syncFlag(fixedFonts, fontSizeIsFixed)
-            syncFlag(tapFocusTakers, takesFocusOnClick)
-            syncFlag(sheetHandleHiders, hidesSheetHandle)
-            if (hasAnyFlag) flaggedHandles.add(handle) else flaggedHandles.remove(handle)
-        }
+        val own = TepOwnTraits(
+            nativeControl = nativeControl,
+            colorScheme = preferredScheme,
+            layoutHeights = layoutHeightsArr?.let(::tepLayoutHeights),
+            slotHeights = if (!placedHeight.isNaN() || askedSizesArr != null) tepSlotHeights(placedHeight, askedSizesArr) else null,
+            sheetDetent = if (!sheetDetent.isNaN()) sheetDetent.toFloat() else null,
+            hiddenBars = hiddenSystemBars,
+            minLines = maxOf(1, minLinesVal),
+            removesSidebarToggle = removesSidebarToggle,
+            coversWindow = coversWindow,
+            confirmsDismissal = confirmsDismissal,
+            hasFixedFont = fontSizeIsFixed,
+            takesFocusOnClick = takesFocusOnClick,
+            hidesSheetHandle = hidesSheetHandle,
+        )
+        if (own != DEFAULT_OWN_TRAITS) bars = bars.copy(own = own)
+        if (!hidesWindowToolbar) menuBarHiders.remove(handle) else if (handle !in menuBarHiders) menuBarHiders[handle] = Unit
+        if (!hidesTabBarFlag) tabBarHiders.remove(handle) else if (handle !in tabBarHiders) tabBarHiders[handle] = Unit
 
         return TepWidgetNode(
             handle = handle,
@@ -1779,11 +1710,40 @@ private fun JSONObject.presentStringOrNull(key: String): String? {
 }
 
 private val BOLD_FONT_WEIGHTS = setOf("bold", "semibold", "heavy", "black")
+private val DEFAULT_OWN_TRAITS = TepOwnTraits()
 private val DEFAULT_BARS = TepBars()
 private val DEFAULT_SCROLL_ANCHORS = TepScrollAnchors()
 private val DEFAULT_TURN = TepTurn()
 private val DEFAULT_SEPARATORS = TepRowSeparators()
 private val DEFAULT_LIST_INDEX = TepListIndex()
+
+/** What only some widgets have. A part of the widget, so that a change of it composes that widget alone. */
+data class TepOwnTraits(
+    /** The name that the view has by `.nativeControl`. */
+    val nativeControl: String? = null,
+    /** `dark` or `light` for a sheet whose content asks for it, and for a part of the window with its own. */
+    val colorScheme: String? = null,
+    /** Of a layout that asked for the height it is offered, and of a slot whose view got or is asked one. */
+    val layoutHeights: TepLayoutHeights? = null,
+    val slotHeights: TepSlotHeights? = null,
+    /** What `presentationDetents(_:selection:)` says a sheet's height is now: a part of the screen if at most 1, or dp. */
+    val sheetDetent: Float? = null,
+    /** The system's bars that the view hides: 1 the status bar, 2 the navigation bar. */
+    val hiddenBars: Int = 0,
+    /** How many lines of room a text has at least. */
+    val minLines: Int = 1,
+    /** Of a split view: `.toolbar(removing: .sidebarToggle)`. */
+    val removesSidebarToggle: Boolean = false,
+    /** Of a sheet that fills its window and that only the app closes (`.fullScreenCover`). */
+    val coversWindow: Boolean = false,
+    /** Of a sheet: `.dismissalConfirmationDialog` asks before the person closes it. */
+    val confirmsDismissal: Boolean = false,
+    /** Whether `fontSizeSp` stays when the person sets up larger text. */
+    val hasFixedFont: Boolean = false,
+    /** Of a `.focusable()` view. */
+    val takesFocusOnClick: Boolean = false,
+    val hidesSheetHandle: Boolean = false,
+)
 
 /** What a tab view, the bar of a page and a search field are told about how they look. */
 data class TepBars(
@@ -1829,6 +1789,7 @@ data class TepBars(
     val keepsPopover: Boolean = false,
     /** Of a text, by its name in CSS. */
     val smallCaps: String? = null,
+    val own: TepOwnTraits = DEFAULT_OWN_TRAITS,
 ) {
     constructor(obj: JSONObject, foreground: TepColor?) : this(
         obj.optStringOrNull("pageDots"), obj.strings("tabSections"), obj.strings("tabParts"), obj.optBoolean("prefersTabSidebar"),

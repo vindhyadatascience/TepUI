@@ -19,6 +19,7 @@ public struct _OutlineRows<ID: Hashable, Row: View>: View {
 
     let nodes: @MainActor () -> [Node]
     @State private var open: Set<ID> = []
+    @Environment(\.isInSelectingList) private var selects
 
     nonisolated init(nodes: @escaping @MainActor () -> [Node]) { self.nodes = nodes }
 
@@ -31,10 +32,16 @@ public struct _OutlineRows<ID: Hashable, Row: View>: View {
 
     public var body: some View {
         ForEach(shown(nodes())) { row in
-            _TableOutlineCell(
-                depth: row.depth, isOpen: row.node.children == nil ? nil : open.contains(row.id),
-                toggle: { if open.remove(row.id) == nil { open.insert(row.id) } }, cell: AnyView(row.node.row())
+            let toggle = { @MainActor in if open.remove(row.id) == nil { open.insert(row.id) } }
+            let cell = _TableOutlineCell(
+                depth: row.depth, isOpen: row.node.children == nil ? nil : open.contains(row.id), toggle: toggle, cell: AnyView(row.node.row())
             )
+            // The arrow alone is small for a finger. In a list that selects, a tap beside it does that.
+            if row.node.children != nil, !selects {
+                cell.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()).onTapGesture(perform: toggle)
+            } else {
+                cell
+            }
         }
     }
 }
@@ -180,6 +187,8 @@ extension List {
 private struct OutlinesAreRowsKey: EnvironmentKey { static var defaultValue: Bool { false } }
 
 extension EnvironmentValues {
+    var isInSelectingList: Bool { listSelection != nil }
+
     /// In a list, where each row of an `OutlineGroup` is one of the list's.
     var outlinesAreRows: Bool {
         get { self[OutlinesAreRowsKey.self] }

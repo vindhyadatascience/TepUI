@@ -1327,8 +1327,7 @@ class TepStoreTest {
         assertFalse(minimal.isBold)
         assertNull(minimal.fontFace)
         assertEquals(0, minimal.ignoredSafeEdges)
-        assertTrue(store.fixedFonts.isEmpty())
-        assertTrue(store.nativeControls.isEmpty())
+        assertEquals(TepOwnTraits(), minimal.bars.own)
 
         // 2. Order-dependent keys in reverse order + null checks + compound sub-objects + side-table flags
         store.applyMutationBatchJson(
@@ -1383,12 +1382,10 @@ class TepStoreTest {
         assertEquals(15f, full.turn.rotationX)
         assertTrue(full.separators.hidesAbove)
         assertEquals("A", full.listIndex.label)
-        assertEquals("customField", store.nativeControls[2L])
-        assertEquals("dark", store.sheetSchemes[2L])
-        assertTrue(2L in store.fixedFonts)
-        assertEquals(3, store.minLines[2L])
-        assertEquals(2, store.hiddenBars[2L])
-        assertEquals(0.5f, store.sheetDetents[2L])
+        assertEquals(
+            TepOwnTraits(nativeControl = "customField", colorScheme = "dark", hasFixedFont = true, minLines = 3, hiddenBars = 2, sheetDetent = 0.5f),
+            full.bars.own,
+        )
 
         // 3. Updating without flags clears all side-table entries cleanly
         store.applyMutationBatchJson(
@@ -1396,12 +1393,7 @@ class TepStoreTest {
               { "op": "update", "handle": 2, "widget": { "kind": "text", "text": "plain" } }
             ] }""",
         )
-        assertNull(store.nativeControls[2L])
-        assertNull(store.sheetSchemes[2L])
-        assertFalse(2L in store.fixedFonts)
-        assertNull(store.minLines[2L])
-        assertNull(store.hiddenBars[2L])
-        assertNull(store.sheetDetents[2L])
+        assertEquals(TepOwnTraits(), store.nodes[2L]!!.bars.own)
         assertFalse(2L in store.tabBarHiders)
     }
 

@@ -180,12 +180,12 @@ struct GesturesStylingAndEscapeHatchTests {
         )
 
         let linear = backend.findWidgets(where: { $0.descriptor.kind == .linearGradient }).first
-        #expect(linear?.descriptor.properties.gradientStops?.count == 9)
+        #expect(linear?.descriptor.properties.gradientStops?.count == 7)
         #expect(linear?.descriptor.properties.gradientStart == .topLeading)
         #expect(linear?.descriptor.properties.gradientEnd == .bottomTrailing)
 
         let radial = backend.findWidgets(where: { $0.descriptor.kind == .radialGradient }).first
-        #expect(radial?.descriptor.properties.gradientStops?.count == 9)
+        #expect(radial?.descriptor.properties.gradientStops?.count == 7)
         #expect(radial?.descriptor.properties.rangeUpper == 80)
 
         let shape = backend.findWidgets(where: { $0.descriptor.kind == .shape }).first!

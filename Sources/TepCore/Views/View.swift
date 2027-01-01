@@ -457,10 +457,10 @@ public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Content: View>
         }
 
         var childEnv = environment
-        childEnv.listOnDelete = nil
-        childEnv.listOnMove = nil
-        childEnv.reorderCollection = nil // for the items of this one
-        childEnv.rowInsert = nil
+        if childEnv.listOnDelete != nil { childEnv.listOnDelete = nil }
+        if childEnv.listOnMove != nil { childEnv.listOnMove = nil }
+        if childEnv.reorderCollection != nil { childEnv.reorderCollection = nil } // for the items of this one
+        if childEnv.rowInsert != nil { childEnv.rowInsert = nil }
 
         let total = data.count
         let built = _LazyRows.builtRows(of: total, in: node, reconciler: reconciler)
@@ -544,6 +544,8 @@ public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Content: View>
             if !visibility.isEmpty { childEnv.scrollTargets.visibilityForRows = [] }
             let menu = environment.rowMenu?(AnyHashable(id))
             if menu != nil { childEnv.rowMenu = nil }
+            existing?.keep(ifSame: &childEnv)
+            existing?.keep(ifSame: &modifiers)
             if hasEditActions {
                 let rowIdx = idx
                 let editableRow = _EditableRowHost(
@@ -620,7 +622,9 @@ public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Content: View>
             node.keptRows = _KeptRows(self, ids: ids)
             return reconciler.replaceChildren(of: node, in: old, with: newChildren)
         }
-        node.keptRows = isPlain ? _KeptRows(self, ids: timesSeen.count == rows.count ? rows.map(\.id) : nil) : nil
+        // Others than plain rows stay as they are only all together.
+        node.keptRows = isPlain || (movable == nil && drops == nil && environment.rowMenu == nil)
+            ? _KeptRows(self, ids: isPlain && timesSeen.count == rows.count ? rows.map(\.id) : nil) : nil
         _LazyRows.unmountRows(
             notIn: newChildren,
             of: node,
@@ -677,7 +681,8 @@ public struct AnyView: _BuiltinView, _ComparedInput {
                 identity: childIdentity,
                 environment: environment,
                 modifiers: modifiers,
-                parent: parentNode
+                parent: parentNode,
+                storedIn: AnyView.self
             )
         }
     }

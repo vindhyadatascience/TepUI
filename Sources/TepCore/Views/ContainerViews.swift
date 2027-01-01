@@ -2,6 +2,17 @@
 
 // MARK: - Stacks
 
+extension EnvironmentValues {
+    /// For what is in a stack. The one that `existing` has if it says the same, as that is quick to compare.
+    @inline(never) @MainActor
+    func inStack(_ horizontal: HorizontalAlignment?, _ vertical: VerticalAlignment?, of existing: ViewNode?) -> EnvironmentValues {
+        var next = self
+        if next.stackAlignment != (horizontal, vertical) { next.stackAlignment = (horizontal, vertical) }
+        existing?.keep(ifSame: &next)
+        return next
+    }
+}
+
 public struct VStack<Content: View>: _BuiltinView {
     public typealias Body = Never
     public var body: Never { fatalError() }
@@ -59,15 +70,13 @@ public struct VStack<Content: View>: _BuiltinView {
         modifiers: ModifierContext
     ) {
         guard showStack(on: node, reconciler: reconciler, environment: environment, modifiers: modifiers) else { return }
-        var environment = environment
-        environment.stackAlignment = (alignment, nil)
         let childIdentity = node.identity.appending(.slot(0))
         let existing = node.childrenByIdentity[childIdentity]
         let childNode = reconciler.reconcile(
             view: content,
             existing: existing,
             identity: childIdentity,
-            environment: environment,
+            environment: environment.inStack(alignment, nil, of: existing),
             modifiers: ModifierContext(),
             parent: node,
             storedIn: Self.self
@@ -131,15 +140,13 @@ public struct HStack<Content: View>: _BuiltinView {
         modifiers: ModifierContext
     ) {
         guard showStack(on: node, reconciler: reconciler, environment: environment, modifiers: modifiers) else { return }
-        var environment = environment
-        environment.stackAlignment = (nil, alignment)
         let childIdentity = node.identity.appending(.slot(0))
         let existing = node.childrenByIdentity[childIdentity]
         let childNode = reconciler.reconcile(
             view: content,
             existing: existing,
             identity: childIdentity,
-            environment: environment,
+            environment: environment.inStack(nil, alignment, of: existing),
             modifiers: ModifierContext(),
             parent: node,
             storedIn: Self.self
@@ -197,15 +204,13 @@ public struct ZStack<Content: View>: _BuiltinView {
             on: node,
             descriptor: WidgetDescriptor(kind: .zStack, properties: props)
         )
-        var environment = environment
-        environment.stackAlignment = (alignment.horizontal, alignment.vertical)
         let childIdentity = node.identity.appending(.slot(0))
         let existing = node.childrenByIdentity[childIdentity]
         let childNode = reconciler.reconcile(
             view: content,
             existing: existing,
             identity: childIdentity,
-            environment: environment,
+            environment: environment.inStack(alignment.horizontal, alignment.vertical, of: existing),
             modifiers: ModifierContext(),
             parent: node,
             storedIn: Self.self
@@ -308,6 +313,8 @@ public struct ScrollView<Content: View>: _BuiltinView {
         }
         let childIdentity = node.identity.appending(.slot(0))
         let existing = node.childrenByIdentity[childIdentity]
+        existing?.keep(ifSame: &environment)
+        existing?.keep(ifSame: &contentModifiers)
         let childNode = reconciler.reconcile(
             view: content,
             existing: existing,
@@ -499,7 +506,7 @@ public struct List<SelectionValue: Hashable, Content: View>: _BuiltinView {
         }
         rowEnvironment.listOfRows = rowEnvironment.listSelection
         rowEnvironment.listOfSectionRows = rowEnvironment.listSelection
-        rowEnvironment.listSectionMargins = nil // for sections, not for what they are in
+        if rowEnvironment.listSectionMargins != nil { rowEnvironment.listSectionMargins = nil } // for sections, not for what they are in
         if let spacing = reconciler.backend.rowLabelSpacing, rowEnvironment.labelIconToTitleSpacing == nil {
             rowEnvironment.labelIconToTitleSpacing = spacing
         }
@@ -604,13 +611,15 @@ public struct List<SelectionValue: Hashable, Content: View>: _BuiltinView {
         node.laysOutRowsLazily = true
         let childIdentity = node.identity.appending(.slot(0))
         let existing = node.childrenByIdentity[childIdentity]
+        existing?.keep(ifSame: &rowEnvironment)
         let childNode = reconciler.reconcile(
             view: content,
             existing: existing,
             identity: childIdentity,
             environment: rowEnvironment,
             modifiers: ModifierContext(),
-            parent: node
+            parent: node,
+            storedIn: Self.self
         )
         reconciler.attachChildren([childNode], to: node)
     }

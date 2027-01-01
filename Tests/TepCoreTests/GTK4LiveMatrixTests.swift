@@ -406,7 +406,8 @@ extension GTK4LiveBackendTests {
             func near(_ color: [Int], _ other: [Int], by: Int = 12) -> Bool { color.count == 3 && zip(color, other).allSatisfy { abs($0 - $1) <= by } }
             #expect(near(color("half"), [255, 128, 128]), "\(color("half"))")
             #expect(near(color("border", 0.04), [0, 0, 255]) && near(color("border"), [255, 0, 0]))
-            #expect(near(color("radial"), [255, 0, 0], by: 30) && near(color("radial", 0.03, 0.05), [0, 0, 255]))
+            // Blue comes in fast: a twentieth of the way from red it is at 45.
+            #expect(near(color("radial"), [255, 0, 0], by: 50) && near(color("radial", 0.03, 0.05), [0, 0, 255]))
             #expect(color("shadow", 0.5, 0.9)[0] < 150 && near(color("shadow", 0.05, 0.9), [255, 255, 255]), "\(color("shadow", 0.5, 0.9))")
             #expect(near(color("offset", 0.8), [255, 0, 0]) && near(color("offset", 0.4), [255, 255, 255]))
             #expect(near(color("scale", 0.25), [255, 0, 0]) && near(color("scale", 0.1), [255, 255, 255]))

@@ -698,3 +698,41 @@ final class _EvaluatedInputs<V: View> {
         return properties.allSatisfy { $0.follow(environment) } && reads.allSatisfy { $0() }
     }
 }
+
+/// A view that always shows the same with the same properties, environment and modifiers, unless its node is marked as dirty.
+protocol _CacheableBuiltinView: _BuiltinView {}
+
+@MainActor
+class _AnyShownBuiltin {}
+
+/// The view that a node shows, to leave it and all in it alone while the next one is the same.
+@MainActor
+final class _ShownBuiltin<V: View>: _AnyShownBuiltin {
+    let view: V
+    init(_ view: V) { self.view = view }
+}
+
+extension EmptyView: _CacheableBuiltinView {}
+extension TupleView: _CacheableBuiltinView {}
+extension _ConditionalView: _CacheableBuiltinView {}
+extension _OptionalView: _CacheableBuiltinView {}
+extension Group: _CacheableBuiltinView {}
+extension VStack: _CacheableBuiltinView {}
+extension HStack: _CacheableBuiltinView {}
+extension ZStack: _CacheableBuiltinView {}
+extension ScrollView: _CacheableBuiltinView {}
+extension Grid: _CacheableBuiltinView {}
+extension GridRow: _CacheableBuiltinView {}
+extension _ModifierView: _CacheableBuiltinView {}
+extension _EnvironmentModifierView: _CacheableBuiltinView {}
+extension _ExplicitIDView: _CacheableBuiltinView {}
+extension Text: _CacheableBuiltinView {}
+extension Image: _CacheableBuiltinView {}
+extension Divider: _CacheableBuiltinView {}
+extension Spacer: _CacheableBuiltinView {}
+extension Color: _CacheableBuiltinView {}
+extension Rectangle: _CacheableBuiltinView {}
+extension RoundedRectangle: _CacheableBuiltinView {}
+extension Circle: _CacheableBuiltinView {}
+extension Capsule: _CacheableBuiltinView {}
+extension Ellipse: _CacheableBuiltinView {}

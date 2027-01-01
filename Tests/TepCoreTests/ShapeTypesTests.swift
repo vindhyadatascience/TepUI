@@ -127,7 +127,7 @@ struct ShapeTypesTests {
         // A host cuts the gradient out with the text, whose color must not be clear then.
         #expect(backend.findWidgets { $0.descriptor.properties.text == "tinted" }.first?.descriptor.properties.foregroundColor?.opacity == 1)
         let circle = try #require(backend.findWidgets { $0.descriptor.properties.shapeKind == "circle" }.first?.descriptor.properties)
-        #expect(circle.gradientStops?.count == 9 && circle.gradientEnd == .trailing && circle.foregroundPaint == nil)
+        #expect(circle.gradientStops?.count == 7 && circle.gradientEnd == .trailing && circle.foregroundPaint == nil)
         let drawn = backend.findWidgets { $0.descriptor.properties.canvasCommands?.isEmpty == false }.compactMap(\.descriptor.properties.canvasCommands)
         #expect(drawn.count == 2 && drawn.allSatisfy { if case .fillLinearGradient = $0[0] { true } else { false } })
     }

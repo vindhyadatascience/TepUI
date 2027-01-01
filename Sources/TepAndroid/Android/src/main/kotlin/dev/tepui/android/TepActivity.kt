@@ -215,10 +215,10 @@ abstract class TepActivity : ComponentActivity() {
                 }
             }
 
-            val pageTitle = session.store.pageTitle
             val isDark = session.store.preferredColorScheme?.let { it == "dark" } ?: isSystemInDarkTheme()
             val useDarkBars = splashVisible || isDark
-            MaterialTheme(colorScheme = tepSystemColors(this, isDark)) {
+            val systemColors = remember(this, isDark) { tepSystemColors(this, isDark) }
+            MaterialTheme(colorScheme = systemColors) {
                 val bgArgb = MaterialTheme.colorScheme.background.toArgb()
                 DisposableEffect(useDarkBars, bgArgb) {
                     val style = if (useDarkBars) {
@@ -230,12 +230,13 @@ abstract class TepActivity : ComponentActivity() {
                     TepCaptionAppearance.apply(this@TepActivity, bgArgb, useDarkBars, session.store.pageTitle)
                     onDispose {}
                 }
-                LaunchedEffect(pageTitle) {
-                    // For screen readers, and for the list of recent apps.
-                    if (pageTitle == null && title == ownTitle) return@LaunchedEffect
-                    title = pageTitle ?: ownTitle
-                    TepCaptionAppearance.name(this@TepActivity, bgArgb, pageTitle)
-                }
+                TepPageTitleEffect(
+                    store = session.store,
+                    ownTitle = ownTitle,
+                    bgArgb = bgArgb,
+                    useDarkBars = useDarkBars,
+                    activity = this@TepActivity,
+                )
                 Box(modifier = Modifier.fillMaxSize()) {
                     val readyBridge = activeBridge
                     if (readyBridge != null) {
@@ -355,4 +356,26 @@ abstract class TepActivity : ComponentActivity() {
 internal class TepWindowActivity : TepActivity() {
     override val libraryName get() = intent.getStringExtra(TepMultiWindowLauncher.LIBRARY).orEmpty()
     override val sessionFactory get() = intent.getStringExtra(TepMultiWindowLauncher.FACTORY) ?: super.sessionFactory
+}
+
+/**
+ * Isolates [TepStore.pageTitle] reads into a leaf composable so page title changes during
+ * navigation or tab switches never recompose [MaterialTheme] or [TepComposeHost].
+ */
+@Composable
+private fun TepPageTitleEffect(
+    store: TepStore,
+    ownTitle: CharSequence?,
+    bgArgb: Int,
+    useDarkBars: Boolean,
+    activity: TepActivity,
+) {
+    val pageTitle = store.pageTitle
+    LaunchedEffect(pageTitle, bgArgb, useDarkBars) {
+        TepCaptionAppearance.apply(activity, bgArgb, useDarkBars, pageTitle)
+        // For screen readers, and for the list of recent apps.
+        if (pageTitle == null && activity.title == ownTitle) return@LaunchedEffect
+        activity.title = pageTitle ?: ownTitle
+        TepCaptionAppearance.name(activity, bgArgb, pageTitle)
+    }
 }

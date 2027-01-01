@@ -29,15 +29,15 @@ public struct Gradient: Equatable, Hashable, Sendable {
     var space = ColorSpace.perceptual
 
     /// The colors for hosts, which mix them in sRGB: with more of them in between where SwiftUI would do it another way.
+    /// They are closer together near the ends, where the two ways differ most: half as far off as eight even parts.
     nonisolated package var mixedStops: [GradientStop] {
         let stops = paintStops
         guard space == .perceptual, let first = stops.first else { return stops }
         return zip(stops, stops.dropFirst()).reduce(into: [first]) { result, pair in
             let (a, b) = pair
             if a.color != b.color, b.location > a.location, a.color.isMixable, b.color.isMixable {
-                result += (1..<8).map { step in
-                    let part = Double(step) / 8
-                    return GradientStop(
+                result += [0.03, 0.16, 0.5, 0.84, 0.97].map { part in
+                    GradientStop(
                         color: .mixing(a.color, b.color) { $0.mixed(with: $1, part, in: .perceptual) }, location: a.location + (b.location - a.location) * part
                     )
                 }

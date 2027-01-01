@@ -266,7 +266,8 @@ public struct _TaggedView<Content: View, TagValue: Hashable>: _BuiltinView, _Sel
             identity: childID,
             environment: environment,
             modifiers: modifiers,
-            parent: node
+            parent: node,
+            storedIn: Self.self
         )
         reconciler.replaceChildren(of: node, with: [childNode])
     }
@@ -317,7 +318,8 @@ public struct _TabItemView<Content: View, LabelContent: View>: _BuiltinView, _Se
             identity: childID,
             environment: environment,
             modifiers: modifiers,
-            parent: node
+            parent: node,
+            storedIn: Self.self
         )
         reconciler.replaceChildren(of: node, with: [childNode])
     }
@@ -411,6 +413,8 @@ extension _ModifierView: _SelectionEntryProvider {
 extension _EnvironmentModifierView: _SelectionEntryProvider {
     func _collectSelectionEntries() -> [_SelectionEntry] {
         let envTransform = transform
+        let scheme = preferredScheme
+        let pure = isPureSetter
         var probe = EnvironmentValues()
         envTransform(&probe)
         let isEnabled = probe.isEnabled
@@ -422,7 +426,12 @@ extension _EnvironmentModifierView: _SelectionEntryProvider {
             }
             let innerBuild = entry.buildView
             updated.buildView = {
-                AnyView(_EnvironmentModifierView<AnyView>(content: innerBuild(), transform: envTransform))
+                AnyView(_EnvironmentModifierView<AnyView>(
+                    content: innerBuild(),
+                    transform: envTransform,
+                    preferredScheme: scheme,
+                    isPureSetter: pure
+                ))
             }
             return updated
         }
@@ -1066,7 +1075,8 @@ public struct Tab<Value: Hashable, Content: View, LabelView: View>: _BuiltinView
             identity: childID,
             environment: environment,
             modifiers: modifiers,
-            parent: node
+            parent: node,
+            storedIn: Self.self
         )
         reconciler.replaceChildren(of: node, with: [childNode])
     }

@@ -5009,7 +5009,7 @@ struct GTK4LiveBackendTests {
 
         let shapeWidget = allWidgets.first { $0.kind == .shape }
         #expect(shapeWidget != nil)
-        #expect(shapeWidget?.properties.gradientStops?.count == 9)
+        #expect(shapeWidget?.properties.gradientStops?.count == 7)
         #expect(shapeWidget?.properties.gradientStart == UnitPoint.top)
         #expect(shapeWidget?.properties.gradientEnd == UnitPoint.bottom)
 

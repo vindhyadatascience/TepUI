@@ -96,6 +96,7 @@ enum _LazyRows {
     /// Moves the rows to build so that `index` is in the middle.
     static func reveal(_ index: Int, in node: ViewNode) {
         guard let window = node.stateBackings[stateSlot] as? Window else { return }
+        node.keptRows = nil
         window.isShort = false
         if window.isAcross {
             window.rows = 0..<max(window.rows.upperBound, index + window.first / 2)
@@ -186,6 +187,7 @@ enum _LazyRows {
                     guard let node, !needed.isEmpty, needed != window.rows else { return }
                     window.isShort = false
                     window.rows = needed
+                    node.keptRows = nil
                     node.markForLayout()
                 }
             )

@@ -1,5 +1,6 @@
 package dev.tepui.android
 
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Offset
 import androidx.window.layout.WindowMetricsCalculator
 import android.content.res.Configuration
@@ -20,6 +21,7 @@ fun interface TepUrlOpenListener {
     fun onOpenUrl(url: String)
 }
 
+@Stable
 interface TepEventBridge {
     fun onClick(handle: Long)
     fun onBoolChanged(handle: Long, value: Boolean)

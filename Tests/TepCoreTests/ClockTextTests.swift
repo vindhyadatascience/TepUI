@@ -196,7 +196,7 @@ struct ClockTextTests {
         #expect(shown(Text(.currentDate, format: .stopwatch(startingAt: now.addingTimeInterval(-65), maxPrecision: .seconds(1)))) == "01:05")
         #expect(shown(Text(.currentDate, format: .timer(countingUpIn: now.addingTimeInterval(-65)..<now))) == "1:05")
         #expect(shown(Text(.currentDate, format: .offset(to: now.addingTimeInterval(-65)))) == "1 minute, 5 seconds")
-        #expect(shown(Text(.currentDate, format: .reference(to: now.addingTimeInterval(-65)))) == "1 minute ago")
+        #expect(shown(Text(.currentDate, format: .reference(to: now.addingTimeInterval(-65), thresholdField: .year))) == "1 minute ago")
         #endif
 
         let backend = MockBackend(autoFlush: true), reconciler = Reconciler(backend: backend)

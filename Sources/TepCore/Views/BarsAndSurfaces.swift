@@ -152,17 +152,6 @@ struct _EditableRowHost<Content: View>: _BuiltinView {
             }
             node.markDirty()
         }
-        node.reevaluateSelf = { [weak reconciler, weak node] in
-            guard let reconciler, let node else { return }
-            self._reconcile(
-                into: node,
-                reconciler: reconciler,
-                environment: node.environment,
-                modifiers: modifiers
-            )
-            reconciler.propagateChildAttachmentUpward(from: node)
-        }
-
         let contentID = node.identity.appending(.slot(0))
         let existingContent = node.childrenByIdentity[contentID]
         let allowSectionDelegation = delegatesToSection && !memo.suppressSectionDelegation

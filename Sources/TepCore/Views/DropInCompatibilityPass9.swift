@@ -80,9 +80,9 @@ public extension View {
 
     /// Classic SwiftUI alias for `.preferredColorScheme(_:)`.
     nonisolated func colorScheme(_ colorScheme: ColorScheme) -> _EnvironmentModifierView<Self> {
-        _EnvironmentModifierView(content: self) { env in
+        _EnvironmentModifierView(content: self, transform: { env in
             env.colorScheme = colorScheme
-        }
+        }, isPureSetter: true)
     }
 
     /// Classic 1-argument SwiftUI `.animation(_:)` modifier.
@@ -1324,7 +1324,7 @@ public extension View {
         #if os(Windows)
         if let width, width.value > 0 { _hasNoEffectYet() }
         #endif
-        return _EnvironmentModifierView(content: self) { $0.inheritedStyles.fontWidth = width }
+        return _EnvironmentModifierView(content: self, transform: { $0.inheritedStyles.fontWidth = width }, isPureSetter: true)
     }
 
     /// For what isn't `Transferable`, which Apple's doesn't take: its description is dragged.
@@ -3476,7 +3476,7 @@ public extension View {
     }
 
     nonisolated func fontDesign(_ design: Font.Design?) -> some View {
-        _EnvironmentModifierView(content: self) { $0.inheritedStyles.fontDesign = design }
+        _EnvironmentModifierView(content: self, transform: { $0.inheritedStyles.fontDesign = design }, isPureSetter: true)
     }
 }
 

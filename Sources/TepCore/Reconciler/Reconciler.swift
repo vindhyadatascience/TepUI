@@ -761,13 +761,17 @@ package final class Reconciler {
         node.parent = parent
         if isShownAgain, node === existing, isUnchanged(node, in: environment, with: modifiers) { return node }
         if node.evaluatedInputs != nil {
-            switch reuse(view, on: node, isShownAgain: isShownAgain, environment: environment, modifiers: modifiers) {
-            case .all: return node
-            case .body:
-                isViewShownAgain = true
-                showLastBody(of: V.self, on: node, environment: environment, modifiers: modifiers)
-                return node
-            case .nothing: break
+            if node.evaluatedInputs is _AnyShownBuiltin {
+                if showsSameBuiltin(view, on: node), isUnchanged(node, in: environment, with: modifiers) { return node }
+            } else {
+                switch reuse(view, on: node, isShownAgain: isShownAgain, environment: environment, modifiers: modifiers) {
+                case .all: return node
+                case .body:
+                    isViewShownAgain = true
+                    showLastBody(of: V.self, on: node, environment: environment, modifiers: modifiers)
+                    return node
+                case .nothing: break
+                }
             }
         }
         if node.keptRows != nil, showsSameRows(view, on: node, environment: environment, modifiers: modifiers) { return node }
@@ -819,9 +823,24 @@ package final class Reconciler {
         return last
     }
 
+    @inline(never)
+    private func showsSameBuiltin<V: View>(_ view: V, on node: ViewNode) -> Bool {
+        guard !evaluatesAll, !isMeasurementProbe, !node.isDirty, let last = node.evaluatedInputs as? _ShownBuiltin<V> else { return false }
+        return SameInputs.areSame(view, last.view)
+    }
+
+    @inline(never)
+    private func keepBuiltin<V: View>(_ view: V, on node: ViewNode) {
+        guard view is any _CacheableBuiltinView, !isMeasurementProbe, !asksOnlyForSize,
+              node.dataMotion == nil, node.passage == nil, node.leaving.isEmpty, node.seenThrough.isEmpty,
+              !SameInputs.isAnimatable(V.self), !SameInputs.comparison(of: V.self).isNever else { return }
+        node.evaluatedInputs = _ShownBuiltin(view)
+    }
+
     /// Whether `node` shows the same as `view` would, where all that is around it is as it was.
     func isShowing<V: View>(_ view: V, on node: ViewNode) -> Bool {
-        node.viewTypeID == ObjectIdentifier(V.self) && unchangedInputs(of: node, view: view, isShownAgain: false) != nil
+        node.viewTypeID == ObjectIdentifier(V.self)
+            && (unchangedInputs(of: node, view: view, isShownAgain: false) != nil || showsSameBuiltin(view, on: node))
     }
 
     @inline(never)
@@ -923,6 +942,7 @@ package final class Reconciler {
         let view = animator.shown(target, on: node)
         if SameInputs.isBuiltin(V.self), let builtin = view as? any _BuiltinView {
             reconcileBuiltin(builtin, into: node, environment: environment, modifiers: modifiers)
+            keepBuiltin(view, on: node)
             // Keep reevaluation closure up to date in case a modifier/parent triggers refresh.
             node.reevaluateSelf = { [weak self, weak node] in
                 guard let self, let node else { return }

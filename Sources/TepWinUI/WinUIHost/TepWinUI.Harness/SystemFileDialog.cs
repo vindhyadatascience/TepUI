@@ -24,10 +24,10 @@ internal sealed class SystemFileDialog
                 return false;
             }, 0);
             if (found == 0) continue;
-            // The name's box has one number in a dialog that opens, and another in one that saves.
+            // The name's box has one number in a dialog that opens, and others in one that saves or asks for a folder.
             EnumChildWindows(found, (child, _) =>
             {
-                if (ClassOf(child) == "Edit" && GetDlgCtrlID(child) is 1148 or 1001) name = child;
+                if (ClassOf(child) == "Edit" && GetDlgCtrlID(child) is 1148 or 1001 or 1152) name = child;
                 return name == 0;
             }, 0);
             if (name == 0) continue;

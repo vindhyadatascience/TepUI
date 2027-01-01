@@ -2733,7 +2733,7 @@ class TepComposeConformanceTest {
         composeRule.onNodeWithTag("square").assertHeightIsEqualTo(50.dp)
         // Its own height, whatever it was given.
         assertEquals(130.0, bridge.sizeChanges.last { it.first == 5L }.third, 0.5)
-        assertEquals(0, store.layoutHeights.keys.count { it != 2L })
+        assertEquals(0, (1L..9L).count { it != 2L && store.nodes[it]?.bars?.own?.layoutHeights != null })
     }
 
     @Test
@@ -6640,7 +6640,7 @@ class TepComposeConformanceTest {
             """{ "op": "setChildren", "handle": 1, "children": [2, 3] }""",
             """{ "op": "setRoot", "handle": 1 }""",
         )
-        assertTrue(store.sheetDismissConfirmers.containsKey(1L))
+        assertTrue(store.nodes[1L]!!.bars.own.confirmsDismissal)
         composeRule.onNodeWithText("Unsaved Draft").assertIsDisplayed()
 
         // Escape sends a dismiss click on handle 1; while Swift keeps isPresented=true, the sheet stays open.
@@ -6649,12 +6649,11 @@ class TepComposeConformanceTest {
         assertTrue("Expected sheet dismiss click on Escape, got: ${bridge.clicks}", bridge.clicks.contains(1L))
         composeRule.onNodeWithText("Unsaved Draft").assertIsDisplayed()
 
-        // Clearing confirmsDismissal removes the handle from sheetDismissConfirmers.
         store.applyMutationBatchJson(
             """{ "abiVersion": 1, "mutations": [ { "op": "update", "handle": 1, "widget": { "kind": "sheet", "isPresented": true } } ] }""",
         )
         composeRule.waitForIdle()
-        assertFalse(store.sheetDismissConfirmers.containsKey(1L))
+        assertFalse(store.nodes[1L]!!.bars.own.confirmsDismissal)
     }
 
     @Test
@@ -6695,6 +6694,146 @@ class TepComposeConformanceTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Row A: 2").assertIsDisplayed()
         composeRule.onNodeWithText("Delete").assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theLinesOfATextAreAsHighAsItsOwnFontMakesThem() {
+        show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "vStack" } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "text", "text": "small", "fontSize": 9 } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "text", "text": "large\nsecond", "fontSize": 40 } }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 3] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        fun height(text: String) = composeRule.onNodeWithText(text, substring = true).getUnclippedBoundsInRoot().let { (it.bottom - it.top).value }
+        assertEquals(10.5f, height("small"), 1.5f)
+        assertEquals(94f, height("large"), 3f)
+    }
+
+    @Test
+    fun aViewKeepsTouchesFromWhatIsBehindItAndAnEmptyStackDoesNot() {
+        val red = """{ "r": 1, "g": 0, "b": 0, "a": 1 }"""
+        val (_, bridge) = show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "vStack" } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "zStack" } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "button", "title": "Covered" } }""",
+            """{ "op": "create", "handle": 4, "widget": { "kind": "color", "fillColor": $red, "width": 200, "height": 100 } }""",
+            """{ "op": "create", "handle": 5, "widget": { "kind": "zStack" } }""",
+            """{ "op": "create", "handle": 6, "widget": { "kind": "button", "title": "Free" } }""",
+            """{ "op": "create", "handle": 7, "widget": { "kind": "vStack", "width": 200, "height": 100 } }""",
+            """{ "op": "setChildren", "handle": 2, "children": [3, 4] }""",
+            """{ "op": "setChildren", "handle": 5, "children": [6, 7] }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 5] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        composeRule.onNodeWithText("Covered").performTouchInput { click() }
+        composeRule.onNodeWithText("Free").performTouchInput { click() }
+        composeRule.waitForIdle()
+        assertEquals(listOf(6L), bridge.clicks)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-mdpi")
+    fun switchingBetweenTabsWithPageTitleAndSideFlagsCausesZeroRecompositionsInLargeInactiveTabs() {
+        val recompositions = mutableMapOf<String, Int>()
+        val typeName = "TestFiveTabIsolationProbe"
+        TepNativeViewRegistry.register(typeName) { node, _, _ ->
+            val id = node.nativeViewData["id"] ?: ""
+            recompositions[id] = (recompositions[id] ?: 0) + 1
+            androidx.compose.material3.Text("Node $id")
+        }
+        try {
+            val bridge = RecordingBridge()
+            val store = TepStore()
+            val mutations = mutableListOf<String>()
+            mutations += """{ "op": "create", "handle": 1, "widget": { "kind": "tabView", "options": ["TabA", "TabB", "TabC", "TabD", "TabE"], "selectedIndex": 0 } }"""
+
+            // Build 5 tabs: TabC (index 2) and TabD (index 3) have large 40-row VStack + NavigationStack subtrees
+            // with probe nodes, minLines texts, and fixedFonts; TabA/TabB/TabE are lightweight.
+            val tabRoots = listOf(100L, 200L, 300L, 400L, 500L)
+            var nextHandle = 1000L
+            for ((tabIdx, root) in tabRoots.withIndex()) {
+                val stackHandle = root + 1
+                mutations += """{ "op": "create", "handle": $root, "widget": { "kind": "navigationStack", "navigationTitle": "Title $tabIdx" } }"""
+                mutations += """{ "op": "create", "handle": $stackHandle, "widget": { "kind": "vStack" } }"""
+                val rowCount = if (tabIdx == 2 || tabIdx == 3) 40 else 2
+                val children = mutableListOf<Long>()
+                for (r in 0 until rowCount) {
+                    val rowH = nextHandle++
+                    val probeH = nextHandle++
+                    val textH = nextHandle++
+                    mutations += """{ "op": "create", "handle": $rowH, "widget": { "kind": "hStack" } }"""
+                    mutations += """{ "op": "create", "handle": $probeH, "widget": { "kind": "nativeHost", "nativeViewType": "$typeName", "nativeViewData": { "id": "t${tabIdx}_r$r" } } }"""
+                    mutations += """{ "op": "create", "handle": $textH, "widget": { "kind": "text", "text": "Row $tabIdx-$r", "minLines": 2, "fontSizeIsFixed": true } }"""
+                    mutations += """{ "op": "setChildren", "handle": $rowH, "children": [$probeH, $textH] }"""
+                    children += rowH
+                }
+                mutations += """{ "op": "setChildren", "handle": $stackHandle, "children": [${children.joinToString(",")}] }"""
+                mutations += """{ "op": "setChildren", "handle": $root, "children": [$stackHandle] }"""
+            }
+            // Extra unrelated text node whose per-node side-table flags (minLines, fontSizeIsFixed) will be mutated
+            mutations += """{ "op": "create", "handle": 9000, "widget": { "kind": "text", "text": "SideFlag" } }"""
+            mutations += """{ "op": "setChildren", "handle": 1, "children": [${tabRoots[0]}] }"""
+            mutations += """{ "op": "setRoot", "handle": 1 }"""
+            mutations += """{ "op": "pageTitle", "text": "Title 0" }"""
+
+            store.applyMutationBatchJson("""{ "abiVersion": 1, "mutations": [${mutations.joinToString(",")}] }""")
+
+            composeRule.setContent {
+                val systemColors = androidx.compose.runtime.remember { lightColorScheme() }
+                MaterialTheme(colorScheme = systemColors) {
+                    TepComposeHost(store = store, bridge = bridge)
+                }
+            }
+            composeRule.waitForIdle()
+
+            // Visit all 5 tabs so all 5 are mounted in TepTabPages
+            for (idx in 1..4) {
+                store.applyMutationBatchJson(
+                    """{ "abiVersion": 1, "mutations": [
+                      { "op": "update", "handle": 1, "widget": { "kind": "tabView", "options": ["TabA", "TabB", "TabC", "TabD", "TabE"], "selectedIndex": $idx } },
+                      { "op": "setChildren", "handle": 1, "children": [${tabRoots[idx]}] },
+                      { "op": "pageTitle", "text": "Title $idx" } ] }""",
+                )
+                composeRule.waitForIdle()
+            }
+            // Snapshot recomposition counts after cold mount of all 5 tabs
+            val baseline = recompositions.toMap()
+            for (r in 0 until 40) {
+                assertEquals(1, baseline["t2_r$r"])
+                assertEquals(1, baseline["t3_r$r"])
+            }
+
+            // Switch repeatedly between TabA (0) and TabB (1) while also updating pageTitle, keepsScreenOn,
+            // and per-node side-table flags (minLines, fontSizeIsFixed, preferredColorScheme) on an unrelated handle.
+            for (step in 0 until 6) {
+                val target = step % 2
+                val minLines = if (step % 2 == 0) 3 else 1
+                store.applyMutationBatchJson(
+                    """{ "abiVersion": 1, "mutations": [
+                      { "op": "update", "handle": 1, "widget": { "kind": "tabView", "options": ["TabA", "TabB", "TabC", "TabD", "TabE"], "selectedIndex": $target } },
+                      { "op": "setChildren", "handle": 1, "children": [${tabRoots[target]}] },
+                      { "op": "pageTitle", "text": "Title $target step $step" },
+                      { "op": "keepScreenOn", "boolValue": ${step % 2 == 0} },
+                      { "op": "update", "handle": 9000, "widget": { "kind": "text", "text": "SideFlag $step", "minLines": $minLines, "fontSizeIsFixed": ${step % 2 == 0} } } ] }""",
+                )
+                composeRule.waitForIdle()
+            }
+
+            // None of the rows is composed again, neither in the tabs that are switched between nor in the others.
+            for (r in 0 until 40) {
+                assertEquals("Inactive TabC row $r must not recompose", 1, recompositions["t2_r$r"])
+                assertEquals("Inactive TabD row $r must not recompose", 1, recompositions["t3_r$r"])
+            }
+            for (r in 0 until 2) {
+                assertEquals("TabA row $r must not recompose", 1, recompositions["t0_r$r"])
+                assertEquals("TabB row $r must not recompose", 1, recompositions["t1_r$r"])
+                assertEquals("Inactive TabE row $r must not recompose", 1, recompositions["t4_r$r"])
+            }
+        } finally {
+            TepNativeViewRegistry.unregister(typeName)
+        }
     }
 }
 

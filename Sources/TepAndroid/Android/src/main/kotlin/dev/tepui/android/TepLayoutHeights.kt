@@ -23,7 +23,7 @@ import org.json.JSONArray
 // A custom `Layout` hears the height it is offered, and its views have the heights it gives them.
 
 /** How high a layout is that asked for the height it is offered, in dp: `LayoutHeights` of the core. */
-internal data class TepLayoutHeights(val least: Double, val ideal: Double, val most: Double, val offered: Double?, val answer: Double) {
+data class TepLayoutHeights(val least: Double, val ideal: Double, val most: Double, val offered: Double?, val answer: Double) {
     /** Until the layout has answered, what it would take at most. */
     fun at(offer: Double?): Double = when {
         offer == null -> ideal
@@ -33,7 +33,7 @@ internal data class TepLayoutHeights(val least: Double, val ideal: Double, val m
 }
 
 /** What the layout around a slot gives its view, and asks about it: a width, or null for none, and a height. */
-internal data class TepSlotHeights(val placed: Double?, val asked: List<Pair<Double?, Double>>)
+data class TepSlotHeights(val placed: Double?, val asked: List<Pair<Double?, Double>>)
 
 private fun JSONArray.doubles(): List<Double> = List(length()) { getDouble(it) }
 

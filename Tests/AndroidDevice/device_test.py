@@ -32,7 +32,13 @@ SAVED = "/sdcard/Download/tepui-device-test.txt"
 
 def adb(*command, check=True, binary=False, timeout=120):
     full = [ADB] + (["-s", options.serial] if options.serial else []) + list(command)
-    result = subprocess.run(full, capture_output=True, timeout=timeout)
+    for _ in range(10):
+        result = subprocess.run(full, capture_output=True, timeout=timeout)
+        # adb loses a busy emulator for a while now and then. The command hasn't reached it then.
+        if not result.returncode or not re.search(rb"error: device (.*not found|offline)", result.stderr):
+            break
+        print("      (the device is away)", flush=True)
+        time.sleep(6)
     if check and result.returncode:
         raise RuntimeError(f"{' '.join(command)}: {result.stderr.decode()}{result.stdout.decode()}")
     return result.stdout if binary else result.stdout.decode(errors="replace").replace("\r", "")

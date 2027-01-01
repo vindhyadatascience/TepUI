@@ -1786,7 +1786,9 @@ public sealed partial class TepWinUIRenderer
                     {
                         if (TepFirstGesture.IsOnAt(tapHost)) return false; // that has heard of it already
                         if (TepFirstGesture.Precedes(tapHost, () => { if (tapHost.Completes(false)) _events.SendTap(handle, at.X, at.Y); })) return false;
-                        if (source is ButtonBase || !tapHost.Completes(isDoubleTap)) return false; // nested buttons handle their own taps
+                        // Nested buttons handle their own taps, and a click is that of the innermost view that takes one.
+                        if (source is ButtonBase || tapHost.Count == 1 && TepTapGestureHost.TakesClick(source, tapHost)) return false;
+                        if (!tapHost.Completes(isDoubleTap)) return false;
                         if (!_isApplyingProperties) _events.SendTap(handle, at.X, at.Y);
                         return tapHost.Count > 1; // then it is no click for a view around this one
                     }
@@ -1818,19 +1820,25 @@ public sealed partial class TepWinUIRenderer
                 if (node.GestureKind == "scrollWheel") return CreateScrollWheelHost(handle);
                 if (node.GestureKind == "magnification")
                 {
-                    var zoomHost = new Grid
-                    {
-                        Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-                        ManipulationMode = ManipulationModes.Scale | ManipulationModes.Rotate,
-                    };
+                    var zoomHost = new Grid { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+                    TepManipulations.Hear(zoomHost, ManipulationModes.Scale | ManipulationModes.Rotate);
                     var start = new Point();
+                    var isPinched = false; // a drag around it moves without that
                     void Report(string phase, Microsoft.UI.Input.ManipulationDelta sum)
                     {
                         if (!_isApplyingProperties) _events.SendMagnification(handle, phase, start.X, start.Y, sum.Scale, sum.Rotation);
                     }
-                    zoomHost.ManipulationStarted += (_, e) => start = zoomHost.FromLeft(e.Position);
-                    zoomHost.ManipulationDelta += (_, e) => Report("changed", e.Cumulative);
-                    zoomHost.ManipulationCompleted += (_, e) => Report("ended", e.Cumulative);
+                    zoomHost.ManipulationStarted += (_, e) => (start, isPinched) = (zoomHost.FromLeft(TepManipulations.Start(zoomHost, e)), false);
+                    zoomHost.ManipulationDelta += (_, e) =>
+                    {
+                        isPinched |= e.Cumulative.Scale != 1 || e.Cumulative.Rotation != 0;
+                        if (isPinched) Report("changed", e.Cumulative);
+                    };
+                    zoomHost.ManipulationCompleted += (_, e) =>
+                    {
+                        if (isPinched) Report("ended", e.Cumulative);
+                        isPinched = false;
+                    };
                     return zoomHost;
                 }
                 if (node.GestureKind == "longPress")

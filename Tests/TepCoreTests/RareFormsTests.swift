@@ -136,10 +136,13 @@ struct RareFormsTests {
         #expect(isNear(hex(red.mix(with: blue.opacity(0), by: 0.5)), [255, 0, 0]))
 
         let stops = Gradient(colors: [red, blue]).mixedStops
-        #expect(stops.map(\.location) == (0...8).map { Double($0) / 8 })
-        for (index, color) in [(2, [197, 73, 110]), (4, [139, 83, 163]), (6, [80, 70, 211])] {
-            let stop = stops[index].color
-            #expect(isNear([stop.red, stop.green, stop.blue].map { Int(($0 * 255).rounded()) }, color))
+        #expect(stops.count == 7)
+        for (place, color) in [(0.25, [197, 73, 110]), (0.5, [139, 83, 163]), (0.75, [80, 70, 211])] {
+            // What a host shows there.
+            let index = stops.lastIndex { $0.location <= place }!, a = stops[index], b = stops[index + 1]
+            let part = (place - a.location) / (b.location - a.location)
+            let shown = [(a.color.red, b.color.red), (a.color.green, b.color.green), (a.color.blue, b.color.blue)].map { ($0 + ($1 - $0) * part) * 255 }
+            #expect(zip(shown, color).allSatisfy { abs($0 - Double($1)) <= 6 }, "\(shown) at \(place)")
         }
         // What only a host knows is left to it, and so is a gradient in the device's space.
         #expect(Gradient(colors: [.primary, blue]).mixedStops.count == 2)
@@ -247,6 +250,18 @@ struct RareFormsTests {
         #expect(shown.rows == ["first", "+ b", "a"])
         shown.tapArrow(0)
         #expect(shown.rows == ["first", "- b", "b1", "+ b2", "a"])
+    }
+
+    @Test("A tap anywhere on a branch opens it, except in a list where a tap chooses the row")
+    func outlineTap() throws {
+        func targets(_ shown: Shown) -> [WidgetHandle] { shown.backend.findWidgets { $0.descriptor.properties.gestureKind == "tap" }.map(\.handle) }
+        let shown = Shown(List { OutlineGroup(Self.trees, children: \.children) { Text($0.id) } })
+        let all = targets(shown)
+        #expect(all.count == 1, "only what can be opened")
+        shown.backend.tap(try #require(all.first))
+        shown.reconciler.flushIfNeeded()
+        #expect(shown.rows == ["- b", "b1", "+ b2", "a"])
+        #expect(targets(Shown(List(Self.trees, children: \.children, selection: .constant(String?.none)) { Text($0.id) })) == [])
     }
 
     @Test("The rows of a tree can change what is in it, and be chosen")

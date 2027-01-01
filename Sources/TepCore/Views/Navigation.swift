@@ -395,9 +395,9 @@ public struct NavigationStack<Root: View>: _BuiltinView {
         }
 
         var navEnv = environment
-        navEnv.navigationCoordinator = coordinator
+        if navEnv.navigationCoordinator !== coordinator { navEnv.navigationCoordinator = coordinator }
         let page = navEnv.enterPage(of: node)
-        navEnv.listSelection = nil // links inside a stack push, even in a selecting List's row
+        if navEnv.listSelection != nil { navEnv.listSelection = nil } // links inside a stack push, even in a selecting List's row
         let documentCommands = environment._documentCommands
         if documentCommands != nil { navEnv._documentCommands = nil }
 
@@ -465,21 +465,23 @@ enum _NavigationPages {
         let depth = coordinator.depth
         let rootID = node.identity.appending(.slot(0))
 
-        func page<V: View>(_ view: V, _ identity: ViewIdentity, _ environment: EnvironmentValues) -> ViewNode {
+        func page<V: View>(_ view: V, _ identity: ViewIdentity, _ environment: EnvironmentValues, storedIn container: Any.Type? = nil) -> ViewNode {
             let existing = node.childrenByIdentity[identity]
             let wasCovered = existing.map { coordinator.coveredPages.remove($0.nodeID) != nil } ?? false
             var environment = environment
             environment.startEditMode(of: identity, in: node)
+            existing?.keep(ifSame: &environment)
             let result = reconciler.reconcile(
                 view: view, existing: existing, identity: identity,
-                environment: environment, modifiers: ModifierContext(), parent: node
+                environment: environment, modifiers: ModifierContext(), parent: node,
+                storedIn: container
             )
             if wasCovered { uncover(result) }
             return result
         }
 
         guard depth > 0 else {
-            let rootNode = page(root, rootID, environment)
+            let rootNode = page(root, rootID, environment, storedIn: NavigationStack<Root>.self)
             coordinator.pageDepths = [:]
             node.presentedChildren = nil
             reconciler.replaceChildren(of: node, with: [rootNode])
@@ -882,7 +884,8 @@ public struct _NavigationDestinationForTypeView<Content: View, Data: Hashable, D
             identity: childID,
             environment: environment,
             modifiers: modifiers,
-            parent: node
+            parent: node,
+            storedIn: Self.self
         )
         reconciler.replaceChildren(of: node, with: [childNode])
     }
@@ -942,7 +945,8 @@ public struct _NavigationDestinationPresentedView<Content: View, Destination: Vi
                 identity: childID,
                 environment: environment,
                 modifiers: modifiers,
-                parent: node
+                parent: node,
+                storedIn: Self.self
             )
             reconciler.replaceChildren(of: node, with: [childNode])
         }

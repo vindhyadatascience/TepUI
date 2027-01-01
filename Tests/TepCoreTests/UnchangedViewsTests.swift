@@ -233,6 +233,47 @@ struct UnchangedViewsTests {
         #expect(test.reconciler.evaluationCount - before < 50, " \(test.reconciler.evaluationCount - before)")
     }
 
+    @Test("A stack that is left alone still shows what changes in it by itself")
+    func keptStack() throws {
+        struct Own: View {
+            @State private var presses = 0
+            var body: some View { ran("own"); return Button("own") { presses += 1 }.overlay { Text(verbatim: "pressed \(presses)") } }
+        }
+        struct Reader: View {
+            let model: Model
+            var body: some View { ran("reader"); return Text(verbatim: "model \(model.name)") }
+        }
+        let model = Model()
+        let test = mounted(Parent { value, _ in
+            Text(verbatim: "\(value)")
+            VStack {
+                HStack { Own(); Reader(model: model) }.padding(3)
+                GeometryReader { proxy in Text(verbatim: "width \(Int(proxy.size.width))") }
+                ZStack { ForEach(0..<20, id: \.self) { Text(verbatim: "row \($0)") } }
+            }
+        })
+        func pressNext() throws {
+            let (before, ranBefore) = (test.reconciler.evaluationCount, bodies)
+            try press("next", test)
+            #expect(bodies == ranBefore)
+            #expect(test.reconciler.evaluationCount - before < 15, "\(test.reconciler.evaluationCount - before)")
+        }
+        try pressNext()
+        try press("own", test)
+        #expect(texts(test.backend).contains("pressed 1"))
+        try pressNext()
+        model.name = "b"
+        test.reconciler.flushIfNeeded()
+        #expect(texts(test.backend).contains("model b"))
+        try pressNext()
+        let reader = try #require(test.backend.findWidgets { $0.descriptor.properties.gestureKind == "geometry" }.first)
+        test.backend.layOut(reader.handle, size: CGSize(width: 120, height: 50))
+        test.reconciler.flushIfNeeded()
+        try pressNext()
+        let shown = texts(test.backend)
+        #expect(["4", "pressed 1", "model b", "width 120", "row 19"].allSatisfy(shown.contains), "\(shown)")
+    }
+
     @Test("Nor when a modifier around it changes by itself")
     func modifierWithState() throws {
         let test = mounted(VStack { VStack { ForEach(0..<20, id: \.self) { Text(verbatim: "row \($0)") } }.modifier(Switching()) })

@@ -445,7 +445,8 @@ public struct Button<LabelView: View>: _ControlView {
                 identity: childID,
                 environment: environment,
                 modifiers: ModifierContext(),
-                parent: node
+                parent: node,
+                storedIn: Self.self
             )
             reconciler.attachChildren([childNode], to: node)
         }

@@ -1075,7 +1075,7 @@ private struct ClocksScreen: View {
             Text(.currentDate, format: .stopwatch(startingAt: start.addingTimeInterval(-3600), maxPrecision: .seconds(1)))
             Text(start.addingTimeInterval(-90_061), style: .relative)
             Text(.currentDate, format: .offset(to: start.addingTimeInterval(-40_000_000)))
-            Text(.currentDate, format: .reference(to: start.addingTimeInterval(-7300)))
+            Text(.currentDate, format: .reference(to: start.addingTimeInterval(-7300), thresholdField: .year))
             ProgressView(timerInterval: start...start.addingTimeInterval(60)).frame(width: 200)
         }
         .environment(\.locale, Locale(identifier: "en_US"))

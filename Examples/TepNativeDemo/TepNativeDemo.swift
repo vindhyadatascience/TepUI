@@ -6230,6 +6230,8 @@ public struct TepFilesDemoView: View {
     @State private var opensOne = false
     @State private var opensMany = false
     @State private var saves = false
+    @State private var moves = false
+    @State private var chosen: URL?
     @State private var status = "Nothing chosen"
 
     public init() {}
@@ -6238,6 +6240,7 @@ public struct TepFilesDemoView: View {
         VStack {
             Button("Open one") { opensOne = true }
                 .fileImporter(isPresented: $opensOne, allowedContentTypes: [.plainText]) { result in
+                    chosen = try? result.get()
                     status = switch result {
                     case .success(let url): "Read " + ((try? String(contentsOf: url, encoding: .utf8)) ?? "nothing")
                     case .failure(let error): "Failed: \(error)"
@@ -6258,6 +6261,15 @@ public struct TepFilesDemoView: View {
                     case .success(let url): "Saved \(url.lastPathComponent)"
                     case .failure(let error): "Failed: \(error)"
                     }
+                }
+            Button("Move") { moves = true }
+                .fileMover(isPresented: $moves, file: chosen) { result in
+                    status = switch result {
+                    case .success(let url): "Moved \(url.lastPathComponent) to \(url.deletingLastPathComponent().lastPathComponent)"
+                    case .failure(let error): "Failed: \(error)"
+                    }
+                } onCancellation: {
+                    status = "Not moved"
                 }
             Text(status)
         }
