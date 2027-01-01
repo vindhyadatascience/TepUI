@@ -36,13 +36,15 @@ private final class Places: FileDialogHandler {
 
 @Suite("Unsaved documents outlive the end of the app", .serialized, .ownWindows)
 @MainActor
-struct DocumentDraftTests {
+final class DocumentDraftTests {
     let folder: URL
 
     init() throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("tepui-drafts-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
+
+    deinit { try? FileManager.default.removeItem(at: folder) }
 
     private var draftFolder: URL { folder.appendingPathComponent("drafts") }
     private var draftCount: Int { ((try? FileManager.default.contentsOfDirectory(atPath: draftFolder.path)) ?? []).count }
@@ -192,6 +194,20 @@ struct DocumentDraftTests {
         second.command(\.onSave)
         #expect(try Data(contentsOf: file) == Data("Hello!".utf8))
         #expect(second.dialogs.saves == 0 && draftCount == 0)
+        second.end()
+    }
+
+    @Test("Changes are kept as soon as the window isn't in front any more")
+    func keptEarly() throws {
+        let first = Run(_DocumentDrafts(folder: draftFolder))
+        first.phase(.active)
+        try first.write()
+        #expect(draftCount == 0)
+        first.phase(.inactive)
+        #expect(draftCount > 0)
+        first.end()
+        let second = Run(_DocumentDrafts(folder: draftFolder))
+        #expect(second.shows("none: New!"))
         second.end()
     }
 

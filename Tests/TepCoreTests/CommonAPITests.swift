@@ -755,9 +755,10 @@ struct CommonAPITests {
     private struct Movie: Transferable {
         let name: String
         let size: Int
+        let file: URL
         static var transferRepresentation: some TransferRepresentation {
             FileRepresentation(contentType: .movie) { _ in SentTransferredFile(URL(fileURLWithPath: "/")) } importing: {
-                Movie(name: $0.file.pathExtension, size: try Data(contentsOf: $0.file).count)
+                Movie(name: $0.file.pathExtension, size: try Data(contentsOf: $0.file).count, file: $0.file)
             }
         }
     }
@@ -777,6 +778,7 @@ struct CommonAPITests {
         #expect(try await photo.loadTransferable(type: Movie.self) == nil, "a picture isn't a movie")
         let movie = try await TepPhotosPickerItem(supportedContentTypes: [.mpeg4Movie], data: Data([1, 2])).loadTransferable(type: Movie.self)
         #expect(movie?.size == 2 && movie?.name == "mp4")
+        #expect(movie.map { FileManager.default.fileExists(atPath: $0.file.deletingLastPathComponent().path) } == false, "the file was for the importer only")
         let json = TepPhotosPickerItem(supportedContentTypes: [.json], data: Data(#"{"text":"hi"}"#.utf8))
         #expect(try await json.loadTransferable(type: Note.self)?.text == "hi")
         let text = TepPhotosPickerItem(supportedContentTypes: [.utf8PlainText], data: Data("plain".utf8))

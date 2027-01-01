@@ -136,8 +136,15 @@ def drag(x, y, to_x, to_y, duration=1500):
     if SDK < 30 or duration != 1500:
         return shell(f"input draganddrop {x} {y} {to_x} {to_y} {duration}")
     # draganddrop moves the moment that a hold begins to count, and one drag in ten then doesn't begin.
+    pull(x, y, to_x, to_y, hold=1.5)
+
+
+def pull(x, y, to_x, to_y, hold=0):
+    """To an exact place. While a frame takes long, `input swipe` sends no steps, and then lifts the finger far from the last one."""
+    if SDK < 30:
+        return shell(f"input swipe {x} {y} {to_x} {to_y} 900")
     moves = "; ".join(f"input motionevent MOVE {x + (to_x - x) * i // 4} {y + (to_y - y) * i // 4}" for i in range(1, 5))
-    shell(f"input motionevent DOWN {x} {y}; sleep 0.8; {moves}; input motionevent UP {to_x} {to_y}")
+    shell(f"input motionevent DOWN {x} {y}; sleep {hold}; {moves}; input motionevent UP {to_x} {to_y}")
 
 
 def carry(item, target, x=None):
@@ -455,10 +462,12 @@ def many_rows(kind):
     width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
     x, low, high = width * 3 // 4, height * 8 // 10, height * 4 // 10
     check(f"a {kind} of 25,000 rows shows its first", is_whole(rows()), rows())
-    for _ in range(12):
-        shell(f"input swipe {x} {low} {x} {high} 150")
-    stands_still()
-    after = rows()
+    for _ in range(3):  # How far a quick one goes depends on the device.
+        for _ in range(12):
+            shell(f"input swipe {x} {low} {x} {high} 150")
+        stands_still()
+        after = rows()
+        if after and min(after) > 40: break
     check(f"a {kind} builds rows as it scrolls", is_whole(after) and min(after) > 40, after)
     tap("Middle")
     time.sleep(1)
@@ -603,9 +612,9 @@ def screens_of_the_first_half():
     check("and again", find("Copy it", seconds=1) is None)
     _, top, _, bottom = bounds(find("Swipe me"))
     y = (top + bottom) // 2
-    shell(f"input swipe 900 {y} 60 {y} 300")
+    pull(900, y, 60, y)
     expect("a row that is swiped away does its action", "action tossed")
-    shell(f"input swipe 200 {y} 1020 {y} 300")
+    pull(200, y, 1020, y)
     expect("and the one of its other side", "action pinned")
     _, top, _, bottom = bounds(find("Swipe a bit"))
     shell(f"input swipe 900 {(top + bottom) // 2} 60 {(top + bottom) // 2} 300")
@@ -1025,11 +1034,15 @@ def screens_of_the_first_half():
     # The map is 300 dp wide and high, and its tiles are larger.
     whole = Picture({"map": [middle - 150 * dp, top - 150 * dp, middle + 150 * dp, top + 150 * dp]})
     whole.shows("map tiles larger than the map meet", "map", *[
-        (x, y, "cyan") for step in range(1, 24) for x, y in ((0.03, step / 25), (step / 25, 0.03), (0.97, step / 25 * 0.9), (step / 25, 0.8))])
+        (x, y, "cyan") for step in range(1, 24) for x, y in ((0.03, step / 25), (step / 25, 0.65), (0.97, 0.45 + step / 60), (step / 25, 0.8))])
+    beside_the_sign = Picture({"button": bounds(find("Zoom in"))}).at("button", 0.25, 0.5)
+    check("the map doesn't show through its buttons", beside_the_sign != "cyan", beside_the_sign)
     shell(f"input tap {int(middle)} {int(top - 22 * dp)}")
     expect("a marker can be chosen", "map falls still start")
     shell(f"input swipe {int(middle + 80 * dp)} {int(top + 60 * dp)} {int(middle - 80 * dp)} {int(top + 60 * dp)} 400")
     expect("dragging moves the map", "map falls moved east")
+    tap("Zoom in")
+    expect("and a button shows less of the world", "near")
     credit = find("© Test maps", seconds=5)
     check("the credit of the map's makers is on it", credit is not None)
     check("a link is as large as its label", credit is not None and bounds(credit)[3] - bounds(credit)[1] < 30 * dp)
@@ -1944,7 +1957,7 @@ def screens_of_the_second_half():
     shell(f"input tap {x} {(letter[1] + letter[3]) // 2}")
     expect("a tap on a label scrolls to its section", "Names in M")
     first, last = bounds(find("M")), bounds(find("T"))
-    shell(f"input swipe {x} {(first[1] + first[3]) // 2} {x} {(last[1] + last[3]) // 2} 600")
+    pull(x, (first[1] + first[3]) // 2, x, (last[1] + last[3]) // 2)
     expect("and a drag to others", "Names in T")
     tap("Index")
     stop = time.time() + 10

@@ -543,6 +543,10 @@ class TepStore {
     internal var pageTitle by mutableStateOf<String?>(null)
         private set
 
+    /** The app's language, and not the system's, says so: an app that has no Arabic stays from left to right. */
+    internal var isRightToLeft by mutableStateOf(false)
+        private set
+
     /** Grows with each change to what is shown. */
     internal var changes = 0
         private set
@@ -727,6 +731,7 @@ class TepStore {
                             val nextTitle = item.optStringOrNull("text")
                             if (pageTitle != nextTitle) pageTitle = nextTitle
                         }
+                        "rightToLeft" -> isRightToLeft = true
                         "announce" -> enqueueCommand(TepHostCommand.Announce(item.getString("text")))
                         "haptic" -> enqueueCommand(TepHostCommand.Vibrate(item.getString("text")))
                         "sound" -> enqueueCommand(TepHostCommand.Sound(TepSoundRequest(item.getJSONObject("sound"))))

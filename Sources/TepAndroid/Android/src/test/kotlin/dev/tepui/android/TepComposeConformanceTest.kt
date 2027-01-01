@@ -6835,6 +6835,23 @@ class TepComposeConformanceTest {
             TepNativeViewRegistry.unregister(typeName)
         }
     }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "ar-ldrtl-w360dp-h800dp-mdpi")
+    fun theDirectionIsThatOfTheAppsLanguageAndNotOfTheSystems() {
+        val (store, _) = show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "hStack" } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "text", "text": "one" } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "text", "text": "two" } }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 3] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        fun left(text: String) = composeRule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.left
+        assertTrue(left("one") < left("two"))
+        store.applyMutationBatchJson("""{ "abiVersion": 1, "mutations": [ { "op": "rightToLeft" } ] }""")
+        composeRule.waitForIdle()
+        assertTrue(left("one") > left("two"))
+    }
 }
 
 /** The app's own overflow menu. */

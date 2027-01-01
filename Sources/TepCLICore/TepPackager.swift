@@ -75,6 +75,7 @@ public struct TepPackageOptions: Equatable, Sendable {
     public var windowsTimestampURL: String
     public var prebuiltSwiftDLL: String?
     public var androidSigning: TepAndroidSigning?
+    var isUnsignedForAndroid: Bool { targetOS == .android && configuration.lowercased() == "release" && androidSigning == nil }
     /// What stores and installers tell releases apart by: Android's version code, and `CFBundleVersion`.
     public var buildNumber: Int?
     /// Whether `version` was asked for; else an Android project's own applies.
@@ -541,7 +542,7 @@ public enum TepPackagePlanner {
             description: "Assemble Android \(options.format.rawValue.uppercased()) via Gradle (\(gradleTask))"
         ))
 
-        let outFile = "\(options.outputDir)/\(options.appName)-\(options.arch.rawValue).\(options.format.rawValue)"
+        let outFile = "\(options.outputDir)/\(options.appName)-\(options.arch.rawValue)\(options.isUnsignedForAndroid ? "-unsigned" : "").\(options.format.rawValue)"
         commands.append(TepPlannedCommand(
             executable: "cp",
             arguments: ["-f", "\(projectDir)/\(artifactRelPath)", outFile],

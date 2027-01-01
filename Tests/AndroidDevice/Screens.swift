@@ -298,16 +298,22 @@ private struct MapScreen: View {
         center: CLLocationCoordinate2D(latitude: 10, longitude: 20), latitudinalMeters: 130_000, longitudinalMeters: 130_000))
     @State private var chosen: String?
     @State private var east = 0.0
+    @State private var distances: [Double] = []
     @State private var tiles: MapTileSource?
 
     var body: some View {
         VStack {
             Text(verbatim: "map \(chosen ?? "none") \(position.positionedByUser ? "moved" : "still") \(east > 20.1 ? "east" : "start")")
+            Text(verbatim: distances.last ?? 0 < (distances.first ?? 0) * 0.7 ? "near" : "far")
             if let tiles {
                 Map(position: $position, selection: $chosen) {
                     Marker("Falls", coordinate: CLLocationCoordinate2D(latitude: 10, longitude: 20)).tint(Color(red: 0, green: 0, blue: 1)).tag("falls")
                 }
-                .onMapCameraChange { east = $0.camera.centerCoordinate.longitude }
+                .onMapCameraChange {
+                    east = $0.camera.centerCoordinate.longitude
+                    distances.append($0.camera.distance)
+                }
+                .mapControls { MapZoomStepper() }
                 .mapTileSource(tiles)
                 .frame(width: 300, height: 300)
             }

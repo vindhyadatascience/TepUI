@@ -3,7 +3,10 @@ import Foundation
 // MARK: - Project Scaffolder (`tepui init`)
 
 public struct TepInitOptions: Equatable, Sendable {
+    /// In code: `MyApp`.
     public let appName: String
+    /// On screen: `My App`.
+    let title: String
     public let outputDirectory: String
     public let bundleID: String
     public let tepuiLocalPath: String?
@@ -24,6 +27,9 @@ public struct TepInitOptions: Equatable, Sendable {
     ) {
         let sanitized = Self.sanitizeIdentifier(appName)
         self.appName = sanitized
+        // Without what neither Gradle nor a file's name can have.
+        let title = appName.filter { !"\"\\/:<>?*|$".contains($0) }.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.title = title.isEmpty ? sanitized : title
         self.outputDirectory = outputDirectory ?? sanitized
         self.bundleID = bundleID ?? "dev.tepui.\(sanitized.lowercased())"
         self.tepuiLocalPath = tepuiLocalPath
@@ -168,10 +174,10 @@ public enum TepScaffolder {
                         Label("Overview", systemImage: "house")
                         Label("Settings", systemImage: "gear")
                     }
-                    .navigationTitle("\(name)")
+                    .navigationTitle("\(options.title)")
                 } detail: {
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("Welcome to \(name)")
+                        Text("Welcome to \(options.title)")
                             .font(.title2)
                             .bold()
                         Text("Count: \\(count)")
@@ -206,7 +212,7 @@ public enum TepScaffolder {
             public init() {}
 
             public var body: some Scene {
-                WindowGroup("\(name)") {
+                WindowGroup("\(options.title)") {
                     ContentView()
                 }
             }
@@ -268,7 +274,7 @@ public enum TepScaffolder {
         """
 
         let readme = """
-        # \(name)
+        # \(options.title)
 
         Cross-platform native SwiftUI app scaffolded with `tepui init`.
 
@@ -342,7 +348,7 @@ public enum TepScaffolder {
             TepPackageFileWrite(path: "\(root)/AGENTS.md", contents: agentsMD),
             TepPackageFileWrite(path: "\(root)/.gitignore", contents: ".DS_Store\n.build/\ndist/\n"),
         ] + TepAndroidProject.files(
-            name: name, product: "\(name)Bridge", bundleID: options.bundleID, root: root, tepuiPath: options.tepuiLocalPath,
+            name: options.title, product: "\(name)Bridge", bundleID: options.bundleID, root: root, tepuiPath: options.tepuiLocalPath,
             urlScheme: options.urlScheme, opens: options.opens
         )
     }

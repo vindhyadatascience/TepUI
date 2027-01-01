@@ -241,7 +241,7 @@ struct TepCLITests {
             ),
             host: macHost
         )
-        #expect(androidPlan.outputArtifactPath == "/tmp/dist/TepDemo-universal.aab")
+        #expect(androidPlan.outputArtifactPath == "/tmp/dist/TepDemo-universal-unsigned.aab")
         let androidSwifts = androidPlan.commands.filter { $0.executable == "swiftly" }
         #expect(androidSwifts.count == 2)
         #expect(androidSwifts[0].arguments.contains("aarch64-unknown-linux-android28"))
@@ -663,6 +663,12 @@ struct TepCLITests {
         )
         #expect(activity.contains("package com.example.trail_log.a2go\n"))
         #expect(activity.contains("libraryName = \"TrailLogBridge\""))
+        // The name on screen is as it was given.
+        let app = try String(contentsOf: folder.appendingPathComponent("Sources/TrailLogUI/TrailLogApp.swift"), encoding: .utf8)
+        #expect(app.contains("WindowGroup(\"Trail Log\")"))
+        let project = try TepAndroidProject.find(packagePath: folder.path, given: nil)
+        #expect(project.name == "Trail Log" && project.fileName == "TrailLog")
+        #expect(TepInitOptions(appName: #" My "$App" "#).title == "My App")
 
         let plan = try TepRunPlanner.plan(
             options: TepRunOptions(targetOS: .android, packagePath: folder.path), host: TepHostPlatform(os: .macos, arch: .arm64)
@@ -676,6 +682,7 @@ struct TepCLITests {
         }
         let cli = TepCLI(runner: MockRunner(outputs: [:], files: [], env: [:]))
         #expect(cli.run(arguments: ["init", "Other", "--out", folder.path]) == 2)
+        #expect(cli.run(arguments: ["package", "--help"]) == 0 && cli.run(arguments: ["init", "-h"]) == 0)
     }
 
     @Test("The Swift toolchain for Android follows the installed SDK on a Mac with swiftly")
@@ -759,6 +766,7 @@ struct TepCLITests {
         let project = try TepAndroidProject.find(packagePath: root.path, given: nil)
         #expect(project.product == "Two")
         #expect(project.applicationID == "com.example.notes")
+        #expect(project.name?.isEmpty == false)
 
         #expect(throws: TepAndroidProject.AddError.self) { try add(["Two"]) }
         try add(["Two"], force: true)
@@ -775,7 +783,9 @@ struct TepCLITests {
         let signed = try plan(.keystore(path: "/keys/my.jks", alias: "upload"))
         #expect(signed.contains("-Ptepui.keystore=/keys/my.jks -Ptepui.keyAlias=upload assembleRelease"))
         #expect(signed.contains("app-release.apk"))
-        #expect(try plan(nil).contains("app-release-unsigned.apk"))
+        #expect(signed.contains("dist/App-arm64.apk"))
+        #expect(try plan(nil).contains("app-release-unsigned.apk") && plan(nil).contains("dist/App-arm64-unsigned.apk"))
+        #expect(try plan(nil, "debug").contains("dist/App-arm64.apk"))
         #expect(try !plan(.debug, "debug").contains("tepui.debugSigned"))
     }
 

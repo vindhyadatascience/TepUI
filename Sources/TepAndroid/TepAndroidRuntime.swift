@@ -67,6 +67,7 @@ public final class TepAndroidSessionRegistry {
     /// The window whose event or update is being handled.
     private var activeID: UInt64?
     var connectsToSystem = false
+    var isRightToLeft: @MainActor () -> Bool = { EnvironmentValues().layoutDirection == .rightToLeft }
     /// Android ends apps in the background without asking.
     var drafts = _DocumentDrafts(
         folder: URL(fileURLWithPath: ProcessInfo.processInfo.environment["XDG_DATA_HOME"] ?? NSHomeDirectory())
@@ -157,6 +158,7 @@ public final class TepAndroidSessionRegistry {
         backend.onPicturesPossible = { [weak reconciler] in reconciler?.drawPicturesAgain() }
         backend.onAnotherWindow = { [weak window] in window?.openAnother?() }
         if TepPlatformScreen.keepsOn { backend.keepScreenOn(true) }
+        if isRightToLeft() { backend.goRightToLeft() }
         let session = Session(id: id, backend: backend, reconciler: reconciler, window: window)
         if let traits = windowTraits {
             windowTraits = nil

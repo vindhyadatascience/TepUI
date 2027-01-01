@@ -456,6 +456,7 @@ fun TepComposeHost(
             baseColorScheme
         }
     }
+    CompositionLocalProvider(LocalLayoutDirection provides if (store.isRightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr) {
     MaterialTheme(colorScheme = tepPreferredColors(store.preferredColorScheme, activeColorScheme)) {
     val textInputFocused = remember { mutableStateOf(false) }
     LaunchedEffect(bridge, isDark) {
@@ -584,6 +585,7 @@ fun TepComposeHost(
                 openSheets.keys.sorted().forEach { sheet -> key(sheet) { openSheets[sheet]?.invoke() } }
             }
         }
+    }
     }
     }
 }

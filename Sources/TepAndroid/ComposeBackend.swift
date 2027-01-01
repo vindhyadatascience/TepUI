@@ -34,6 +34,8 @@ package enum ComposeMutation: Equatable, Sendable {
     case keepScreenOn(Bool)
     case preferredColorScheme(ColorScheme?)
     case pageTitle(String?)
+    /// The app's language is written from right to left.
+    case rightToLeft
     case haptic(String)
     /// For a screen reader to say.
     case announce(String)
@@ -231,6 +233,8 @@ package final class ComposeBackend: TepBackend {
     private var preferredColorScheme: ColorScheme?
 
     public func setPageTitle(_ title: String?) { pendingMutations.append(.pageTitle(title)) }
+
+    func goRightToLeft() { pendingMutations.append(.rightToLeft) }
 
     func keepScreenOn(_ keepsOn: Bool) { pendingMutations.append(.keepScreenOn(keepsOn)) }
 

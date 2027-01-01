@@ -491,6 +491,7 @@ public static class Scenarios
         ["filledmenus"] = new Scenario("filledmenus", tepui_demo_create_winui_menus_when_opened_session, CheckFilledMenusAsync),
         ["shortsections"] = new Scenario("shortsections", tepui_demo_create_winui_short_sections_session, CheckShortSectionsAsync),
         ["pointerstyles"] = new Scenario("pointerstyles", tepui_demo_create_winui_pointer_styles_session, CheckPointerStylesAsync),
+        ["rtlwindow"] = new Scenario("rtlwindow", tepui_demo_create_winui_directions_session, CheckRightToLeftWindowAsync),
         ["directions"] = new Scenario("directions", tepui_demo_create_winui_directions_session, CheckDirectionsAsync),
         ["readingorder"] = new Scenario("readingorder", tepui_demo_create_winui_readingorder_session, CheckReadingOrderAsync),
         ["rowlooks"] = new Scenario("rowlooks", tepui_demo_create_winui_rowlooks_session, CheckRowLooksAsync),
@@ -10335,6 +10336,95 @@ public static class Scenarios
             TepWinUIApplication.ReadAccessibility = TepWinUIApplication.ReadSystemAccessibility;
             TepWinUIApplication.SyncAccessibility();
         }
+    }
+
+    /// <summary>scenes.window-direction: a window that goes from right to left has its title at the right and its buttons at the left.</summary>
+    private static async Task CheckRightToLeftWindowAsync(HarnessContext ctx)
+    {
+        var store = new TepWinUIStore();
+        var window = new TepWinUIWindow("Title", store, new SentMessages());
+        void Show(string direction, string tabs = "") => store.ApplyMutationBatchJson($$"""
+            { "abiVersion": 1, "mutations": [
+                { "op": "update", "handle": 1, "widget": { "kind": "vstack", "fillMaxWidth": true, "fillMaxHeight": true, "layoutDirection": "{{direction}}"{{tabs}} } }] }
+            """);
+        store.ApplyMutationBatchJson("""
+            { "abiVersion": 1, "mutations": [
+                { "op": "create", "handle": 1, "widget": { "kind": "vstack", "fillMaxWidth": true, "fillMaxHeight": true, "layoutDirection": "rightToLeft" } },
+                { "op": "create", "handle": 2, "widget": { "kind": "button", "text": "Opens" } },
+                { "op": "setChildren", "handle": 1, "children": [2] },
+                { "op": "setRoot", "handle": 1 }] }
+            """);
+        window.AppWindow.Resize(new(900, 600));
+        window.Activate();
+        await Task.Delay(700);
+        var handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
+        var page = (FrameworkElement)window.Content;
+        var scale = page.XamlRoot.RasterizationScale;
+        (double Left, double Right) Across(FrameworkElement view)
+        {
+            var box = view.TransformToVisual(null).TransformBounds(new(0, 0, view.ActualWidth, view.ActualHeight));
+            return (box.Left, box.Right);
+        }
+        // What Windows finds at a place of the frame, in pixels from its left: 8 and 20 are its buttons to minimize and close it.
+        nint At(int fromLeft)
+        {
+            var (x, y) = (window.AppWindow.Position.X + fromLeft, window.AppWindow.Position.Y + (int)(16 * scale));
+            return NativeInput.SendMessageW(handle, 0x0084, 0, (y << 16) | (x & 0xFFFF)); // WM_NCHITTEST
+        }
+        void ExpectFrame(bool isRightToLeft, string when)
+        {
+            var (bar, near) = (window.AppWindow.TitleBar, (int)(30 * scale));
+            var (left, right) = (At(near), At(window.AppWindow.Size.Width - near));
+            ctx.Expect(isRightToLeft ? left == 20 && right != 20 : right == 20 && left != 20,
+                $"scenes.window-direction: {when}, the button that closes should be at the {(isRightToLeft ? "left" : "right")}, but {left} is at the left and {right} at the right");
+            ctx.Expect(isRightToLeft ? bar.LeftInset > 0 && bar.RightInset == 0 : bar.LeftInset == 0 && bar.RightInset > 0,
+                $"scenes.window-direction: {when}, the room for the buttons is {bar.LeftInset} and {bar.RightInset}");
+            if (VisualTreeDump.Walk(page).OfType<TextBlock>().FirstOrDefault(t => t.Text == "Title") is { ActualWidth: > 0 } title)
+            {
+                var (from, to) = Across(title);
+                ctx.Expect(isRightToLeft ? page.ActualWidth - to < 80 : from < 80, $"scenes.window-direction: {when}, the title is from {from:F0} to {to:F0} of {page.ActualWidth:F0}");
+            }
+        }
+        var place = window.AppWindow.Position;
+        ExpectFrame(true, "from right to left");
+
+        // A menu is a window of its own, and opens where its button is on the screen.
+        window.Renderer.TryGetElement(2, out var found);
+        if (found is Button button)
+        {
+            var menu = new MenuFlyout();
+            menu.Items.Add(new MenuFlyoutItem { Text = "One" });
+            menu.ShowAt(button, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Bottom });
+            await Task.Delay(600);
+            var (from, to) = Across(button);
+            var middle = window.AppWindow.Position.X + window.AppWindow.Size.Width / 2.0 + ((from + to) / 2 - page.ActualWidth / 2) * scale;
+            var shown = new List<string>();
+            var isThere = false;
+            for (nint at = 0; (at = FindWindowExW(0, at, "Microsoft.UI.Content.PopupWindowSiteBridge", null)) != 0;)
+            {
+                NativeInput.GetWindowThreadProcessId(at, out var process);
+                if (process != Environment.ProcessId || !IsWindowVisible(at)) continue;
+                var (left, _, right, _) = TepWindows.Bounds(at);
+                shown.Add($"{left} to {right}");
+                isThere |= left <= middle && middle <= right;
+            }
+            ctx.Expect(isThere, $"scenes.window-direction: the menu should be at {middle:F0}, under its button, but it is at {string.Join(", ", shown)}");
+            menu.Hide();
+        }
+        else ctx.Expect(false, "scenes.window-direction: the window should have a button");
+
+        Show("rightToLeft", """, "windowTabs": { "tabs": [{ "key": "a", "title": "First", "isClosable": true }, { "key": "b", "title": "Second", "isClosable": true }], "selected": "a", "canAdd": true, "canMove": true }""");
+        await Task.Delay(700);
+        ExpectFrame(true, "with tabs");
+        var tabs = VisualTreeDump.Walk(page).OfType<TabViewItem>().Select(Across).ToList();
+        ctx.Expect(tabs.Count == 2 && tabs[1].Right <= tabs[0].Left + 1 && tabs[1].Left * scale > window.AppWindow.TitleBar.LeftInset,
+            $"scenes.window-direction: the first of the tabs should be at the right, and none under the buttons: {string.Join(", ", tabs)}");
+
+        Show("leftToRight");
+        await Task.Delay(500);
+        ExpectFrame(false, "from left to right again");
+        ctx.Expect(window.AppWindow.Position == place, "scenes.window-direction: the window should stay where it is");
+        window.Close();
     }
 
     /// <summary>DirectionsDemoView: layout.direction.</summary>

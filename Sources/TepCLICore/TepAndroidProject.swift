@@ -6,6 +6,10 @@ public struct TepAndroidProject: Equatable, Sendable {
     public let applicationID: String?
     /// The Swift product the app loads, from `tepui.product` in its `gradle.properties`.
     public let product: String?
+    /// The app's, from `settings.gradle.kts`.
+    let name: String?
+    /// For the packages, without spaces, which scripts stumble over.
+    var fileName: String? { name.map(TepInitOptions.sanitizeIdentifier) }
 
     /// The Gradle version for projects with a wrapper of ours: one the Android plugin works with.
     static let gradleVersion = "9.9.3"
@@ -28,6 +32,7 @@ public struct TepAndroidProject: Equatable, Sendable {
         }
         applicationID = value("applicationId", in: read("app/build.gradle.kts"))
         product = value("tepui.product", in: read("gradle.properties"))
+        name = value("rootProject.name", in: read("settings.gradle.kts"))
     }
 
     /// The project to use for the package at `packagePath`: the one given, else its `Android` folder,

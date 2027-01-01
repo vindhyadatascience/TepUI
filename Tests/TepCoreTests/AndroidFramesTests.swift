@@ -14,6 +14,16 @@ struct AndroidFramesTests {
         }
     }
 
+    @Test("The display is told when the app's language goes from right to left", arguments: [true, false])
+    func direction(isRightToLeft: Bool) throws {
+        let registry = TepAndroidSessionRegistry.shared, before = registry.isRightToLeft
+        registry.isRightToLeft = { isRightToLeft }
+        defer { registry.isRightToLeft = before }
+        let id = registry.createSession { Text("a") }
+        defer { registry.destroySession(id: id) }
+        #expect(try #require(registry.drainBatchJSON(sessionID: id)).contains(#""op":"rightToLeft""#) == isRightToLeft)
+    }
+
     @Test("A batch asks for frames while something moves, and each frame moves it on")
     func frames() throws {
         let backend = ComposeBackend()
