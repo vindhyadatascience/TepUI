@@ -293,6 +293,9 @@ public static class Scenarios
     private static extern ulong tepui_demo_create_winui_stackframes_session();
 
     [DllImport("TepApp", CallingConvention = CallingConvention.Cdecl)]
+    private static extern ulong tepui_demo_create_winui_mapandtips_session();
+
+    [DllImport("TepApp", CallingConvention = CallingConvention.Cdecl)]
     private static extern ulong tepui_demo_create_winui_paddedframes_session();
 
     [DllImport("TepApp", CallingConvention = CallingConvention.Cdecl)]
@@ -518,6 +521,7 @@ public static class Scenarios
         ["windowtabs"] = new Scenario("windowtabs", tepui_demo_create_winui_windowtabs_session, CheckWindowTabsAsync),
         ["overlaysizes"] = new Scenario("overlaysizes", tepui_demo_create_winui_overlaysizes_session, CheckOverlaySizesAsync),
         ["paddedframes"] = new Scenario("paddedframes", tepui_demo_create_winui_paddedframes_session, CheckPaddedFramesAsync),
+        ["mapandtips"] = new Scenario("mapandtips", tepui_demo_create_winui_mapandtips_session, CheckMapAndTipsAsync),
         ["stackframes"] = new Scenario("stackframes", tepui_demo_create_winui_stackframes_session, CheckStackFramesAsync),
         ["spokenactions"] = new Scenario("spokenactions", tepui_demo_create_winui_spokenactions_session, CheckSpokenActionsAsync),
         ["sliders"] = new Scenario("sliders", tepui_demo_create_winui_sliders_session, CheckSlidersAsync),
@@ -10751,6 +10755,63 @@ public static class Scenarios
             var box = ctx.BoundsOf(button);
             ctx.Expect(Math.Abs(box.Left + box.Width / 2 - origin.Left - 350) <= 1.5 && box.Width <= 100, $"layout.frame.padding: the button should be in the middle of its frame ({box.Width:F0} wide around {box.Left + box.Width / 2 - origin.Left:F0})");
         }
+    }
+
+    /// <summary>TepMapAndTipsDemoView: what TepMapKit and TepTipKit draw with ordinary views.</summary>
+    private static async Task CheckMapAndTipsAsync(HarnessContext ctx)
+    {
+        await ctx.ExpectSoonAsync("Falls", "maps: the marker should have its title");
+        await ctx.ExpectSoonAsync("© Test maps", "maps: the credit of the map's makers should be on it");
+        await Task.Delay(1000); // The tiles come after the marker.
+        ctx.ExpectText("Hold to sort");
+        await ctx.CaptureAsync("first");
+        var map = ctx.BoundsOf(ctx.Find<FrameworkElement>(e => Microsoft.UI.Xaml.Automation.AutomationProperties.GetAutomationId(e) == "map")!);
+        ctx.Expect(Math.Abs(map.Width - 300) <= 1.5 && Math.Abs(map.Height - 300) <= 1.5, $"maps: the map should be 300 wide and high, not {map}");
+        var title = ctx.BoundsOfText("Falls")!.Value;
+        ctx.Expect(Math.Abs(title.Left + title.Width / 2 - map.Left - 150) <= 3, $"maps: the title should be below the marker in the middle ({title} in {map})");
+
+        using var mouse = ctx.TakeMouse();
+        static bool IsCyan(Windows.UI.Color c) => c.R < 60 && c.G > 200 && c.B > 200;
+        for (var step = 1; step < 24; step++)
+            foreach (var (x, y) in new[] { (0.03, step / 25.0), (step / 25.0, 0.2), (step / 25.0, 0.8) })
+            {
+                var color = mouse.ColorNow(new(map.Left + 300 * x, map.Top + 300 * y));
+                ctx.Expect(IsCyan(color), $"maps: no gap should be between the tiles, but {color} is at {x:F2}, {y:F2}");
+            }
+
+        async Task ClickAsync(Windows.Foundation.Point at)
+        {
+            await mouse.MoveAsync(at);
+            await mouse.LeftAsync(down: true);
+            await mouse.LeftAsync(down: false);
+        }
+        await ClickAsync(new(map.Left + 150, title.Top - 22));
+        await ctx.ExpectSoonAsync("marker falls, still, far", "maps: a click should choose the marker");
+        var start = new Windows.Foundation.Point(map.Left + 220, map.Top + 220);
+        await mouse.MoveAsync(start);
+        await mouse.LeftAsync(down: true);
+        for (var i = 1; i <= 8; i++) await mouse.MoveAsync(new(start.X - 15 * i, start.Y));
+        await mouse.LeftAsync(down: false);
+        await ctx.ExpectSoonAsync("marker falls, moved, far", "maps: dragging should move the map");
+        if (ctx.Find<ButtonBase>(b => Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(b) == "Zoom in") is { } nearer)
+        {
+            var box = ctx.BoundsOf(nearer);
+            await ClickAsync(new(box.Left + box.Width / 2, box.Top + box.Height / 2));
+        }
+        await ctx.ExpectSoonAsync("marker falls, moved, near", "maps: the button should show less of the world");
+        await ctx.CaptureAsync("used");
+
+        await ctx.InvokeButtonAsync("Show the other");
+        await ctx.InvokePopupButtonAsync("Learn");
+        await ctx.ExpectSoonAsync("tip open, action learn", "tips: the action in a popover should be told");
+        if (ctx.Find<ButtonBase>(b => Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(b) == "Close") is { } close)
+        {
+            var box = ctx.BoundsOf(close);
+            await ClickAsync(new(box.Left + box.Width / 2, box.Top + box.Height / 2));
+        }
+        await ctx.ExpectSoonAsync("tip closed, action learn", "tips: the button should close the tip");
+        ctx.Expect(ctx.BoundsOfText("Hold to sort") is null, "tips: a closed tip should be gone");
+        await ctx.CaptureAsync("closed");
     }
 
     /// <summary>TepStackFramesDemoView: layout.frame.stack.</summary>
