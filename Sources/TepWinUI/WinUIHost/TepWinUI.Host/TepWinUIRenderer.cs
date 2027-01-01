@@ -144,6 +144,7 @@ public sealed partial class TepWinUIRenderer
         _sentAnswers.Remove(handle);
         _listRows.Remove(handle);
         _plainRows.Remove(handle);
+        _cards.Remove(handle);
         _tables.Remove(handle);
         CloseNativeView(handle);
     }

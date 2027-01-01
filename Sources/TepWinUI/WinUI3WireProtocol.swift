@@ -147,6 +147,7 @@ package struct WinUIWidgetPayload: Codable, Equatable, Sendable {
     public let scrollBarFlashes: Int?
     public let isScrollTargetLayout: Bool?
     public let sectionHasHeaderView: Bool?
+    public let sectionHasFooterView: Bool?
     public let isCollapsible: Bool?
     public let buttonRole: String?
     public let fluentButtonStyle: String?
@@ -485,6 +486,7 @@ package struct WinUIWidgetPayload: Codable, Equatable, Sendable {
         self.scrollBarFlashes = p.scrollBarFlashes
         self.isScrollTargetLayout = p.isScrollTargetLayout
         self.sectionHasHeaderView = p.sectionHasHeaderView
+        self.sectionHasFooterView = p.sectionHasFooterView
         self.isCollapsible = p.isCollapsible
         self.buttonRole = p.buttonRole
         self.fluentButtonStyle = WinUI3StyleRenderer.fluentButtonStyleResource(

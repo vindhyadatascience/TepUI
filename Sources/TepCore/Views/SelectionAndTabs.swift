@@ -798,6 +798,11 @@ public struct Picker<SelectionValue: Hashable, Content: View>: _ControlView {
         environment: EnvironmentValues,
         modifiers: ModifierContext
     ) {
+        let style = modifiers.pickerStyleName ?? environment.inheritedStyles.pickerStyleName ?? "automatic"
+        if _LabeledFields.showsTitle(
+            style == "automatic" || style == "menu" ? title : nil, before: self, isPicker: true,
+            on: node, reconciler: reconciler, environment: environment, modifiers: modifiers
+        ) { return }
         let resolvedOptions: [(label: String, picture: String?, value: SelectionValue)]
         if let explicitOptions {
             resolvedOptions = explicitOptions.map { ($0.label, nil, $0.value) }

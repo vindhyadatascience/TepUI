@@ -381,7 +381,7 @@ public sealed partial class TepWinUIRenderer
     private UIElement AsListRow(ulong handle, UIElement element, TepWinUIWidgetNode parent)
     {
         var wants = _store.Nodes.TryGetValue(handle, out var node) &&
-            (WantsListRow(node, parent) || (parent.Kind is "list" or "section" && _plainRows.Contains(handle)));
+            (_cards.Contains(handle) || WantsListRow(node, parent) || (parent.Kind is "list" or "section" && _plainRows.Contains(handle)));
         if (!_listRows.TryGetValue(handle, out var row))
         {
             if (!wants) return element;
@@ -597,7 +597,7 @@ public sealed partial class TepWinUIRenderer
             RowPasses = (RowPasses.Lists + 1, RowPasses.Sidebars);
             if (node.Kind == "form")
             {
-                StyleFormRows(node, depth: 0);
+                StyleFormRows(node, depth: 0, around: 0);
                 var sections = 0;
                 var around = TryGetContentElement(node.Handle, out var form) ? RowLook.SpacingOf(form, 0) : 0;
                 foreach (var child in node.SafeChildren)
@@ -641,28 +641,100 @@ public sealed partial class TepWinUIRenderer
     }
 
     /// <summary>
-    /// A Form's rows are inset from its edges, level with the section headers, and take its
-    /// width; its buttons stay buttons, at the leading edge.
+    /// A Form's rows are on cards, as those of Windows' own settings, and the cards are level with the section headers.
+    /// Its buttons stay buttons, at the leading edge, and a footer is a note under the cards.
     /// </summary>
-    private void StyleFormRows(TepWinUIWidgetNode container, int depth)
+    private void StyleFormRows(TepWinUIWidgetNode container, int depth, double around)
     {
         if (depth > 8) return;
         IEnumerable<ulong> rows = IsPresentationKind(container.Kind) ? container.SafeChildren.Take(1) : container.SafeChildren;
         if (container is { Kind: "section", SectionHasHeaderView: true }) rows = rows.Skip(1); // its header row insets it
+        var notes = container is { Kind: "section", SectionHasFooterView: true } ? container.SafeChildren[^1] : 0;
+        // Cards are 4 apart, and the section or form already leaves some room between its views.
+        if (_elements.TryGetValue(container.Handle, out var shown)) around = RowLook.SpacingOf(ContentElementOf(container.Handle, shown), around);
+        var between = (4 - around) / 2;
+        var changed = false;
+        foreach (var view in container.SafeChildren)
+        {
+            var wants = view != notes && rows.Contains(view) && _store.Nodes.TryGetValue(view, out var n) && WantsCard(n);
+            changed |= wants ? _cards.Add(view) : _cards.Remove(view);
+        }
+        if (changed)
+        {
+            OnChildrenChanged(container.Handle, []);
+            OnChildrenChanged(container.Handle, container.SafeChildren);
+        }
         foreach (var childHandle in rows)
         {
             if (!_store.Nodes.TryGetValue(childHandle, out var child) ||
                 !_elements.TryGetValue(childHandle, out var element)) continue;
             if (WrapsRows(child))
             {
-                StyleFormRows(child, depth + 1);
+                StyleFormRows(child, depth + 1, around);
                 continue;
             }
             if (element is not FrameworkElement row) continue;
+            if (_cards.Contains(childHandle) && _listRows.TryGetValue(childHandle, out var card))
+            {
+                (card.IsPlain, card.IsCard) = (true, true);
+                card.SetBackgrounds(RowLook.HasOwn(child.ListRowBackgroundHex) ? BrushFrom(child.ListRowBackgroundHex) : null, null);
+                card.Show(isSelected: false, isEnabled: false);
+                card.Margin = new Thickness(16, between, 16, between);
+                card.MinHeight = 48; // a field or a button with 8 above and below
+                // A switch has room of its own around it.
+                var insets = child.ListRowInsets ?? (child is { Kind: "toggle", ToggleStyle: not ("checkbox" or "button") } ? SwitchCardInsets : CardInsets);
+                card.Padding = new Thickness(Math.Max(0, insets.Left - 1), Math.Max(0, insets.Top - 1), Math.Max(0, insets.Right - 1), Math.Max(0, insets.Bottom - 1));
+                InsetRow(row, NoInsets);
+                row.HorizontalAlignment = HorizontalAlignment.Stretch;
+                row.VerticalAlignment = VerticalAlignment.Center;
+                continue;
+            }
+            if (row is Button link && IsLinkCard(child))
+            {
+                link.HorizontalAlignment = HorizontalAlignment.Stretch;
+                link.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+                link.Padding = new Thickness(15, 7, 15, 7);
+                link.MinHeight = 48;
+                ShowWayOn(RowChrome(link), !child.FillMaxWidth);
+                InsetRow(link, new TepWinUIInsets(16, between, 16, between));
+                continue;
+            }
             var hugs = child.Kind is "button" or "navigationLink" or "menu" && !child.FillMaxWidth;
             row.HorizontalAlignment = hugs ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
             InsetRow(row, child.ListRowInsets);
         }
+    }
+
+    private static readonly TepWinUIInsets CardInsets = new(16, 8, 16, 8), SwitchCardInsets = new(16, 4, 16, 4), NoInsets = new(0, 0, 0, 0);
+
+    /// <summary>The rows of forms that are on a card.</summary>
+    private readonly HashSet<ulong> _cards = new();
+
+    /// <summary>
+    /// Whether a form's row is put on a card. Buttons and groups are surfaces themselves, and a clear row background asks for none.
+    /// </summary>
+    private bool WantsCard(TepWinUIWidgetNode row) => !WrapsRows(row) && row.LazyRows is null &&
+        (row.ListRowBackgroundHex is null || RowLook.HasOwn(row.ListRowBackgroundHex)) && WithoutWrappers(row) switch
+        {
+            { Kind: "button" or "navigationLink" } button => button.FluentButtonStyle is not (null or "DefaultButtonStyle" or "AccentButtonStyle"),
+            { Kind: "menu" or "link" or "disclosureGroup" or "groupBox" or "divider" or "spacer" or "color" } => false,
+            _ => true,
+        };
+
+    /// <summary>A link to a page in a form, which is a card that can be pressed, unless the app gives it a style.</summary>
+    private static bool IsLinkCard(TepWinUIWidgetNode row) => row is { Kind: "navigationLink", FluentButtonStyle: null };
+
+    /// <summary>The arrow at the end of a card that leads to a page.</summary>
+    private static void ShowWayOn(Grid chrome, bool isLeading)
+    {
+        if (chrome.Children.Count < 2) return;
+        if (isLeading) ((FrameworkElement)chrome.Children[1]).HorizontalAlignment = HorizontalAlignment.Left;
+        if (chrome.Children.Count > 2) return;
+        chrome.Children.Add(new FontIcon
+        {
+            FontFamily = SegoeIcons, FontSize = 12, Glyph = "\uE76C", MirroredWhenRightToLeft = true,
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false,
+        });
     }
 
     /// <summary>Whether the view is a row that needs a surface which it doesn't have by itself.</summary>
