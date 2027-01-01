@@ -281,6 +281,7 @@ android works test: layoutConformancePhone360dp
 gtk works test: Padding between a frame and a background is around the frame
 shared works Consecutive paddings add up
 gtk works decor.padding-order
+winui works chains: layout.frame.chain
 winui works decor: decor.chip
 android works test: outerPaddingFixedFrameGradientZStackAndUnboundedLayoutMeasureSlot
 [.overlay]
@@ -866,6 +867,7 @@ winui works motion: Math.Abs(settled - 0.3) < 0.01
 android works device: opacity lets the background through
 android works device: opacity fades each part of a view, and a group as one
 [.clipShape / .cornerRadius]
+winui works modifierorder: decor.order
 winui works vieweffects: clipShape should hide what is outside an outline
 shared works Padding outside clipped() is not clipped
 winui works decor: decor.chip: corners should be rounded 8
