@@ -1781,3 +1781,124 @@ private struct TepFormCardsDemoView: View {
 public func tepui_demo_create_winui_formcards_session() -> UInt64 {
     TepUIThread.withUIThread { TepWinUISessionRegistry.shared.createSession { TepFormCardsDemoView() } } ?? 0
 }
+
+/// A frame, padding and a background one after another, each measured by what is beside and below it, and shadows of views without a background.
+struct TepChainsDemoView: View {
+    private func measured(_ name: String, _ view: some View) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) { view; Color.red.frame(width: 5, height: 5).accessibilityIdentifier("below \(name)") }
+            Color.red.frame(width: 5, height: 5).accessibilityIdentifier("beside \(name)")
+        }
+        .frame(width: 100, height: 100, alignment: .topLeading).accessibilityIdentifier(name)
+    }
+
+    var body: some View {
+        let stack = VStack { Text("a") }
+        HStack(alignment: .top, spacing: 20) {
+            VStack(spacing: 4) {
+                HStack(spacing: 4) {
+                    measured("color", Color.blue.frame(width: 40, height: 50).padding(20).background(.white))
+                    measured("text", Text("a").frame(width: 40, height: 50).padding(20).background(.white))
+                    measured("stack", stack.frame(width: 40, height: 50).padding(20).background(.white))
+                    measured("border", Group { Color.blue }.frame(width: 40, height: 50).padding(20).border(.red))
+                }
+                HStack(spacing: 4) {
+                    measured("two", Color.blue.frame(width: 40, height: 50).background(.green).padding(20).background(.white))
+                    measured("least", Text("a").frame(minWidth: 40, minHeight: 50).padding(20).background(.white))
+                    measured("side", stack.frame(minWidth: 40, minHeight: 50).padding(.leading, 20).background(.white))
+                    measured("plain", Text("a").frame(width: 40, height: 50).padding(20))
+                }
+                HStack(spacing: 4) {
+                    measured("inside", Text("a").padding(10).frame(width: 40, height: 50).background(.white))
+                    measured("inside color", Color.blue.padding(10).frame(width: 40, height: 50).background(.white))
+                    measured("less", Color.blue.frame(width: 40, height: 50).padding(-10).background(.white))
+                    measured("less text", Text("a").frame(width: 40, height: 50).padding(-10).background(.white))
+                }
+                HStack(spacing: 4) {
+                    measured("less stack", stack.frame(width: 40, height: 50).padding(-10).background(.white))
+                    measured("less inside", stack.padding(-5).frame(width: 40, height: 50).background(.white))
+                    measured("less button", Button("a") {}.frame(width: 40, height: 50).padding(.leading, -10).background(.white))
+                    measured("rounded", RoundedRectangle(cornerRadius: 15).fill(Color.blue).frame(width: 40, height: 50).padding(20).background(.white))
+                }
+            }
+            VStack(spacing: 0) {
+                Color.blue.frame(width: 40, height: 40).padding(20).shadow(color: .red, radius: 0, x: 15, y: 15)
+                HStack(spacing: 40) { Color.blue.frame(width: 20, height: 40); Color.blue.frame(width: 20, height: 40) }
+                    .shadow(color: .red, radius: 1, y: 30).frame(width: 80, height: 80, alignment: .top)
+                Color.blue.frame(width: 40, height: 40).padding(20).background(.white).shadow(color: .red, radius: 0, x: 15, y: 15)
+            }
+            .frame(width: 80, height: 240).background(.white).accessibilityIdentifier("shadows")
+        }
+        .padding(20)
+    }
+}
+
+@_cdecl("tepui_demo_create_winui_chains_session")
+public func tepui_demo_create_winui_chains_session() -> UInt64 {
+    TepUIThread.withUIThread { TepWinUISessionRegistry.shared.createSession { TepChainsDemoView() } } ?? 0
+}
+
+private struct TepOrderCell<V: View>: View {
+    let n: Int; let v: V
+    init(_ n: Int, @ViewBuilder _ v: () -> V) { self.n = n; self.v = v() }
+    var body: some View {
+        v.frame(width: 90, height: 84).overlay(alignment: .topLeading) { Text("\(n)").font(.system(size: 8)).foregroundColor(.black) }
+            .border(Color(white: 0.85))
+    }
+}
+/// Chains of frame, padding, border, corners, turns, shadow and opacity, each in an order that makes a difference.
+struct TepModifierOrderDemoView: View {
+    let b = Color.blue, r = Color.red, y = Color.yellow
+    var body: some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 2) {
+                TepOrderCell(1) { b.frame(width: 30, height: 30).padding(8).background(y).cornerRadius(10).padding(4).border(r, width: 2) }
+                TepOrderCell(2) { b.frame(width: 30, height: 30).border(r, width: 3).padding(6).background(y).clipShape(Circle()) }
+                TepOrderCell(3) { b.frame(width: 30, height: 30).background(y).padding(8).overlay(Circle().stroke(r, lineWidth: 2)) }
+                TepOrderCell(4) { b.frame(width: 30, height: 30).offset(x: 10, y: 10).background(y).border(r) }
+            }
+            HStack(spacing: 2) {
+                TepOrderCell(5) { b.frame(width: 30, height: 30).padding(8).border(r, width: 2).padding(6).background(y) }
+                TepOrderCell(6) { b.opacity(0.5).frame(width: 40, height: 30).background(y).opacity(0.5).padding(5).background(r) }
+                TepOrderCell(7) { b.frame(width: 40, height: 20).rotationEffect(.degrees(30)).background(y).padding(4).border(r) }
+                TepOrderCell(8) { b.frame(width: 40, height: 20).padding(5).background(y).rotationEffect(.degrees(30)).border(r) }
+            }
+            HStack(spacing: 2) {
+                TepOrderCell(9) { b.frame(width: 40, height: 20).scaleEffect(1.5).background(y).padding(4).border(r) }
+                TepOrderCell(10) { b.frame(width: 20, height: 20).frame(width: 50, height: 40, alignment: .topTrailing).background(y).padding(4).border(r) }
+                TepOrderCell(11) { b.frame(width: 20, height: 20).padding(.leading, 20).background(y).frame(width: 60, height: 50, alignment: .bottomLeading).border(r) }
+                TepOrderCell(12) { b.frame(maxWidth: 50, maxHeight: 30).padding(6).background(y).border(r) }
+            }
+            HStack(spacing: 2) {
+                TepOrderCell(13) { HStack(spacing: 4) { b; r }.padding(6).background(y, in: RoundedRectangle(cornerRadius: 12)).frame(width: 70, height: 40) }
+                TepOrderCell(14) { b.frame(width: 60, height: 40).overlay(alignment: .bottomTrailing) { r.frame(width: 20, height: 10).padding(4) }.padding(6).background(y) }
+                TepOrderCell(15) { b.frame(width: 40, height: 40).clipShape(Circle()).background(y).padding(6).background(r).clipShape(Capsule()) }
+                TepOrderCell(16) { b.frame(width: 50, height: 50).mask(Circle().padding(8)).background(y).border(r) }
+            }
+            HStack(spacing: 2) {
+                TepOrderCell(17) { b.frame(width: 30, height: 30).padding(-6).background(y.opacity(0.6)).border(r) }
+                TepOrderCell(18) { Circle().fill(b).frame(width: 30, height: 30).padding(8).background(Circle().fill(y)).overlay(Circle().strokeBorder(r, lineWidth: 3)) }
+                TepOrderCell(19) { RoundedRectangle(cornerRadius: 8).stroke(r, lineWidth: 6).padding(6).background(y).frame(width: 60, height: 50) }
+                TepOrderCell(20) { ZStack(alignment: .topLeading) { b.frame(width: 50, height: 40); y.frame(width: 20, height: 20).offset(x: -6, y: -6) }.padding(4).border(r).clipped() }
+            }
+            HStack(spacing: 2) {
+                TepOrderCell(21) { b.frame(width: 30, height: 30).position(x: 20, y: 20).frame(width: 60, height: 60).background(y) }
+                TepOrderCell(22) { b.aspectRatio(2, contentMode: .fit).padding(4).background(y).frame(width: 70, height: 70).border(r) }
+                TepOrderCell(23) { VStack(spacing: 0) { b.frame(height: 10); Spacer(); r.frame(width: 20, height: 10) }.frame(width: 50, height: 50).padding(.vertical, 6).background(y) }
+                TepOrderCell(24) { b.frame(width: 30, height: 30).padding(6).background(y).cornerRadius(8).shadow(color: .black, radius: 0, x: 5, y: 5).padding(5).border(r) }
+            }
+            HStack(spacing: 2) {
+                TepOrderCell(25) { b.frame(width: 60, height: 60).scaledToFit().frame(width: 30, height: 30).clipped().padding(5).background(y) }
+                TepOrderCell(26) { LinearGradient(colors: [b, r], startPoint: .top, endPoint: .bottom).frame(width: 40, height: 40).padding(6).background(y).cornerRadius(12) }
+                TepOrderCell(27) { b.frame(width: 40, height: 30).background(alignment: .topLeading) { r.frame(width: 20, height: 20).offset(x: -8, y: -8) }.padding(8).background(y) }
+                TepOrderCell(28) { b.frame(width: 30, height: 30).padding(6).background(y).opacity(0.5).overlay(r.frame(width: 12, height: 12)).border(.black) }
+            }
+        }
+        .frame(width: 370, height: 620).background(Color.white).accessibilityIdentifier("page")
+    }
+}
+
+@_cdecl("tepui_demo_create_winui_modifierorder_session")
+public func tepui_demo_create_winui_modifierorder_session() -> UInt64 {
+    TepUIThread.withUIThread { TepWinUISessionRegistry.shared.createSession { TepModifierOrderDemoView() } } ?? 0
+}

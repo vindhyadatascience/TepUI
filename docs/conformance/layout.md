@@ -27,6 +27,7 @@ Every case sits inside `VStack(alignment: .leading, spacing: 16) { ... }.padding
 | `layout.frame.alignment` | `Text("Framed leading").frame(width: 220, height: 40, alignment: .leading)` | The text starts at the frame's leading edge and is centered vertically. |
 | `layout.frame.minimum` | `Text("7").frame(minWidth: 60, minHeight: 34)` | The frame is 60×34 and the text is centered in it, or at its `alignment:`. A longer text makes the frame wider. |
 | `layout.frame.padding` | `VStack { … }.padding(.leading, 30).frame(width: 150)` | 150 wide with the padding in it: the content has 120. The same for colors, controls and `minWidth`. Padding after the frame is around it: `.frame(width: 40).padding(2).background(…)` is 44 wide. |
+| `layout.frame.chain` | `Color.blue.frame(width: 40, height: 50).padding(20).background(.white)`, and with `.padding(-10)` | 80×90, with the color only in the middle. Negative padding makes the background smaller than the view: 20×30. |
 | `layout.frame.stack` | `VStack(alignment: .leading) { … }.frame(width: 200)` with narrower children | The children line up with each other, and the frame's alignment places them as one block: centered here. The same for `maxWidth: .infinity` and for an `HStack` in a higher frame. |
 | `layout.frame.layers` | `Text(…).background(shape).frame(maxWidth: .infinity, alignment: .trailing)`, the same with an `.overlay`, and a `ZStack` in a larger frame | The view with its background or overlay, or the layers of the `ZStack`, sit at the frame's alignment as one block; the layers keep their places to each other. |
 | `layout.fixed-size.stack` | `HStack { Text(…); buttons.fixedSize(horizontal: true, vertical: false) }` in a narrow frame | The buttons keep their natural width and the text gives way. |
@@ -68,6 +69,7 @@ Also implied by the cases above, and checked on WinUI:
 | `layout.aspect-ratio.*` | pass (`TepWinUI.Harness --scenario aspectratio`) | pass (`GTK4LiveBackendTests`, `aspectRatios`) | pass (device, screen `ratios`) | not checked | not checked |
 | `layout.overlay.*` | pass (`TepWinUI.Harness --scenario overlaysizes`) | pass (`GTK4LiveBackendTests`, `liveLayoutCases`) | pass (device, screen `layoutCases`) | not checked | not checked |
 | `layout.frame.padding` | pass (`TepWinUI.Harness --scenario paddedframes`) | pass (`GTK4LiveBackendTests`, `liveLayoutCases`) | pass (device, screen `layoutCases`) | not checked | not checked |
+| `layout.frame.chain` | pass (`TepWinUI.Harness --scenario chains`) | positive padding: pass (`GTK4LiveLayoutTests`, `livePaddingAroundFrames`) | not checked | not checked | not checked |
 | `layout.frame.stack` | pass (`TepWinUI.Harness --scenario stackframes`) | pass (`GTK4LiveBackendTests`, `liveLayoutCases`) | pass (device, screen `layoutCases`) | not checked | not checked |
 | `layout.frame.layers` | pass (`TepWinUI.Harness --scenario stackframes`) | not checked | not checked | not checked | not checked |
 | `layout.fixed-size.stack` | pass (`TepWinUI.Harness --scenario fixedsize`) | pass (`GTK4LiveBackendTests`, `liveLayoutCases`) | pass (device, screen `layoutCases`) | not checked | not checked |

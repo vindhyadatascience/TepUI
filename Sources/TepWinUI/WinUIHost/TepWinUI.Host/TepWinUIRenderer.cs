@@ -1996,12 +1996,12 @@ public sealed partial class TepWinUIRenderer
                     else width ??= height * aspectRatio;
                 }
                 var room = PaddingAroundFrame(node);
-                SetOptional(fe, FrameworkElement.WidthProperty, width + room.Width);
-                SetOptional(fe, FrameworkElement.HeightProperty, height + room.Height);
-                SetOptional(fe, FrameworkElement.MinWidthProperty, node.MinWidth + room.Width);
-                SetOptional(fe, FrameworkElement.MaxWidthProperty, node.MaxWidth + room.Width);
-                SetOptional(fe, FrameworkElement.MinHeightProperty, node.MinHeight + room.Height ?? StandardButtonHeight(node, fe));
-                SetOptional(fe, FrameworkElement.MaxHeightProperty, node.MaxHeight + room.Height);
+                SetOptional(fe, FrameworkElement.WidthProperty, With(width, room.Width));
+                SetOptional(fe, FrameworkElement.HeightProperty, With(height, room.Height));
+                SetOptional(fe, FrameworkElement.MinWidthProperty, With(node.MinWidth, room.Width));
+                SetOptional(fe, FrameworkElement.MaxWidthProperty, With(node.MaxWidth, room.Width));
+                SetOptional(fe, FrameworkElement.MinHeightProperty, With(node.MinHeight, room.Height) ?? StandardButtonHeight(node, fe));
+                SetOptional(fe, FrameworkElement.MaxHeightProperty, With(node.MaxHeight, room.Height));
                 // A node's own HorizontalAlignment/VerticalAlignment describe how a stack aligns its
                 // children (ApplyChildAlignment), never the node itself. frame(max…: .infinity) also
                 // stretches outside stacks (ScrollView content, Border children), which that pass skips.
@@ -2475,7 +2475,7 @@ public sealed partial class TepWinUIRenderer
                     }
                     else if (node.CornerRadius is double cr)
                     {
-                        SetCornerRadius(border, cr);
+                        SetCornerRadius(border, RadiusInside(node, cr));
                     }
                     else if (node.ShapeKind == "roundedRectangle")
                     {
