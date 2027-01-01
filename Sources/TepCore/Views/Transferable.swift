@@ -255,6 +255,8 @@ extension FileRepresentation: _WritingRepresentation {
 extension FileRepresentation: _ReadingRepresentation {
     func item(from source: _TransferSource) async throws -> Any? {
         guard let importer, source.mayBe(contentType), let file = try source.loadedFile() else { return nil }
+        // As on Apple platforms, a file that was made for this is the importer's only while it runs.
+        defer { if !file.isOriginal { try? FileManager.default.removeItem(at: file.url.deletingLastPathComponent()) } }
         return try await importer(ReceivedTransferredFile(file.url, isOriginalFile: file.isOriginal))
     }
 }

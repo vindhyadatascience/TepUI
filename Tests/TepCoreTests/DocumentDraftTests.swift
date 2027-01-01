@@ -36,13 +36,15 @@ private final class Places: FileDialogHandler {
 
 @Suite("Unsaved documents outlive the end of the app", .serialized, .ownWindows)
 @MainActor
-struct DocumentDraftTests {
+final class DocumentDraftTests {
     let folder: URL
 
     init() throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("tepui-drafts-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
+
+    deinit { try? FileManager.default.removeItem(at: folder) }
 
     private var draftFolder: URL { folder.appendingPathComponent("drafts") }
     private var draftCount: Int { ((try? FileManager.default.contentsOfDirectory(atPath: draftFolder.path)) ?? []).count }

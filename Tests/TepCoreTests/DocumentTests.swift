@@ -70,7 +70,7 @@ extension Trait where Self == OwnWindowsTrait {
 // The menu's commands reach one document window at a time.
 @Suite("Documents and file dialogs", .serialized, .ownWindows)
 @MainActor
-struct DocumentTests {
+final class DocumentTests {
     let folder: URL
     private let dialogs = LateDialogs()
     let backend = MockBackend()
@@ -79,6 +79,8 @@ struct DocumentTests {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("tepui-documents-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
+
+    deinit { try? FileManager.default.removeItem(at: folder) }
 
     private func mount<V: View>(_ view: V) -> Reconciler {
         let reconciler = Reconciler(backend: backend)
