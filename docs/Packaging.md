@@ -85,7 +85,7 @@ swift bundler bundle -c release --bundler windowsMSI
 | `deb` | from the system, as a dependency | the distribution release it was built on, and newer |
 | `appimage` | in the file (about 60 MB) | desktops with a C library as new as the build machine's (glibc 2.38 with the default container) |
 
-CI makes a `.deb` and an AppImage for a new app and opens them on an Ubuntu without Swift and GTK. To do the same for a change to the packager: `Tests/LinuxPackages/test.sh arm64 <empty folder>` (or `x86_64`).
+CI makes all three for a new app and opens them: the `.deb` and the AppImage on an Ubuntu without Swift and GTK, the Flatpak with GNOME's runtime. To do the same for a change to the packager: `Tests/LinuxPackages/test.sh arm64 <empty folder>` (or `x86_64`), and on Linux `Tests/LinuxPackages/flatpak.sh`.
 
 **`.deb`:** the dependencies and their versions come from the libraries the build uses (`dpkg-shlibdeps`). The least are GTK 4.10 and libadwaita 1.5.
 

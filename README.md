@@ -65,7 +65,7 @@ swift run tepui adopt ../MyApp               # a Package.swift and an Android pr
 - **Native code where you want it.** A view, or a whole screen, can be written in Kotlin or C#, and get data from Swift and send some back ([`TepNativeViewRepresentable`](docs/conformance/scenes.md)). TepUI views can also be part of an existing Compose app.
 - **Layouts that adapt.** `TepAdaptive` has a few views, such as `AdaptiveShell` and `AdaptiveTable`, that suit a phone as well as a desktop without `#if os(...)`.
 - **Graphics on the GPU.** [`TepWebGPU`](Packages/TepWebGPU/README.md) is a package of its own for drawing with WebGPU, on every platform.
-- **One tool for building and packaging.** `tepui` installs the Swift SDKs, builds for the other platforms, and makes `.dmg`, `.apk`, `.aab`, `.deb`, AppImage, Flatpak, and Windows installers ([Packaging](docs/Packaging.md)).
+- **One tool for building and packaging.** `tepui` installs the Swift SDKs, builds for the other platforms, and makes `.dmg`, `.apk`, `.aab`, `.deb`, AppImage and Flatpak, and for Windows an installer or a ZIP that runs without installing anything ([Packaging](docs/Packaging.md)).
 
 ## How it works
 
