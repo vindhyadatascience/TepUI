@@ -387,6 +387,10 @@ On a desktop, "New Window" opens another window of the app's first `WindowGroup`
 that, in `android.window.PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI`; leave it out if the app starts with a `Window`, which is
 the only one of its kind.
 
+On an Intel computer without a graphics card, such as in CI, start the emulator with `-gpu swangle`. With
+`-gpu swiftshader_indirect` the emulator itself can crash when an app shows a gradient of more than a few colors, which
+SwiftUI's gradients are.
+
 To try the app with windows, a mouse and a keyboard, use an emulator with one of the `android-desktop` system images of the
 Android SDK. [`Tests/AndroidDevice/emulator.sh`](../Tests/AndroidDevice/emulator.sh) starts one for a single command:
 

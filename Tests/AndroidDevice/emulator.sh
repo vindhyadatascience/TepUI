@@ -24,9 +24,13 @@ if [[ $IMAGE == *desktop* ]]; then  # A large screen and a keyboard, in place of
 fi
 PORT=${PORT:-5580}
 export ANDROID_SERIAL=emulator-$PORT
+# The older way to draw without a graphics card ends the emulator on Intel, now and then, at gradients of more than a few
+# colors. Android 9 has only been tried with that one.
+GPU=swangle
+[[ $IMAGE != *android-28* ]] || GPU=swiftshader_indirect
 launch() {
     "$ANDROID_HOME/emulator/emulator" -avd tepui -port "$PORT" -no-window -no-audio -no-boot-anim -no-snapshot \
-        -gpu swiftshader_indirect -memory 3072 -partition-size 4096 >"$ANDROID_AVD_HOME/log.txt" 2>&1 &
+        -gpu $GPU -memory 3072 -partition-size 4096 >"$ANDROID_AVD_HOME/log.txt" 2>&1 &
     EMULATOR=$!
 }
 launch
