@@ -62,6 +62,7 @@ public struct TepMapAndTipsDemoView: View {
         }
         .padding(20)
         .task {
+            try? Tips.resetDatastore()
             try? Tips.configure()
             let cyan = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+P8fAAMBAf+2EqLVAAAAAElFTkSuQmCC"
             let file = FileManager.default.temporaryDirectory.appendingPathComponent("tepui-demo-tile.png")
