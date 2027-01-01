@@ -195,6 +195,20 @@ struct DocumentDraftTests {
         second.end()
     }
 
+    @Test("Changes are kept as soon as the window isn't in front any more")
+    func keptEarly() throws {
+        let first = Run(_DocumentDrafts(folder: draftFolder))
+        first.phase(.active)
+        try first.write()
+        #expect(draftCount == 0)
+        first.phase(.inactive)
+        #expect(draftCount > 0)
+        first.end()
+        let second = Run(_DocumentDrafts(folder: draftFolder))
+        #expect(second.shows("none: New!"))
+        second.end()
+    }
+
     @Test("Where apps aren't ended in the background, the host says when to keep the changes, and drops them if they aren't wanted")
     func endOfSession() throws {
         var watched = 0

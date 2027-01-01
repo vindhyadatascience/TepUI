@@ -447,7 +447,9 @@ private struct _DocumentGroupHostView<Document>: View {
                 if let id = session.draftID { drafts?.release(id) }
                 session.draftID = nil
             }
-            .onChange(of: scenePhase) { if scenePhase == .background, drafts?.keepsInBackground == true { keepDraft() } }
+            // At once when the window is no longer in front: a slow device takes seconds until it says that the app is in the
+            // background, and the person can have ended it by then.
+            .onChange(of: scenePhase) { if scenePhase != .active, drafts?.keepsInBackground == true { keepDraft() } }
             .alert("Do you want to save the changes to this document?", isPresented: $asksToSave) {
                 Button("Save") { save(then: session.next ?? {}) }
                 Button("Don't Save", role: .destructive) {
