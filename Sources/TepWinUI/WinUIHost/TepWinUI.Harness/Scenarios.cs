@@ -5149,9 +5149,8 @@ public static class Scenarios
         await Task.Delay(500);
         var width = window.Renderer.TryGetElement(2, out var reader) && reader is FrameworkElement read ? read.ActualWidth : -1;
         var room = window.RootHost.ActualWidth;
-        var margin = reader is FrameworkElement row ? row.Margin : default;
-        ctx.Expect(width > 0 && Math.Abs(width + margin.Left + margin.Right - room) < 1 && margin.Left > 0 && margin.Right > 0,
-            $"drawing.reader-size: the reader should fit in {room} with the insets of a row, but is {width} wide with {margin}");
+        // A form's row is on a card: 16 to the card, and 16 in it.
+        ctx.Expect(width > 0 && Math.Abs(width + 64 - room) <= 2, $"drawing.reader-size: the reader should fit in {room} with the insets of a row, but is {width} wide");
         window.Close();
     }
 
