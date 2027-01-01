@@ -125,45 +125,40 @@ Swift's runtime and the package's resources beside it, and `--host-pack <folder 
 library on Windows as well, for instance on a Windows machine of your CI: elsewhere it would need Microsoft's headers, whose terms
 don't say that they allow that.
 
-For a host of your own:
+The ZIP's folder has the app's library, Swift's runtime, and TepUI's launcher with .NET and the Windows App SDK. Whoever gets it
+unpacks it and starts `<app>.exe`; nothing else has to be installed.
 
-The included helper script [Packaging/windows/package-unpackaged.ps1](../Packaging/windows/package-unpackaged.ps1) builds both the Swift library (`--scratch-path C:\tepui\build` to stay under Windows `MAX_PATH`) and `TepWinUI.Host` with `WindowsPackageType=None` and `WindowsAppSDKSelfContained=true`, then stages the Swift runtime DLLs alongside the WinUI 3 host into a single self-contained ZIP:
+An app with a WinUI host of its own publishes that project with `-p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true
+--self-contained`, and puts the same library and runtime beside the program. Since .NET 9 an app's executable turns on hardware
+shadow stacks (CET), a protection against attacks, for the whole process. Swift code pays for it as well: opening pages took 5 to
+13 % more Swift time in one app. `<CETCompat>false</CETCompat>` in the app's project turns it off; weigh that against the protection.
 
-```powershell
-pwsh ./Packaging/windows/package-unpackaged.ps1 `
-    -Configuration Release `
-    -Platform x64 `
-    -OutputDir "./dist/windows-x64"
-```
+### 3.2 MSIX Package
 
-What gets bundled in `dist/windows-x64/`:
-- Your compiled Swift app DLL (exporting `tepui_winui_*` symbols)
-- Swift Windows runtime DLLs (`swiftCore.dll`, `swiftWinSDK.dll`, `FoundationEssentials.dll`, `dispatch.dll`, `BlocksRuntime.dll`, etc. from `%SDKROOT%\..\Runtimes`)
-- `TepWinUI.Host` self-contained `.NET 10` + Windows App SDK 1.8 WinUI 3 runtime (`Microsoft.UI.Xaml.dll`, Mica backdrop support, Segoe Fluent resources)
-  - Since .NET 9 an app's executable turns on hardware shadow stacks (CET), a protection against attacks, for the whole process. Swift code pays for it as well: opening pages took 5 to 13 % more Swift time in one app. `<CETCompat>false</CETCompat>` in the app's project turns it off; weigh that against the protection.
+The Microsoft Store takes MSIX packages and signs them itself. One is made of the same folder as the ZIP, with a manifest and logos.
+`MakeAppx.exe` and `SignTool.exe` are in the Windows SDK, under `C:\Program Files (x86)\Windows Kits\10\bin\<version>\x64`.
 
-End users simply unzip and double-click the `.exe`—no separate .NET, Windows App Runtime, or Swift installation required.
+1. Make the ZIP and unpack it:
 
-### 3.2 Signed MSIX Package
+   ```powershell
+   tepui package --target windows --format zip --app-name MyApp --version 1.2.3
+   Expand-Archive (Get-Item dist\*.zip) dist\msix
+   ```
 
-1. Copy [Packaging/windows/Package.appxmanifest.template](../Packaging/windows/Package.appxmanifest.template) into your Windows host project as `Package.appxmanifest` and fill in your `Identity Name`, `Publisher`, and `Executable`.
-2. Publish your Windows App SDK host with `WindowsPackageType=MSIX`:
+2. Copy [Package.appxmanifest.template](../Packaging/windows/Package.appxmanifest.template) to the folder that has `MyApp.exe`, as
+   `AppxManifest.xml`. Fill in the names, the publisher, the version (four numbers, of which the Store wants the last to be 0) and
+   the program. For the Store, Partner Center shows the identity's name and publisher.
+3. Put the logos into `Assets` beside it: `StoreLogo.png` (50 × 50 pixels), `Square44x44Logo.png`, `Square150x150Logo.png` and
+   `Wide310x150Logo.png` (310 × 150).
+4. Pack it, and sign it unless it is for the Store. The certificate's subject has to be the manifest's `Publisher`:
 
-```powershell
-dotnet publish Sources/TepWinUI/WinUIHost/TepWinUI.Host/TepWinUI.Host.csproj `
-    -c Release -p:Platform=x64 `
-    -p:WindowsPackageType=MSIX `
-    -p:WindowsAppSDKSelfContained=true `
-    -o ./dist/msix-stage
-```
+   ```powershell
+   MakeAppx.exe pack /d <that folder> /p dist\MyApp.msix /o
+   SignTool.exe sign /fd SHA256 /f MyCertificate.pfx /p $env:CERT_PASSWORD dist\MyApp.msix
+   ```
 
-3. Copy your compiled Swift app DLL and Swift runtime DLLs into `./dist/msix-stage/` alongside `Package.appxmanifest`.
-4. Pack and sign with the Windows SDK tools:
-
-```powershell
-MakeAppx.exe pack /d ./dist/msix-stage /p ./dist/TepDemo_x64.msix /o
-SignTool.exe sign /fd SHA256 /a /f ./certs/MyCodeSigningCert.pfx /p "$env:CERT_PASSWORD" ./dist/TepDemo_x64.msix
-```
+With Windows' developer mode on, `Add-AppxPackage -Register <that folder>\AppxManifest.xml` installs the app from the folder, without
+packing or signing, to try it. An installed app can't write to its own folder.
 
 ---
 
