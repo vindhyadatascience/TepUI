@@ -16,13 +16,17 @@ extension GTK4LiveBackendTests {
                 let shown = backend.liveWidgets.filter { $0.value.kind == .text && $0.value.properties.text == text }
                 #expect(!shown.isEmpty && shown.allSatisfy { widget, _ in backend.nativePointers[widget].map { gtk_widget_get_parent($0) != nil } ?? false }, "\(text) of \(name)")
             }
+            // The place alone isn't enough: a menu has items beside its label.
+            let boxes = backend.liveWidgets.filter { $0.value.kind == .text && ["A", "B"].contains($0.value.properties.text) }
+                .keys.map { backend.nativePointers[$0].map { gtk_widget_get_parent($0) } ?? nil }
+            if name.hasSuffix("label") { #expect(Set(boxes).count == 1, "A and B of \(name) are apart") }
             _ = reconciler
         }
         let on = Binding.constant(true)
-        look("button", Button(action: {}) { two() })
-        look("toggle", Toggle(isOn: on) { two() })
-        look("link", Link(destination: URL(string: "https://a.b")!) { two() })
-        look("navlink", NavigationStack { NavigationLink { TepCore.Text("d") } label: { two() } })
+        look("button label", Button(action: {}) { two() })
+        look("toggle label", Toggle(isOn: on) { two() })
+        look("link label", Link(destination: URL(string: "https://a.b")!) { two() })
+        look("navlink label", NavigationStack { NavigationLink { TepCore.Text("d") } label: { two() } })
         look("menu label", Menu { Button("x") {} } label: { two() })
         look("stepper label", Stepper(value: .constant(1)) { two() })
         look("slider label", Slider(value: .constant(0.5)) { two() })

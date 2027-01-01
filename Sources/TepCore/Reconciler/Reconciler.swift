@@ -1470,12 +1470,14 @@ package final class Reconciler {
         }
     }
 
-    /// Whether the first child is a label, whose views are beside each other.
-    private func beginsWithLabel(_ container: ViewNode) -> Bool {
-        switch container.lastDescriptor?.kind {
-        case .button, .link, .navigationLink: true
-        case .disclosureGroup: container.lastDescriptor?.properties.sectionHasHeaderView == true
-        default: false
+    /// Which of the `count` children is a label, whose views are beside each other.
+    private func labelPlace(in container: ViewNode, count: Int) -> Int? {
+        let properties = container.lastDescriptor?.properties
+        return switch container.lastDescriptor?.kind {
+        case .button, .link, .navigationLink: 0
+        case .disclosureGroup: properties?.sectionHasHeaderView == true ? 0 : nil
+        case .menu: (properties?.title ?? "").isEmpty ? count - 1 : nil
+        default: nil
         }
     }
 
@@ -1484,10 +1486,10 @@ package final class Reconciler {
         containerNode.hasShownChildren = true
         let childNodes = containerNode.shownChildren
         let several = childrenWithSeveralWidgets(in: containerNode)
-        let isLabelled = beginsWithLabel(containerNode)
+        let label = labelPlace(in: containerNode, count: childNodes.count)
         var childHandles = childNodes.enumerated().flatMap { index, child in
             if index >= several { return handlesAsOne(of: child) }
-            if index == 0, isLabelled { return handlesAsOne(of: child, inRow: true) }
+            if index == label { return handlesAsOne(of: child, inRow: true) }
             let handles = child.collectWidgetHandles()
             // Only the first view is inside it; the others are beside it (ViewNode).
             return index == 0 && containerNode.attachesFirstChildOnly ? Array(handles.prefix(1)) : handles

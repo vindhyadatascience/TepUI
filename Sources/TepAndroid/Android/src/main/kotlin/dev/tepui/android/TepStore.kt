@@ -500,6 +500,8 @@ class TepStore {
     /** Whether something of this app is being dragged. */
     internal var isDragging = false
 
+    internal var dropRoot: TepDropRoot? = null
+
     /** Where each `matchedGeometryEffect` was last shown, in the window, and by which widget. */
     internal val matchedPlaces = mutableMapOf<String, Pair<Long, Rect>>()
 

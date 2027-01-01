@@ -6424,6 +6424,56 @@ class TepComposeConformanceTest {
             android.database.MatrixCursor(arrayOf("_display_name")).apply { addRow(arrayOf(uri.getQueryParameter("name"))) }
     }
 
+    /** Android can leave out the move to the place where the finger is lifted. */
+    @Test
+    fun aDropGoesToTheViewUnderItAndNotToTheOneOfTheLastMove() {
+        val (_, bridge) = show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "vStack", "spacing": 100 } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "color", "width": 100, "height": 100, "acceptsDrop": true, "accessibilityIdentifier": "upper" } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "color", "width": 100, "height": 100, "acceptsDrop": true, "accessibilityIdentifier": "lower" } }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 3] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        val upper = composeRule.onNodeWithTag("upper").fetchSemanticsNode().boundsInRoot.center
+        val lower = composeRule.onNodeWithTag("lower").fetchSemanticsNode().boundsInRoot.center
+        val between = (upper + lower) / 2f
+        val view = (composeRule.onRoot().fetchSemanticsNode().root as androidx.compose.ui.platform.ViewRootForTest).view
+        val clip = android.content.ClipData.newPlainText("", "new")
+        fun send(action: Int, at: androidx.compose.ui.geometry.Offset) {
+            val obtain = android.view.DragEvent::class.java.declaredMethods.filter { it.name == "obtain" }.maxBy { it.parameterCount }
+            obtain.isAccessible = true
+            val floats = ArrayDeque(listOf(at.x, at.y))
+            val ints = ArrayDeque(listOf(action))
+            val values = obtain.parameterTypes.map { type ->
+                when (type) {
+                    Int::class.java -> ints.removeFirstOrNull() ?: 0
+                    Float::class.java -> floats.removeFirstOrNull() ?: 0f
+                    Boolean::class.java -> false
+                    android.content.ClipDescription::class.java -> clip.description
+                    android.content.ClipData::class.java -> clip
+                    else -> null
+                }
+            }
+            view.dispatchDragEvent(obtain.invoke(null, *values.toTypedArray()) as android.view.DragEvent)
+        }
+        fun drop(lastMove: androidx.compose.ui.geometry.Offset, end: androidx.compose.ui.geometry.Offset): List<Long> {
+            bridge.drops.clear()
+            composeRule.runOnIdle {
+                send(android.view.DragEvent.ACTION_DRAG_STARTED, upper)
+                send(android.view.DragEvent.ACTION_DRAG_ENTERED, upper)
+                send(android.view.DragEvent.ACTION_DRAG_LOCATION, lastMove)
+                send(android.view.DragEvent.ACTION_DROP, end)
+                send(android.view.DragEvent.ACTION_DRAG_ENDED, end)
+            }
+            return bridge.drops.map { it.first }
+        }
+        assertEquals(listOf(3L), drop(lastMove = lower, end = lower))
+        assertEquals("from between them", listOf(3L), drop(lastMove = between, end = lower))
+        assertEquals("from the other one", listOf(3L), drop(lastMove = upper, end = lower))
+        assertEquals("on none", emptyList<Long>(), drop(lastMove = upper, end = between))
+        assertEquals(listOf(2L), drop(lastMove = upper, end = upper))
+    }
+
     @Test
     fun aDroppedFileKeepsItsNameAndStaysInItsFolder() {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()

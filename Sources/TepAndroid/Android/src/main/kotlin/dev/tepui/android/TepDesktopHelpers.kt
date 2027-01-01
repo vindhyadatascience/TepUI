@@ -20,7 +20,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.draganddrop.dragAndDropSource
-import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
@@ -51,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import kotlinx.coroutines.delay
 import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropModifierNode
 import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draganddrop.DragAndDropTransferData
 import androidx.compose.ui.draganddrop.toAndroidDragEvent
@@ -68,6 +68,9 @@ import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.node.DelegatingNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.requireView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -877,13 +880,13 @@ private fun tepDragShadow(picture: TepDragPicture, density: Float): View.DragSha
     }
 }
 
-/** Around everything: tells Swift when a drag of this app is over, wherever it ended. */
+/** Around everything: tells Swift when a drag of this app is over, wherever it ended, and brings each drop to the view under it. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Modifier.tepDragEnds(store: TepStore, bridge: TepEventBridge): Modifier {
     val target = remember(store, bridge) {
         object : DragAndDropTarget {
-            override fun onDrop(event: DragAndDropEvent) = false
+            override fun onDrop(event: DragAndDropEvent) = store.dropRoot?.drop(event) { false } ?: false
 
             override fun onEnded(event: DragAndDropEvent) {
                 if (!store.isDragging) return
@@ -892,7 +895,41 @@ internal fun Modifier.tepDragEnds(store: TepStore, bridge: TepEventBridge): Modi
             }
         }
     }
-    return dragAndDropTarget(shouldStartDragAndDrop = { store.isDragging }, target = target)
+    return this then TepDropRootElement(store, target)
+}
+
+private data class TepDropRootElement(val store: TepStore, val target: DragAndDropTarget) : ModifierNodeElement<TepDropRoot>() {
+    override fun create() = TepDropRoot(store, target)
+
+    // Another store comes with another window.
+    override fun update(node: TepDropRoot) {}
+}
+
+/**
+ * Compose gives a drop to the view that the last move was over, and Android can leave out the move before the finger is lifted:
+ * a quick drop then went to a view on the way, or to none.
+ */
+@Suppress("DEPRECATION")
+internal class TepDropRoot(private val store: TepStore, target: DragAndDropTarget) : DelegatingNode() {
+    private val views = delegate(DragAndDropModifierNode({ true }, target))
+    private var isAtItsEnd = false
+
+    override fun onAttach() { store.dropRoot = this }
+
+    override fun onDetach() { if (store.dropRoot === this) store.dropRoot = null }
+
+    /** Moves the drag to where it ended. The view there then asks again, and does `own`. */
+    fun drop(event: DragAndDropEvent, view: View? = null, own: () -> Boolean): Boolean {
+        // A dialog has views of its own.
+        if (isAtItsEnd || (view != null && view !== requireView())) return own()
+        isAtItsEnd = true
+        try {
+            views.onMoved(event)
+            return views.onDrop(event)
+        } finally {
+            isAtItsEnd = false
+        }
+    }
 }
 
 /**
