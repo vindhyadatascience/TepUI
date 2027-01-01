@@ -333,7 +333,7 @@ public sealed partial class TepWinUIWindow
             var room = (there.X, there.Y, there.Width, there.Height);
             var (left, top) = WindowPlacement.Beside(
                 (at.X, at.Y, its.Width, its.Height), side, (AppWindow.Size.Width, AppWindow.Size.Height), room,
-                other.RootHost.FlowDirection == FlowDirection.RightToLeft);
+                other.IsRightToLeft);
             (left, top, _, _) = WindowPlacement.Fit((left, top, AppWindow.Size.Width, AppWindow.Size.Height), room);
             AppWindow.Move(new Windows.Graphics.PointInt32(left, top));
             return;
