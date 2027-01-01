@@ -78,9 +78,9 @@ public sealed record TepWinUIWidgetNode(
     double DoubleValue = 0.0,
     double RangeLower = 0.0,
     double RangeUpper = 1.0,
-    // A date picker's range, which may have only one end or none.
-    double? LeastDate = null,
-    double? LatestDate = null,
+    // The range of a stepper or a date picker, which may have only one end or none.
+    double? LeastValue = null,
+    double? LargestValue = null,
     double? GradientStartX = null,
     double? GradientStartY = null,
     double? GradientEndX = null,
@@ -653,8 +653,8 @@ public sealed class TepWinUIStore
             ShadowX: GetDouble(el, "shadowX") ?? 0,
             ShadowY: GetDouble(el, "shadowY") ?? 0,
             RangeUpper: GetDouble(el, "rangeUpper") ?? 1.0,
-            LeastDate: GetDouble(el, "rangeLower"),
-            LatestDate: GetDouble(el, "rangeUpper"),
+            LeastValue: GetDouble(el, "rangeLower"),
+            LargestValue: GetDouble(el, "rangeUpper"),
             StepValue: GetDouble(el, "stepValue") ?? 0,
             SliderDetails: sliderDetails,
             UrlString: GetString(el, "urlString"),

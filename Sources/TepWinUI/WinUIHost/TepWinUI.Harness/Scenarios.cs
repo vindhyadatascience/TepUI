@@ -492,6 +492,7 @@ public static class Scenarios
         ["shortsections"] = new Scenario("shortsections", tepui_demo_create_winui_short_sections_session, CheckShortSectionsAsync),
         ["pointerstyles"] = new Scenario("pointerstyles", tepui_demo_create_winui_pointer_styles_session, CheckPointerStylesAsync),
         ["modifierorder"] = new Scenario("modifierorder", tepui_demo_create_winui_modifierorder_session, CheckModifierOrderAsync),
+        ["severalviews"] = new Scenario("severalviews", tepui_demo_create_winui_severalviews_session, CheckSeveralViewsAsync),
         ["chains"] = new Scenario("chains", tepui_demo_create_winui_chains_session, CheckChainsAsync),
         ["rtlwindow"] = new Scenario("rtlwindow", tepui_demo_create_winui_directions_session, CheckRightToLeftWindowAsync),
         ["directions"] = new Scenario("directions", tepui_demo_create_winui_directions_session, CheckDirectionsAsync),
@@ -10347,6 +10348,53 @@ public static class Scenarios
             TepWinUIApplication.ReadAccessibility = TepWinUIApplication.ReadSystemAccessibility;
             TepWinUIApplication.SyncAccessibility();
         }
+    }
+
+    [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_severalviews_session();
+
+    /// <summary>containers.several-views and controls.stepper-bounds: each view is there, and a stepper without bounds has none.</summary>
+    private static async Task CheckSeveralViewsAsync(HarnessContext ctx)
+    {
+        await Task.Delay(500);
+        await ctx.CaptureAsync("open");
+        Windows.Foundation.Rect At(string text) =>
+            ctx.All().OfType<TextBlock>().FirstOrDefault(t => t.Text == text && t.ActualHeight > 0) is { } found
+                ? found.TransformToVisual(null).TransformBounds(new(0, 0, found.ActualWidth, found.ActualHeight)) : Windows.Foundation.Rect.Empty;
+        void Below(params string[] texts)
+        {
+            foreach (var text in texts) ctx.Expect(!At(text).IsEmpty, $"containers.several-views: '{text}' should be there");
+            foreach (var (upper, lower) in texts.Zip(texts.Skip(1)))
+                ctx.Expect(At(upper).IsEmpty || At(lower).IsEmpty || At(lower).Top >= At(upper).Bottom - 1, $"containers.several-views: '{lower}' should be below '{upper}', {At(upper)}, not at {At(lower)}");
+        }
+        Below("scrolled 1", "scrolled 2");
+        Below("page 1", "page 2");
+        Below("listed 1", "listed 2", "listed 3", "after the group");
+        Below("repeated 1", "repeated 2", "repeated 3");
+        Below("outer 1", "inner 1", "inner 2", "outer 2", "boxed 1", "boxed 2");
+        ctx.Expect(Math.Abs(At("repeated 1").Left - At("repeated 3").Left) <= 1, "containers.several-views: the views of a group should start at one edge");
+
+        NumberBox? Field(string id) => Identified(ctx, id) is { } view ? VisualTreeDump.Walk(view).Prepend(view).OfType<NumberBox>().FirstOrDefault() : null;
+        foreach (var (id, value) in new[] { ("free", 3.0), ("low", -5.0), ("bounded", 2.0) })
+            ctx.Expect(Field(id)?.Value == value, $"controls.stepper-bounds: the field of '{id}' should say {value}, not {Field(id)?.Value}");
+        async Task Set(string id, double value, string text)
+        {
+            if (Field(id) is { } field) field.Value = value;
+            await ctx.ExpectSoonAsync(text, $"controls.stepper-bounds: '{id}' set to {value} should say '{text}'");
+        }
+        await Set("free", 250, "Count: 250");
+        await Set("free", -40, "Count: -40");
+        await Set("bounded", 9, "Bounded: 3");
+
+        foreach (var left in new[] { 2, 1 })
+        {
+            await ctx.InvokeButtonAsync("Fewer");
+            await Task.Delay(400);
+            ctx.Expect(!At("repeated 1").IsEmpty && At($"repeated {left + 1}").IsEmpty, $"containers.several-views: {left} of the group's views should be left");
+        }
+        await ctx.InvokeButtonAsync("Sheet");
+        await Task.Delay(800);
+        ctx.Expect(ctx.PopupHasText("sheet 1") && ctx.PopupHasText("sheet 2"), "containers.several-views: a sheet should show both of its views");
+        await ctx.CaptureAsync("sheet");
     }
 
     [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_modifierorder_session();

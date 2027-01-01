@@ -250,7 +250,7 @@ public sealed partial class TepWinUIRenderer
                 break;
 
             case Grid groupBox when parentNode.Kind == "groupBox":
-                SetGroupBoxChildren(groupBox, childElements);
+                SetGroupBoxChildren(groupBox, parentNode, childHandles, childElements);
                 break;
 
             case Grid { Children: [TextBlock, ToggleSwitch, ..] } toggleRow when parentNode.Kind == "toggle":
@@ -518,20 +518,18 @@ public sealed partial class TepWinUIRenderer
         SyncPanelChildren((Grid)row.Children[2], childElements);
     }
 
-    private static void SetGroupBoxChildren(Grid host, IReadOnlyList<UIElement> childElements)
+    private void SetGroupBoxChildren(Grid host, TepWinUIWidgetNode node, IReadOnlyList<ulong> childHandles, IReadOnlyList<UIElement> childElements)
     {
         if (host.Children[0] is not StackPanel label || host.Children[1] is not Border card) return;
-        var content = childElements.Count > 0 ? childElements[0] : null;
-        if (!ReferenceEquals(card.Child, content))
+        // Without a title the last view is the label.
+        var inside = childElements.Count - (string.IsNullOrEmpty(node.Title) && childElements.Count > 1 ? 1 : 0);
+        var labelView = inside < childElements.Count ? childElements[^1] : null;
+        while (label.Children.Count > 1 && !ReferenceEquals(label.Children[1], labelView)) label.Children.RemoveAt(1);
+        SetOnlyView(card.Child, view => card.Child = view, childHandles.Take(inside).ToList(), childElements.Take(inside).ToList());
+        if (labelView is not null && label.Children.Count < 2)
         {
-            if (content is not null) DetachFromParent(content);
-            card.Child = content;
-        }
-        while (label.Children.Count > 1) label.Children.RemoveAt(1);
-        if (childElements.Count > 1)
-        {
-            DetachFromParent(childElements[1]);
-            label.Children.Add(childElements[1]);
+            DetachFromParent(labelView);
+            label.Children.Add(labelView);
         }
         UpdateGroupBoxLabelVisibility(label);
     }
@@ -712,8 +710,8 @@ public sealed partial class TepWinUIRenderer
         Expander expander, TepWinUIWidgetNode node, IReadOnlyList<ulong> childHandles, List<UIElement> children)
     {
         var hasLabel = string.IsNullOrEmpty(node.Title) && children.Count > 0;
-        var content = children.Skip(hasLabel ? 1 : 0).FirstOrDefault();
-        if (!ReferenceEquals(expander.Content, content)) expander.Content = content;
+        var skipped = hasLabel ? 1 : 0;
+        SetOnlyView(expander.Content as UIElement, view => expander.Content = view, childHandles.Skip(skipped).ToList(), children.Skip(skipped).ToList());
         if (!hasLabel) return;
         if (children[0] is FrameworkElement label)
         {
@@ -722,6 +720,37 @@ public sealed partial class TepWinUIRenderer
         if (ReferenceEquals(expander.Header, children[0])) return;
         DetachFromParent(children[0]);
         expander.Header = children[0];
+    }
+
+    /// <summary>Tells the panel of <see cref="SetOnlyView"/> from a view that is a panel itself.</summary>
+    private static readonly object _severalViews = new();
+
+    /// <summary>Gives the views to a control that holds only one: several are below each other, from its leading edge.</summary>
+    private void SetOnlyView(UIElement? shown, Action<UIElement?> set, IReadOnlyList<ulong> handles, IReadOnlyList<UIElement> views)
+    {
+        var column = shown is TepStackLayoutPanel panel && ReferenceEquals(panel.Tag, _severalViews) ? panel : null;
+        var wanted = views.Count > 0 ? views[0] : null;
+        if (views.Count > 1)
+        {
+            if (column is null)
+            {
+                set(null); // its view goes into the panel
+                column = new TepStackLayoutPanel { Orientation = Orientation.Vertical, Spacing = 8, Tag = _severalViews };
+            }
+            SyncPanelChildren(column, views);
+            foreach (var (view, handle) in views.Zip(handles))
+                if (view is FrameworkElement part)
+                    part.HorizontalAlignment = IsGreedy(handle, horizontal: true) ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+            wanted = column;
+        }
+        else if (column is not null)
+        {
+            column.Children.Clear();
+            if (wanted is FrameworkElement only) only.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+        if (ReferenceEquals(shown, wanted)) return;
+        if (wanted is not null) DetachFromParent(wanted);
+        set(wanted);
     }
 
     /// <summary>The label views of a stepper are its header; a title is set with the properties. More texts say more about the first.</summary>
@@ -2297,8 +2326,9 @@ public sealed partial class TepWinUIRenderer
                     // A label built from views is its header already (SetChildren).
                     if (node.SafeChildren.Count == 0) numBox.Header = VisibleLabel(node);
                     NameHiddenLabel(numBox, node);
-                    numBox.Minimum = node.RangeLower;
-                    numBox.Maximum = node.RangeUpper;
+                    // Without bounds it has none, unlike a slider, which then goes from 0 to 1.
+                    numBox.Minimum = node.LeastValue ?? double.MinValue;
+                    numBox.Maximum = node.LargestValue ?? double.MaxValue;
                     numBox.SmallChange = node.StepValue > 0 ? node.StepValue : 1.0;
                     numBox.Value = node.DoubleValue;
                     break;
@@ -2453,7 +2483,7 @@ public sealed partial class TepWinUIRenderer
                 case TepDatePicker picker:
                 {
                     var parts = node.Options ?? [];
-                    picker.Configure(VisibleLabel(node), node.AutomationName ?? node.Title, node.DoubleValue, node.LeastDate, node.LatestDate,
+                    picker.Configure(VisibleLabel(node), node.AutomationName ?? node.Title, node.DoubleValue, node.LeastValue, node.LargestValue,
                         hasDay: !parts.Contains("hourAndMinute") || parts.Contains("date"), hasTime: parts.Contains("hourAndMinute"),
                         showsCalendar: node.ShowsCalendar);
                     break;
