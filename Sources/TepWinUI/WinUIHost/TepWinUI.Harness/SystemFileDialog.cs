@@ -56,7 +56,7 @@ internal sealed class SystemFileDialog
     {
         for (var i = 0; i < 50 && IsWindow(_window); i++)
         {
-            // Windows Server 2022 may only go into a folder whose path was typed, and choose it the next time.
+            // Windows only goes into a folder whose path was typed, and chooses it the next time.
             if (i == 0 || (i == 20 && button == Accept && GetDlgCtrlID(_name) == FolderName)) PostMessage(_window, Command, button, GetDlgItem(_window, button));
             await Task.Delay(100);
         }
