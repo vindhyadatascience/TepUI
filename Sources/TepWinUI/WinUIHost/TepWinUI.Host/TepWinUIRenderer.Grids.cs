@@ -116,6 +116,9 @@ public sealed partial class TepWinUIRenderer
 
         grid.ColumnSpacing = node.GridHorizontalSpacing ?? node.Spacing;
         grid.RowSpacing = node.Spacing;
+        (grid as TepSwiftUIGrid)?.SetLines(Enumerable.Range(0, rows.Count).Where(r => !rows[r].spans)
+            .Select(r => (Row: r, Last: LineOf(rows[r].row?.VerticalAlignment ?? node.VerticalAlignment)))
+            .Where(r => r.Last is not null).ToDictionary(r => r.Row, r => r.Last!.Value));
         foreach (var (cells, spans, row) in rows)
         {
             foreach (var h in cells)

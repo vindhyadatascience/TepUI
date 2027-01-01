@@ -492,6 +492,8 @@ public static class Scenarios
         ["shortsections"] = new Scenario("shortsections", tepui_demo_create_winui_short_sections_session, CheckShortSectionsAsync),
         ["pointerstyles"] = new Scenario("pointerstyles", tepui_demo_create_winui_pointer_styles_session, CheckPointerStylesAsync),
         ["modifierorder"] = new Scenario("modifierorder", tepui_demo_create_winui_modifierorder_session, CheckModifierOrderAsync),
+        ["textlayouts"] = new Scenario("textlayouts", tepui_demo_create_winui_textlayouts_session, CheckTextLayoutsAsync),
+        ["textlines"] = new Scenario("textlines", tepui_demo_create_winui_textlines_session, CheckTextLinesAsync),
         ["chains"] = new Scenario("chains", tepui_demo_create_winui_chains_session, CheckChainsAsync),
         ["rtlwindow"] = new Scenario("rtlwindow", tepui_demo_create_winui_directions_session, CheckRightToLeftWindowAsync),
         ["directions"] = new Scenario("directions", tepui_demo_create_winui_directions_session, CheckDirectionsAsync),
@@ -10338,6 +10340,48 @@ public static class Scenarios
             TepWinUIApplication.ReadAccessibility = TepWinUIApplication.ReadSystemAccessibility;
             TepWinUIApplication.SyncAccessibility();
         }
+    }
+
+    [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_textlines_session();
+
+    /// <summary>layout.text-line: views of a row or a grid's row stand on their first or last line of text.</summary>
+    private static async Task CheckTextLinesAsync(HarnessContext ctx)
+    {
+        await ctx.CaptureAsync("initial");
+        // Where the first or last line of a view's text stands, from the top of the window.
+        double Line(string id, bool last = false)
+        {
+            if (Identified(ctx, id) is not { } view) return double.NaN;
+            var lines = VisualTreeDump.Walk(view).Prepend(view).OfType<TextBlock>().Where(t => t.ActualHeight > 0 && t.Text.Length > 0).Distinct().Select(text =>
+            {
+                var top = text.TransformToVisual(ctx.Root).TransformPoint(default).Y + text.BaselineOffset;
+                var rows = text.Text.Split('\n', '\r').Length;
+                return last ? top + text.ActualHeight * (rows - 1) / rows : top;
+            }).ToList();
+            return lines.Count == 0 ? double.NaN : last ? lines.Max() : lines.Min();
+        }
+        void Same(string id, string other, bool last = false) => ctx.Expect(Math.Abs(Line(id, last) - Line(other, last)) <= 1,
+            $"layout.text-line: '{id}' should stand on the line of '{other}', {Line(other, last):F1}, not {Line(id, last):F1}");
+        foreach (var id in new[] { "small", "framed", "button", "stack", "lines" }) Same(id, "big");
+        var (icon, box) = (DrawnAt(ctx, "icon"), DrawnAt(ctx, "box"));
+        ctx.Expect(Math.Abs(box.Bottom - Line("big")) <= 1, $"layout.text-line: a view without text should stand on the line with its lower edge, {Line("big"):F1}, not {box.Bottom:F1}");
+        ctx.Expect(icon.Top + icon.Height / 2 is var middle && middle < Line("big") - 2 && middle > Line("big") - 9, $"layout.text-line: an icon's middle should be as high as a capital's, above {Line("big"):F1}, not at {middle:F1}");
+        foreach (var id in new[] { "last small", "last stack", "last lines" }) Same(id, "last big", last: true);
+        Same("high lines", "high big");
+        var (high, tall) = (DrawnAt(ctx, "high"), DrawnAt(ctx, "high lines"));
+        ctx.Expect(!high.IsEmpty && tall.Bottom <= high.Bottom + 1 && DrawnAt(ctx, "high big").Top >= high.Top - 1, $"layout.text-line: a row in a frame should stay inside, {high}, not {tall}");
+        Same("cell lines", "cell big");
+        ctx.Expect(DrawnAt(ctx, "cell next").Top >= DrawnAt(ctx, "cell lines").Bottom - 1, "layout.text-line: a grid's row should be as high as its lowest and highest view need");
+        ctx.Expect(Math.Abs(DrawnAt(ctx, "bottom big").Bottom - DrawnAt(ctx, "bottom small").Bottom) <= 1, "layout.text-line: a row with an alignment of its own keeps it");
+    }
+
+    [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_textlayouts_session();
+
+    /// <summary>layout.everyday: text, rows, grids and symbols as on iOS 27.</summary>
+    private static async Task CheckTextLayoutsAsync(HarnessContext ctx)
+    {
+        await Task.Delay(300);
+        await ctx.CaptureAsync("initial");
     }
 
     [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_modifierorder_session();

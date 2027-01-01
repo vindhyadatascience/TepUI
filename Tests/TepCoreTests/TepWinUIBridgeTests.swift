@@ -451,7 +451,7 @@ struct TepWinUIBridgeTests {
         #expect(leadingVStack.verticalAlignment == nil)
 
         let topHStack = payload(.hStack) { $0.verticalAlignment = .firstTextBaseline }
-        #expect(topHStack.verticalAlignment == "top")
+        #expect(topHStack.verticalAlignment == "firstTextBaseline")
 
         let zStack = payload(.zStack) { $0.alignment = .bottomTrailing }
         #expect(zStack.horizontalAlignment == "trailing")

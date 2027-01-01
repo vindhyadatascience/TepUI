@@ -259,7 +259,7 @@ public sealed class TepLazyGridPanel : Panel
         if (alignment.vertical is { } v && fe?.VerticalAlignment != VerticalAlignment.Stretch)
         {
             height = Math.Min(child.DesiredSize.Height, slot.Height);
-            y += v switch { "top" => 0, "bottom" => slot.Height - height, _ => (slot.Height - height) / 2 };
+            y += v switch { "top" or "firstTextBaseline" => 0, "bottom" or "lastTextBaseline" => slot.Height - height, _ => (slot.Height - height) / 2 };
         }
         return new Rect(x, y, width, height);
     }

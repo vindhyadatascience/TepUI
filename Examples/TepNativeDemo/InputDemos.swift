@@ -1902,3 +1902,109 @@ struct TepModifierOrderDemoView: View {
 public func tepui_demo_create_winui_modifierorder_session() -> UInt64 {
     TepUIThread.withUIThread { TepWinUISessionRegistry.shared.createSession { TepModifierOrderDemoView() } } ?? 0
 }
+
+/// Text, rows, grids and symbols as an app uses them every day, each where a detail of the layout shows.
+struct TepTextComparisonDemoView: View {
+    let b = Color.blue, r = Color.red, y = Color.yellow
+    var body: some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 2) {
+                TepOrderCell(1) { Text("One line that is too long").lineLimit(1).background(y).padding(4) }
+                TepOrderCell(2) { Text("One line that is too long").lineLimit(1).truncationMode(.middle).background(y).padding(4) }
+                TepOrderCell(3) { Text("Centered on two or three").multilineTextAlignment(.center).background(y).frame(width: 80) }
+                TepOrderCell(4) { Text("Trailing on two or three").multilineTextAlignment(.trailing).background(y).frame(width: 80) }
+            }
+            HStack(spacing: 2) {
+                TepOrderCell(5) { HStack(alignment: .firstTextBaseline) { Text("Ag").font(.largeTitle).background(y); Text("sm").font(.caption).background(y) } }
+                TepOrderCell(6) { Text("Lines far apart").lineSpacing(10).frame(width: 60).background(y) }
+                TepOrderCell(7) { HStack { b.frame(width: 15); Text("a").background(y); r.frame(width: 15) }.frame(height: 30).border(.black) }
+                TepOrderCell(8) { Label("Hi", systemImage: "star").background(y) }
+            }
+            HStack(spacing: 2) {
+                TepOrderCell(9) { HStack { Text("L").background(y); Spacer(); Text("R").background(y) }.border(r).padding(4) }
+                TepOrderCell(10) { Text("Stays on one line").fixedSize().background(y).frame(width: 60).border(r).clipped() }
+                TepOrderCell(11) { Text("Shrinks to fit in here").lineLimit(1).minimumScaleFactor(0.3).background(y).frame(width: 80) }
+                TepOrderCell(12) { HStack { Text("first one").layoutPriority(1).background(y); Text("second").background(y) }.lineLimit(1).frame(width: 84) }
+            }
+            HStack(spacing: 2) {
+                TepOrderCell(13) { VStack { Text("a").background(y); Divider(); Text("b").background(y) }.frame(width: 60).border(r) }
+                TepOrderCell(14) { HStack { Text("a").background(y); Divider(); Text("b").background(y) }.frame(height: 30).border(r) }
+                TepOrderCell(15) { Grid { GridRow { Text("a").background(y); Text("bbbb").background(y) }; GridRow { Text("ccc").background(y); Text("d").background(y) } }.border(r) }
+                TepOrderCell(16) { LazyVGrid(columns: [GridItem(.adaptive(minimum: 20))]) { ForEach(0..<5, id: \.self) { _ in b.frame(height: 14) } }.frame(width: 76).border(r) }
+            }
+            HStack(spacing: 2) {
+                TepOrderCell(17) { ViewThatFits { Text("This is far too long").background(r); Text("Fits").background(y) }.frame(width: 60) }
+                TepOrderCell(18) { VStack(alignment: .leading) { Text("a").background(y); Text("longer").background(y) }.border(r) }
+                TepOrderCell(19) { ZStack(alignment: .bottomTrailing) { b.frame(width: 50, height: 40); Text("x").background(y) }.border(r) }
+                TepOrderCell(20) { (Text("B").bold() + Text("i").italic() + Text("u").underline() + Text("s").strikethrough()).font(.title).background(y) }
+            }
+            HStack(spacing: 2) {
+                TepOrderCell(21) { Text("Hi").frame(maxWidth: .infinity, alignment: .leading).background(y).padding(4) }
+                TepOrderCell(22) { Image(systemName: "star.fill").resizable().scaledToFit().frame(width: 50, height: 30).background(y) }
+                TepOrderCell(23) { Image(systemName: "star.fill").resizable().scaledToFill().frame(width: 50, height: 30).clipped().border(r) }
+                TepOrderCell(24) { Text("one two three").frame(width: 50, height: 20).border(r) }
+            }
+            HStack(spacing: 2) {
+                TepOrderCell(25) { HStack(spacing: 0) { b; r.frame(width: 20); Spacer(minLength: 10); y }.frame(width: 80, height: 30).border(.black) }
+                TepOrderCell(26) { Text("Hi").padding().background(y) }
+                TepOrderCell(27) { VStack { b; r }.frame(width: 40, height: 50).border(.black) }
+                TepOrderCell(28) { Text("Kern").kerning(4).background(y).border(r) }
+            }
+        }
+        .foregroundColor(.black).frame(width: 370, height: 620).background(Color.white).accessibilityIdentifier("page")
+    }
+}
+
+@_cdecl("tepui_demo_create_winui_textlayouts_session")
+public func tepui_demo_create_winui_textlayouts_session() -> UInt64 {
+    TepUIThread.withUIThread { TepWinUISessionRegistry.shared.createSession { TepTextComparisonDemoView() } } ?? 0
+}
+
+/// Rows whose views stand on one line of text, whatever is around the text.
+struct TepTextLinesDemoView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Big").font(.largeTitle).accessibilityIdentifier("big")
+                Text("small").font(.caption).accessibilityIdentifier("small")
+                Text("framed").padding(6).background(Color.yellow).accessibilityIdentifier("framed")
+                Button("Press") {}.accessibilityIdentifier("button")
+                Image(systemName: "star.fill").accessibilityIdentifier("icon")
+                Color.blue.frame(width: 12, height: 12).accessibilityIdentifier("box")
+                VStack { Text("upper"); Text("lower") }.accessibilityIdentifier("stack")
+                Text("one\ntwo").accessibilityIdentifier("lines")
+            }
+            .border(Color.red)
+            HStack(alignment: .lastTextBaseline) {
+                Text("Big").font(.largeTitle).accessibilityIdentifier("last big")
+                Text("small").font(.caption).accessibilityIdentifier("last small")
+                VStack { Text("upper"); Text("lower") }.accessibilityIdentifier("last stack")
+                Text("one\ntwo").accessibilityIdentifier("last lines")
+            }
+            .border(Color.red)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Big").font(.largeTitle).accessibilityIdentifier("high big")
+                Text("one\ntwo\nthree").accessibilityIdentifier("high lines")
+            }
+            .frame(height: 110).border(Color.red).accessibilityIdentifier("high")
+            Grid(alignment: .leadingFirstTextBaseline, verticalSpacing: 4) {
+                GridRow {
+                    Text("Big").font(.largeTitle).accessibilityIdentifier("cell big")
+                    Text("one\ntwo\nthree").accessibilityIdentifier("cell lines")
+                }
+                GridRow { Text("next").accessibilityIdentifier("cell next"); Text("row") }
+                GridRow(alignment: .bottom) {
+                    Text("Big").font(.largeTitle).accessibilityIdentifier("bottom big")
+                    Text("low").accessibilityIdentifier("bottom small")
+                }
+            }
+            .border(Color.red)
+        }
+        .padding()
+    }
+}
+
+@_cdecl("tepui_demo_create_winui_textlines_session")
+public func tepui_demo_create_winui_textlines_session() -> UInt64 {
+    TepUIThread.withUIThread { TepWinUISessionRegistry.shared.createSession { TepTextLinesDemoView() } } ?? 0
+}

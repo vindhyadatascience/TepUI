@@ -776,10 +776,13 @@ public sealed partial class TepWinUIRenderer
     private static double Fraction(HorizontalAlignment a) => a switch { HorizontalAlignment.Left => 0, HorizontalAlignment.Right => 1, _ => 0.5 };
     private static double Fraction(VerticalAlignment a) => a switch { VerticalAlignment.Top => 0, VerticalAlignment.Bottom => 1, _ => 0.5 };
 
+    /// <summary>For views that stand on one line of text: whether it is the last of each. Null for other alignments.</summary>
+    private static bool? LineOf(string? alignment) => alignment switch { "firstTextBaseline" => false, "lastTextBaseline" => true, _ => null };
+
     private static VerticalAlignment ToVertical(string? a) => a switch
     {
-        "top" => VerticalAlignment.Top,
-        "bottom" => VerticalAlignment.Bottom,
+        "top" or "firstTextBaseline" => VerticalAlignment.Top,
+        "bottom" or "lastTextBaseline" => VerticalAlignment.Bottom,
         _ => VerticalAlignment.Center,
     };
 
@@ -1639,7 +1642,7 @@ public sealed partial class TepWinUIRenderer
 
             case "grid":
                 // Cells of every GridRow are placed here directly (TepWinUIRenderer.Grids.cs).
-                return new Grid();
+                return new TepSwiftUIGrid();
 
             case "lazyVGrid":
                 return new TepLazyGridPanel { Orientation = Orientation.Vertical };
@@ -2558,6 +2561,7 @@ public sealed partial class TepWinUIRenderer
                             : vertical ? Fraction(ToVertical(node.FrameVerticalAlignment)) : Fraction(ToHorizontal(node.FrameHorizontalAlignment));
                         stackLayout.CrossPosition = vertical
                             ? Fraction(ToHorizontal(node.HorizontalAlignment)) : Fraction(ToVertical(node.VerticalAlignment));
+                        stackLayout.StandsOnLastLine = vertical ? null : LineOf(node.VerticalAlignment);
                         // Across the axis, a frame places the children as one block.
                         stackLayout.CrossFramePosition = !(vertical ? FramesWidth(node) : FramesHeight(node)) ? null
                             : vertical ? Fraction(ToHorizontal(node.FrameHorizontalAlignment)) : Fraction(ToVertical(node.FrameVerticalAlignment));

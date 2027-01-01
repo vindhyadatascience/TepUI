@@ -348,6 +348,8 @@ package struct WinUIWidgetPayload: Codable, Equatable, Sendable {
     public let isMultiline: Bool?
     public let returnSubmits: Bool?
     public let minimumScaleFactor: Double?
+    /// Where one line that is too long is shortened, "head" or "middle"; absent for its end.
+    public let truncationMode: String?
     public let lineSpacing: Double?
     public let tracking: Double?
     public let labelsHidden: Bool?
@@ -593,6 +595,7 @@ package struct WinUIWidgetPayload: Codable, Equatable, Sendable {
         self.isMultiline = p.isMultiline
         self.returnSubmits = p.returnSubmits
         self.minimumScaleFactor = p.minimumScaleFactor.flatMap { $0 > 0 && $0 < 1 ? $0 : nil }
+        self.truncationMode = p.truncationMode.flatMap { $0 == .tail ? nil : $0.rawValue }
         self.lineSpacing = p.extraLineSpacing
         self.tracking = p.tracking
         self.labelsHidden = p.labelsHidden
@@ -804,9 +807,11 @@ package struct WinUIWidgetPayload: Codable, Equatable, Sendable {
 
     static func wireAlignment(_ a: VerticalAlignment) -> String {
         switch a.kind {
-        case .top, .firstTextBaseline: "top"
+        case .top: "top"
         case .center: "center"
-        case .bottom, .lastTextBaseline: "bottom"
+        case .bottom: "bottom"
+        case .firstTextBaseline: "firstTextBaseline"
+        case .lastTextBaseline: "lastTextBaseline"
         }
     }
 }

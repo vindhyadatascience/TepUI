@@ -283,6 +283,12 @@ public sealed partial class TepStackLayoutPanel : Panel
 
         foreach (var child in _leaving) child.Measure(LeavingSize(child));
 
+        if (!IsVertical && StandsOnLastLine is { } onLast)
+        {
+            var (above, below) = AroundLine(children, onLast);
+            cross = Math.Max(cross, above + below);
+        }
+
         var contentMain = fixedMain + flexibleMain + spacingTotal;
         var desiredMain = bounded && flexible.Count > 0 ? Math.Max(mainAvailable, contentMain) : contentMain;
         // Lines and controls reach past a stack too low for them. If it asked for more than it was offered,
@@ -346,6 +352,9 @@ public sealed partial class TepStackLayoutPanel : Panel
         var box = finalCross;
         if (_crossFramePosition is not null && children.Count > 0)
             box = Math.Min(finalCross, children.Max(c => FillsCross(c) ? MaxCross(c) : Cross(c.DesiredSize)));
+        // Views on one line of text are a block as well, in the middle of a higher stack.
+        var line = !IsVertical && StandsOnLastLine is { } onLast ? AroundLine(children, onLast) : ((double Above, double Below)?)null;
+        if (line is { } around && !children.Any(FillsCross)) box = Math.Min(finalCross, around.Above + around.Below);
         var boxStart = (finalCross - box) * (_crossFramePosition ?? 0);
         // A leaving view is where it would be if it were still there: after the one before it.
         var all = _leaving.Count == 0 ? children : this.ChildrenNow().Where(c => c.Visibility == Visibility.Visible).ToList();
@@ -356,6 +365,8 @@ public sealed partial class TepStackLayoutPanel : Panel
                 ? (Main(LeavingSize(child)), Cross(LeavingSize(child)))
                 : (shares.TryGetValue(child, out var share) ? share : FixedLength(child), Math.Min(box, MaxCross(child)));
             var crossStart = boxStart + (box - cross) * CrossPosition;
+            if (line is { } shared && !isLeaving && !FillsCross(child))
+                (crossStart, cross) = (boxStart + shared.Above - TepTextLine.In(child, StandsOnLastLine!.Value), child.DesiredSize.Height);
             child.Arrange(IsVertical
                 ? new Rect(crossStart, position, cross, length)
                 : new Rect(position, crossStart, length, cross));

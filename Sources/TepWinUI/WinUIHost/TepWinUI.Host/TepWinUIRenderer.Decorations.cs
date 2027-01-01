@@ -97,7 +97,11 @@ public sealed partial class TepWinUIRenderer
 
     /// <summary>One line that gets smaller to fit, in a <see cref="TepShrinkHost"/> inside its wrapper.</summary>
     private static bool WantsShrinking(TepWinUIWidgetNode node, UIElement content) =>
-        node is { MinimumScaleFactor: not null, LineLimit: 1, FixedSizeHorizontal: false } && content is TextBlock or RichTextBlock;
+        node is { MinimumScaleFactor: not null, LineLimit: 1, FixedSizeHorizontal: false } && content is TextBlock or RichTextBlock || WantsShortening(node, content);
+
+    /// <summary>One line that is shortened at its start or in its middle. With parts of different styles it loses its end as any other.</summary>
+    private static bool WantsShortening(TepWinUIWidgetNode node, UIElement content) =>
+        node is { TruncationMode: "head" or "middle", LineLimit: 1, FixedSizeHorizontal: false, TextRuns: not { Count: > 0 } } && content is TextBlock;
 
     /// <summary>More than a spinner's own size: it sits in such a frame rather than stretching to it.</summary>
     private static bool IsRoomy(double? size) => size > 32;
@@ -146,7 +150,15 @@ public sealed partial class TepWinUIRenderer
                     wrapper.Child = new TepShrinkHost(content);
                 }
             }
-            if (ShrinkHostIn(wrapper) is { } host) host.Minimum = WantsShrinking(node, content) ? node.MinimumScaleFactor!.Value : 1;
+            if (ShrinkHostIn(wrapper) is { } host)
+            {
+                host.Minimum = WantsShrinking(node, content) ? node.MinimumScaleFactor ?? 1 : 1;
+                var isShortened = WantsShortening(node, content);
+                host.Shorten(isShortened ? node.Text ?? string.Empty : null, node.TruncationMode == "head");
+                // Screen readers say all of it, as they do for a text that loses its end.
+                if (string.IsNullOrEmpty(node.AutomationName))
+                    SetOptional(content, Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, isShortened ? node.Text : null);
+            }
             if (WantsActionHost(node, content) && wrapper.Child is not TepActionHost)
             {
                 var view = wrapper.Child;

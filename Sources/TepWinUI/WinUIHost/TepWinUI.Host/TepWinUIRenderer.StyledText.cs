@@ -27,7 +27,8 @@ public sealed partial class TepWinUIRenderer
                 block.TextHighlighters.Clear();
                 block.Inlines.Clear();
             }
-            block.Text = node.Text ?? string.Empty;
+            // One that is shortened at its start or in its middle shows less than this, and keeps that.
+            if ((block.Parent as TepShrinkHost)?.Shows(node.Text) != true || !WantsShortening(node, block)) block.Text = node.Text ?? string.Empty;
             return;
         }
 
