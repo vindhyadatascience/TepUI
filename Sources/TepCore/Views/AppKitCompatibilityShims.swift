@@ -783,8 +783,19 @@ public final class NSPasteboard {
                 return live
             }
         }
+        #if !((os(iOS) || os(tvOS) || os(visionOS) || os(watchOS) || targetEnvironment(macCatalyst)) && canImport(UIKit))
+        if dataType == .html, let html = UIPasteboard.general.onReadHTML?() { return html }
+        #endif
         return storage[dataType]
     }
+
+    #if !((os(iOS) || os(tvOS) || os(visionOS) || os(watchOS) || targetEnvironment(macCatalyst)) && canImport(UIKit))
+    /// Whether files were copied, as in a file manager.
+    public var _hasFiles: Bool { UIPasteboard.general.onCheckFiles?() ?? false }
+
+    /// Where the copied files are. AppKit reads them at once, which not every system here can do.
+    public func _files() async -> [URL] { await UIPasteboard.general.onReadFiles?() ?? [] }
+    #endif
 
     @discardableResult
     public func setData(_ data: Data?, forType dataType: PasteboardType) -> Bool {
@@ -798,15 +809,17 @@ public final class NSPasteboard {
         return true
     }
 
-    /// For an image, that of the system's clipboard, in the format that it has there.
+    /// For an image, that of the system's clipboard. PNG and TIFF, which most programs ask for, give it in the format that it has there.
     public func data(forType dataType: PasteboardType) -> Data? {
         #if !((os(iOS) || os(tvOS) || os(visionOS) || os(watchOS) || targetEnvironment(macCatalyst)) && canImport(UIKit))
-        if Self.imageTypes.contains(dataType), let image = UIPasteboard.general.imageData { return image }
+        if Self.imageTypes.contains(dataType), let image = UIPasteboard.general.imageData,
+           [.png, .tiff].contains(dataType) || _imageType(of: image)?.identifier == dataType.rawValue { return image }
         #endif
         return dataStorage[dataType]
     }
 
-    private static let imageTypes: [PasteboardType] = [.png, .tiff]
+    /// Others get the first one that an app has set: if it's a GIF, only that has the animation.
+    private static let imageTypes: [PasteboardType] = [UTType.gif, .png, .jpeg, .webP, .tiff].map { PasteboardType($0.identifier) }
 
     private var copiedImage: Data? {
         Self.imageTypes.lazy.compactMap { self.dataStorage[$0] }.first { _imageType(of: $0) != nil }

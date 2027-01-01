@@ -477,5 +477,45 @@ struct WindowsClipboardTests {
         #expect(read([UInt8](file) + [0, 0, 0, 0, 0, 0, 0]) == file)
         #expect(read([UInt8](file.dropLast())) == nil && read(Array("no".utf8)) == nil)
     }
+
+    @Test("A GIF file is read up to its end")
+    func animations() {
+        func read(_ bytes: [UInt8]) -> Data? { bytes.withUnsafeBytes { WindowsClipboard.gifFile(at: $0) } }
+        let file = Array("GIF89a".utf8) + [1, 0, 0x3B]
+        #expect(read(file) == Data(file) && read(file + [0, 0, 0]) == Data(file))
+        #expect(read(file.dropLast()) == nil && read([]) == nil && read([0, 0x3B]) == nil)
+    }
+
+    @Test("Of copied HTML, only the part that was copied is read")
+    func pages() {
+        func read(_ text: String) -> String? { Array(text.utf8).withUnsafeBytes { WindowsClipboard.fragment(ofHTML: $0) } }
+        /// The page as browsers write it, with the offsets of the part in it.
+        func page(_ part: String, moved: Int = 0) -> String {
+            let (before, after) = ("<html><body>\r\n<!--StartFragment-->", "<!--EndFragment-->\r\n</body></html>\0")
+            func header(_ start: Int, _ end: Int) -> String {
+                "Version:0.9\r\nStartHTML:-1\r\nEndHTML:-1\r\nStartFragment:" + String(1_000_000 + start).dropFirst() + "\r\nEndFragment:"
+                    + String(1_000_000 + end).dropFirst() + "\r\n"
+            }
+            let start = header(0, 0).utf8.count + before.utf8.count
+            return header(start, start + part.utf8.count + moved) + before + part + after
+        }
+        let image = "<img src=\"https://example.com/ä.gif\" alt=\"StartFragment:1\">"
+        #expect(read(page(image)) == image && read(page("")) == "")
+        #expect(read(page(image, moved: 5000)) == nil && read(page("", moved: -1)) == nil)
+        #expect(read("") == nil && read(image) == nil && read("StartFragment:x\nEndFragment:1\n") == nil)
+    }
+
+    @Test("Copied files are read with all their letters")
+    func copiedFiles() {
+        func read(_ bytes: [UInt8]) -> [String]? { bytes.withUnsafeBytes { WindowsClipboard.paths(inDrop: $0) } }
+        func drop(_ names: String, start: UInt32 = 20, isWide: Bool = true) -> [UInt8] {
+            withUnsafeBytes(of: start.littleEndian) { [UInt8]($0) } + [UInt8](repeating: 0, count: 12) + [isWide ? 1 : 0, 0, 0, 0]
+                + names.utf16.flatMap { [UInt8($0 & 0xFF), UInt8($0 >> 8)] }
+        }
+        #expect(read(drop("C:\\ä 🌍.gif\0C:\\b.png\0\0rest")) == ["C:\\ä 🌍.gif", "C:\\b.png"])
+        #expect(read(drop("C:\\a.gif")) == ["C:\\a.gif"] && read(drop("\0\0")) == [])
+        #expect(read(drop("C:\\a.gif\0\0", start: 9999)) == nil && read(drop("C:\\a.gif\0\0", start: 4)) == nil)
+        #expect(read(drop("a", isWide: false)) == nil && read([1, 2, 3]) == nil)
+    }
 }
 #endif

@@ -14,13 +14,24 @@ enum WindowsClipboard {
     /// The format that programs share whole PNG files in, which unlike a bitmap have transparency.
     private static let png = "PNG".withCString(encodedAs: UTF16.self) { RegisterClipboardFormatW($0) }
 
-    /// Tells without reading it. Windows makes a CF_DIB of the other kinds of bitmap.
-    static var hasImage: Bool { IsClipboardFormatAvailable(png) || IsClipboardFormatAvailable(UINT(CF_DIB)) }
+    /// The one for whole GIF files, which have animations. Programs that draw a GIF of something else also offer a PNG.
+    private static let gif = "GIF".withCString(encodedAs: UTF16.self) { RegisterClipboardFormatW($0) }
 
-    /// The contents of a PNG file.
+    private static let htmlFormat = "HTML Format".withCString(encodedAs: UTF16.self) { RegisterClipboardFormatW($0) }
+
+    /// Tells without reading it. Windows makes a CF_DIB of the other kinds of bitmap.
+    static var hasImage: Bool { [png, gif, UINT(CF_DIB)].contains { IsClipboardFormatAvailable($0) } }
+
+    /// The contents of a PNG file, or of a GIF file if that is all there is.
     static func image() -> Data? {
-        contents(of: png) { pngFile(at: $0) } ?? contents(of: UINT(CF_DIB)) { pngFile(ofBitmap: $0) }
+        contents(of: png) { pngFile(at: $0) } ?? contents(of: gif) { gifFile(at: $0) } ?? contents(of: UINT(CF_DIB)) { pngFile(ofBitmap: $0) }
     }
+
+    /// What was copied of a page, without the page around it.
+    static func html() -> String? { contents(of: htmlFormat) { fragment(ofHTML: $0) } }
+
+    /// The files that were copied in the Explorer.
+    static func files() -> [URL] { contents(of: UINT(CF_HDROP)) { paths(inDrop: $0) }?.map { URL(fileURLWithPath: $0) } ?? [] }
 
     private static func contents<Result>(of format: UINT, _ read: (UnsafeRawBufferPointer) -> Result?) -> Result? {
         guard IsClipboardFormatAvailable(format) else { return nil }
@@ -48,6 +59,33 @@ enum WindowsClipboard {
             if isLast { return chunk <= bytes.count ? Data(bytes[..<chunk]) : nil }
         }
         return nil
+    }
+
+    /// The file without the zeros after its last byte, which ends each GIF file.
+    static func gifFile(at bytes: UnsafeRawBufferPointer) -> Data? {
+        guard bytes.starts(with: "GIF8".utf8), let end = bytes.lastIndex(where: { $0 != 0 }), bytes[end] == 0x3B else { return nil }
+        return Data(bytes[...end])
+    }
+
+    /// The copied part of "HTML Format": UTF-8 after a header, whose lines tell at which bytes the part starts and ends.
+    static func fragment(ofHTML bytes: UnsafeRawBufferPointer) -> String? {
+        func offset(_ name: String) -> Int? {
+            // The header is short, and the same words may come in the page.
+            let line = String(decoding: bytes.prefix(500), as: UTF8.self).split(whereSeparator: \.isNewline).first { $0.hasPrefix(name + ":") }
+            return line.flatMap { Int($0.dropFirst(name.count + 1)) }
+        }
+        guard let start = offset("StartFragment"), let end = offset("EndFragment"), 0 <= start, start <= end, end <= bytes.count else { return nil }
+        return String(decoding: bytes[start..<end], as: UTF8.self)
+    }
+
+    /// The paths in a `DROPFILES`: a header that tells where they start, and each with a zero after it.
+    static func paths(inDrop bytes: UnsafeRawBufferPointer) -> [String]? {
+        guard bytes.count >= MemoryLayout<DROPFILES>.size else { return nil }
+        let header = bytes.loadUnaligned(as: DROPFILES.self)
+        let start = Int(header.pFiles)
+        guard header.fWide.boolValue, start >= MemoryLayout<DROPFILES>.size, start <= bytes.count else { return nil }
+        let units = stride(from: start, to: bytes.count - 1, by: 2).map { bytes.loadUnaligned(fromByteOffset: $0, as: UInt16.self) }
+        return units.split(separator: 0, omittingEmptySubsequences: false).prefix { !$0.isEmpty }.map { String(decoding: $0, as: UTF16.self) }
     }
 
     /// A PNG file of a "packed DIB": a header, perhaps masks and a palette, and the pixels. Another program made it,

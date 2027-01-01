@@ -189,6 +189,20 @@ public final class TepWinUISessionRegistry {
         InMemoryClipboard.shared.getImage() != nil
         #endif
     }
+    var systemClipboardHTML: @MainActor () -> String? = {
+        #if os(Windows)
+        WindowsClipboard.html()
+        #else
+        nil
+        #endif
+    }
+    var systemClipboardFiles: @MainActor () -> [URL] = {
+        #if os(Windows)
+        WindowsClipboard.files()
+        #else
+        []
+        #endif
+    }
     private var isApplication = false
     /// The changes of documents that the person's Windows session ended with.
     private var drafts: _DocumentDrafts?
@@ -297,6 +311,17 @@ public final class TepWinUISessionRegistry {
             guard let self, hostCommandsEnabled else { return InMemoryClipboard.shared.getImage() != nil }
             return pendingCopy.map { $0.clipboardImage != nil } ?? systemClipboardHasImage()
         }
+        // The app itself copies neither of these.
+        UIPasteboard.general.onReadHTML = { [weak self] in
+            guard let self, hostCommandsEnabled, pendingCopy == nil else { return nil }
+            return systemClipboardHTML()
+        }
+        let files: @MainActor () -> [URL] = { [weak self] in
+            guard let self, hostCommandsEnabled, pendingCopy == nil else { return [] }
+            return systemClipboardFiles()
+        }
+        UIPasteboard.general.onCheckFiles = { !files().isEmpty }
+        UIPasteboard.general.onReadFiles = { files() }
         UIAccessibility.onPost = { [weak self] notification, argument in
             if notification == .announcement, let text = argument as? String { self?.enqueueAnnouncement(text) }
         }

@@ -8992,16 +8992,17 @@ static inline gboolean tepui_clipboard_set(
     return is_set;
 }
 
-/// `image` has the contents of an image file; NULL without one.
-typedef void (*tepui_clipboard_fn)(const char *text, const void *image, size_t length);
+/// `html` is what came with a text or an image, and `image` has the contents of an image file; NULL without one.
+typedef void (*tepui_clipboard_fn)(const char *text, const void *html, size_t html_length, const void *image, size_t length);
 
-/// A text and then an image are being read, for the change with the number `change`.
+/// A text, its HTML and then an image are being read, for the change with the number `change`.
 typedef struct {
     GdkClipboard *clipboard;
     tepui_clipboard_fn fn;
     guint change;
-    gboolean has_image;
+    gboolean has_html, has_image;
     char *text;
+    GBytes *html;
 } TepuiClipboardRead;
 
 static inline guint tepui_clipboard_change(GdkClipboard *clipboard) {
@@ -9010,8 +9011,13 @@ static inline guint tepui_clipboard_change(GdkClipboard *clipboard) {
 
 static inline void tepui_clipboard_read_ends(TepuiClipboardRead *read, const void *image, size_t length) {
     // Something else may have been copied meanwhile.
-    if (read->change == tepui_clipboard_change(read->clipboard)) read->fn(read->text, image, length);
+    if (read->change == tepui_clipboard_change(read->clipboard)) {
+        gsize html_length = 0;
+        const void *html = read->html ? g_bytes_get_data(read->html, &html_length) : NULL;
+        read->fn(read->text, html, html_length, image, length);
+    }
     g_free(read->text);
+    if (read->html) g_bytes_unref(read->html);
     g_object_unref(read->clipboard);
     g_free(read);
 }
@@ -9023,19 +9029,22 @@ static inline void tepui_on_clipboard_image(GObject *source, GAsyncResult *resul
                               is_read ? g_memory_output_stream_get_data_size(memory) : 0);
 }
 
-static inline void tepui_on_clipboard_stream(GObject *source, GAsyncResult *result, gpointer user_data) {
+/// Reads all that another program sends of what was asked for. FALSE if there is none.
+static inline gboolean tepui_clipboard_collect(GObject *source, GAsyncResult *result, GAsyncReadyCallback done, gpointer user_data) {
     const char *mime = NULL;
     GInputStream *stream = gdk_clipboard_read_finish(GDK_CLIPBOARD(source), result, &mime, NULL);
-    if (!stream) {
-        tepui_clipboard_read_ends((TepuiClipboardRead *)user_data, NULL, 0);
-        return;
-    }
+    if (!stream) return FALSE;
     GOutputStream *memory = g_memory_output_stream_new_resizable();
     g_output_stream_splice_async(
         memory, stream, (GOutputStreamSpliceFlags)(G_OUTPUT_STREAM_SPLICE_CLOSE_SOURCE | G_OUTPUT_STREAM_SPLICE_CLOSE_TARGET),
-        G_PRIORITY_DEFAULT, NULL, tepui_on_clipboard_image, user_data);
+        G_PRIORITY_DEFAULT, NULL, done, user_data);
     g_object_unref(stream);
     g_object_unref(memory);
+    return TRUE;
+}
+
+static inline void tepui_on_clipboard_stream(GObject *source, GAsyncResult *result, gpointer user_data) {
+    if (!tepui_clipboard_collect(source, result, tepui_on_clipboard_image, user_data)) tepui_clipboard_read_ends((TepuiClipboardRead *)user_data, NULL, 0);
 }
 
 static inline void tepui_clipboard_read_image(TepuiClipboardRead *read) {
@@ -9047,10 +9056,31 @@ static inline void tepui_clipboard_read_image(TepuiClipboardRead *read) {
     }
 }
 
+static inline void tepui_on_clipboard_html(GObject *source, GAsyncResult *result, gpointer user_data) {
+    TepuiClipboardRead *read = (TepuiClipboardRead *)user_data;
+    if (g_output_stream_splice_finish(G_OUTPUT_STREAM(source), result, NULL) > 0) {
+        read->html = g_memory_output_stream_steal_as_bytes(G_MEMORY_OUTPUT_STREAM(source));
+    }
+    tepui_clipboard_read_image(read);
+}
+
+static inline void tepui_on_clipboard_html_stream(GObject *source, GAsyncResult *result, gpointer user_data) {
+    if (!tepui_clipboard_collect(source, result, tepui_on_clipboard_html, user_data)) tepui_clipboard_read_image((TepuiClipboardRead *)user_data);
+}
+
+static inline void tepui_clipboard_read_html(TepuiClipboardRead *read) {
+    static const char *mimes[] = {"text/html", "text/html;charset=utf-8", NULL};
+    if (read->has_html) {
+        gdk_clipboard_read_async(read->clipboard, mimes, G_PRIORITY_DEFAULT, NULL, tepui_on_clipboard_html_stream, read);
+    } else {
+        tepui_clipboard_read_image(read);
+    }
+}
+
 static inline void tepui_on_clipboard_text(GObject *source, GAsyncResult *result, gpointer user_data) {
     TepuiClipboardRead *read = (TepuiClipboardRead *)user_data;
     read->text = gdk_clipboard_read_text_finish(GDK_CLIPBOARD(source), result, NULL);
-    tepui_clipboard_read_image(read);
+    tepui_clipboard_read_html(read);
 }
 
 static inline void tepui_on_clipboard_changed(GdkClipboard *clipboard, gpointer user_data) {
@@ -9064,6 +9094,8 @@ static inline void tepui_on_clipboard_changed(GdkClipboard *clipboard, gpointer 
     read->clipboard = (GdkClipboard *)g_object_ref(clipboard);
     read->fn = (tepui_clipboard_fn)user_data;
     read->change = change;
+    read->has_html = gdk_content_formats_contain_mime_type(formats, "text/html") ||
+        gdk_content_formats_contain_mime_type(formats, "text/html;charset=utf-8");
     read->has_image = gdk_content_formats_contain_mime_type(formats, "image/png") ||
         gdk_content_formats_contain_mime_type(formats, "image/jpeg") ||
         gdk_content_formats_contain_mime_type(formats, "image/webp") ||
@@ -9074,11 +9106,11 @@ static inline void tepui_on_clipboard_changed(GdkClipboard *clipboard, gpointer 
         gdk_content_formats_contain_mime_type(formats, "text/plain;charset=utf-8")) {
         gdk_clipboard_read_text_async(clipboard, NULL, tepui_on_clipboard_text, read);
     } else {
-        tepui_clipboard_read_image(read);
+        tepui_clipboard_read_html(read);
     }
 }
 
-/// Calls `fn` with the text and the image that others have on the clipboard, now and when that changes.
+/// Calls `fn` with the text, the HTML and the image that others have on the clipboard, now and when that changes.
 static inline void tepui_clipboard_watch(tepui_clipboard_fn fn) {
     GdkDisplay *display = gdk_display_get_default();
     GdkClipboard *clipboard = display ? gdk_display_get_clipboard(display) : NULL;
@@ -9086,6 +9118,46 @@ static inline void tepui_clipboard_watch(tepui_clipboard_fn fn) {
     g_object_set_data(G_OBJECT(clipboard), "tepui-watched", GINT_TO_POINTER(1));
     g_signal_connect(clipboard, "changed", G_CALLBACK(tepui_on_clipboard_changed), (gpointer)fn);
     tepui_on_clipboard_changed(clipboard, (gpointer)fn);
+}
+
+/// Whether a file manager has copied files.
+static inline gboolean tepui_clipboard_has_files(void) {
+    GdkDisplay *display = gdk_display_get_default();
+    GdkClipboard *clipboard = display ? gdk_display_get_clipboard(display) : NULL;
+    if (!clipboard) return FALSE;
+    GdkContentFormats *formats = gdk_content_formats_union_deserialize_gtypes(gdk_content_formats_ref(gdk_clipboard_get_formats(clipboard)));
+    gboolean has_files = gdk_content_formats_contain_gtype(formats, GDK_TYPE_FILE_LIST);
+    gdk_content_formats_unref(formats);
+    return has_files;
+}
+
+/// Called once, with the URL of each file in a line, or with NULL.
+typedef void (*tepui_clipboard_files_fn)(gpointer userdata, const char *urls);
+
+typedef struct {
+    tepui_clipboard_files_fn fn;
+    gpointer userdata;
+} TepuiClipboardFiles;
+
+static inline void tepui_on_clipboard_files(GObject *source, GAsyncResult *result, gpointer user_data) {
+    TepuiClipboardFiles *files = (TepuiClipboardFiles *)user_data;
+    char *urls = tepui_dropped_text(gdk_clipboard_read_value_finish(GDK_CLIPBOARD(source), result, NULL));
+    files->fn(files->userdata, urls);
+    g_free(urls);
+    g_free(files);
+}
+
+/// Reads them when someone pastes and not before, as the portal then lets a sandboxed app into them.
+static inline void tepui_clipboard_read_files(tepui_clipboard_files_fn fn, gpointer userdata) {
+    if (!tepui_clipboard_has_files()) {
+        fn(userdata, NULL);
+        return;
+    }
+    TepuiClipboardFiles *files = g_new0(TepuiClipboardFiles, 1);
+    files->fn = fn;
+    files->userdata = userdata;
+    gdk_clipboard_read_value_async(
+        gdk_display_get_clipboard(gdk_display_get_default()), GDK_TYPE_FILE_LIST, G_PRIORITY_DEFAULT, NULL, tepui_on_clipboard_files, files);
 }
 
 /// Called once: with the paths chosen, with none when the dialog was closed, or with an error.

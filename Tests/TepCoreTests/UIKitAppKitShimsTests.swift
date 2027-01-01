@@ -188,6 +188,22 @@ struct UIKitAppKitShimsTests {
         let (prevRead, prevWrite) = (UIPasteboard.general.onReadString, UIPasteboard.general.onWriteString)
         (UIPasteboard.general.onReadString, UIPasteboard.general.onWriteString) = (nil, nil)
         defer { (UIPasteboard.general.onReadString, UIPasteboard.general.onWriteString) = (prevRead, prevWrite) }
+        let (prevReadImage, prevWriteImage) = (UIPasteboard.general.onReadImage, UIPasteboard.general.onWriteImage)
+        let (prevHTML, prevFiles) = (UIPasteboard.general.onReadHTML, UIPasteboard.general.onCheckFiles)
+        (UIPasteboard.general.onReadImage, UIPasteboard.general.onWriteImage) = (nil, nil)
+        (UIPasteboard.general.onReadHTML, UIPasteboard.general.onCheckFiles) = (nil, nil)
+        defer {
+            (UIPasteboard.general.onReadImage, UIPasteboard.general.onWriteImage) = (prevReadImage, prevWriteImage)
+            (UIPasteboard.general.onReadHTML, UIPasteboard.general.onCheckFiles) = (prevHTML, prevFiles)
+        }
+        // An animation goes before the still picture of it, whichever comes first.
+        let gif = Data("GIF89a".utf8), stillPNG = FocusAndCommandsTests.png
+        for data in [[gif, stillPNG], [stillPNG, gif]] {
+            NSPasteboard.general.clearContents()
+            for data in data { NSPasteboard.general.setData(data, forType: data == gif ? .init("com.compuserve.gif") : .png) }
+            #expect(UIPasteboard.general.imageData == gif && NSPasteboard.general.data(forType: .png) == gif)
+        }
+        #expect(!NSPasteboard.general._hasFiles && NSPasteboard.general.string(forType: .html) == nil)
         NSPasteboard.general.clearContents()
         #expect(NSPasteboard.general.setString("mac-clip", forType: .string) == true)
         #expect(InMemoryClipboard.shared.getString() == "mac-clip")

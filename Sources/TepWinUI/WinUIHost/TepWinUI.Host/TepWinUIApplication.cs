@@ -269,8 +269,8 @@ public abstract partial class TepWinUIApplication : Application, IXamlMetadataPr
     internal static IReadOnlyCollection<TepWinUIWindow> OpenWindows => SessionWindows.Values;
 
     /// <summary>
-    /// Copies the contents of an image file: as a bitmap, which every program takes, and a PNG file also as itself, as
-    /// a bitmap has no transparency.
+    /// Copies the contents of an image file: as a bitmap, which every program takes, and a PNG or GIF file also as itself,
+    /// as a bitmap has no transparency and no animation.
     /// </summary>
     private static void CopyImage(byte[] file, string? text)
     {
@@ -283,6 +283,7 @@ public abstract partial class TepWinUIApplication : Application, IXamlMetadataPr
         var package = new DataPackage();
         package.SetBitmap(RandomAccessStreamReference.CreateFromStream(stream));
         if (file.AsSpan().StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47])) package.SetData("PNG", stream.CloneStream());
+        if (file.AsSpan().StartsWith("GIF8"u8)) package.SetData("GIF", stream.CloneStream());
         if (!string.IsNullOrEmpty(text)) package.SetText(text);
         CopyForGood(package);
     }

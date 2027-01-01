@@ -1216,6 +1216,12 @@ public final class UIPasteboard {
     package var onWriteImage: (@MainActor (Data, String?) -> Void)?
     package var onReadImage: (@MainActor () -> Data?)?
     package var onCheckImage: (@MainActor () -> Bool)?
+    /// Reads the HTML that came with a text or an image, without what the system puts around it.
+    package var onReadHTML: (@MainActor () -> String?)?
+    /// Tells whether files were copied, as in a file manager, and reads where they are. Some systems only let an app
+    /// into files that it has asked for, so this comes when someone pastes.
+    package var onCheckFiles: (@MainActor () -> Bool)?
+    package var onReadFiles: (@MainActor () async -> [URL])?
 
     private var storedURL: URL?
     private var typedValues: [String: Any] = [:]

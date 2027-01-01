@@ -1102,6 +1102,59 @@ extension GTK4LiveBackendTests {
         }
     }
 
+    @Test("The HTML of a copied image and copied files come from other programs")
+    func liveClipboardHTMLAndFiles() async throws {
+        let backend = GTK4AdwaitaBackend(enableLiveDisplay: true)
+        guard backend.isLiveDisplayActive else { return }
+        let clipboard = GTK4Clipboard(), png = FocusAndCommandsTests.png, image = "<img src=\"https://example.com/ä.gif\">"
+        clipboard.connectPasteboards()
+        defer {
+            UIPasteboard.general.onReadString = nil
+            UIPasteboard.general.onWriteString = nil
+            UIPasteboard.general.onWriteLocalString = nil
+            UIPasteboard.general.onReadImage = nil
+            UIPasteboard.general.onWriteImage = nil
+            UIPasteboard.general.onReadHTML = nil
+            UIPasteboard.general.onCheckFiles = nil
+            UIPasteboard.general.onReadFiles = nil
+        }
+        /// What another program offers, in formats with these names.
+        func offer(_ parts: [(String, Data)]) {
+            var providers: [UnsafeMutablePointer<GdkContentProvider>?] = parts.map { name, data in
+                let bytes = data.withUnsafeBytes { g_bytes_new($0.baseAddress, gsize($0.count)) }
+                defer { g_bytes_unref(bytes) }
+                return gdk_content_provider_new_for_bytes(name, bytes)
+            }
+            let all = gdk_content_provider_new_union(&providers, gsize(providers.count))
+            gdk_clipboard_set_content(gdk_display_get_clipboard(gdk_display_get_default()), all)
+            g_object_unref(all)
+        }
+        func wait(until isDone: () -> Bool) async throws {
+            for _ in 0..<200 where !isDone() {
+                GTK4MainQueueBridge.iteratePendingMainLoopEvents()
+                try await Task.sleep(for: .milliseconds(17))
+            }
+        }
+        for (type, html) in [("text/html", Data(image.utf8)), ("text/html;charset=utf-8", Data(image.utf8) + [0]), ("text/html", try #require(image.data(using: .utf16)))] {
+            clipboard.setString("before")
+            #expect(NSPasteboard.general.string(forType: .html) == nil)
+            offer([("image/png", png), (type, html)])
+            try await wait { clipboard.getImage() != nil }
+            #expect(NSPasteboard.general.string(forType: .html) == image)
+            #expect(clipboard.getImage() == png && clipboard.getString() == nil && !NSPasteboard.general._hasFiles)
+        }
+
+        offer([("text/uri-list", Data("file:///tmp/a%20b.gif\r\nfile:///tmp/c.png\r\n".utf8))])
+        #expect(NSPasteboard.general._hasFiles)
+        let read = Task { await NSPasteboard.general._files() }
+        var files: [URL]?
+        Task { files = await read.value }
+        try await wait { files != nil }
+        #expect(files?.map(\.path) == ["/tmp/a b.gif", "/tmp/c.png"])
+        clipboard.setString("after")
+        #expect(!NSPasteboard.general._hasFiles)
+    }
+
     // Measured in SwiftUI on macOS 27.
     @Test("A control in a larger frame keeps its size and its look, and the frame's color is around it")
     func liveControlsInLargeFrames() async throws {

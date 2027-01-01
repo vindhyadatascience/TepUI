@@ -1029,23 +1029,48 @@ public func tepui_gtk4_bootstrap_launcher() {
     }
 }
 
-/// The system's clipboard. GTK reads it asynchronously, so its text and image are kept here, and up to date,
+/// The system's clipboard. GTK reads it asynchronously, so its text, HTML and image are kept here, and up to date,
 /// for `getString()` and `getImage()`.
 @MainActor
 package final class GTK4Clipboard: TepClipboard {
     /// There is one clipboard, however many windows.
     private static var text: String?
     private static var image: Data?
+    private static var html: String?
 
     public init() {
-        tepui_clipboard_watch { raw, bytes, length in
+        tepui_clipboard_watch { raw, rawHTML, htmlLength, bytes, length in
             let text = raw.map { String(cString: $0) }
+            let html = rawHTML.map { GTK4Clipboard.html(in: Data(bytes: $0, count: htmlLength)) }
             let image = bytes.map { Data(bytes: $0, count: length) }
             MainActor.assumeIsolated {
                 GTK4Clipboard.text = text
+                GTK4Clipboard.html = html
                 GTK4Clipboard.image = image
             }
         }
+    }
+
+    /// Most programs write UTF-8, and some UTF-16 with a mark before it.
+    nonisolated static func html(in data: Data) -> String {
+        let isUTF16 = data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF])
+        let text = isUTF16 ? String(data: data, encoding: .utf16) ?? "" : String(decoding: data, as: UTF8.self)
+        return String(text.prefix { $0 != "\0" })
+    }
+
+    private static func files() async -> [URL] {
+        let urls: String? = await withCheckedContinuation { continuation in
+            let done = Unmanaged.passRetained(FilesRead(continuation)).toOpaque()
+            tepui_clipboard_read_files({ done, urls in
+                Unmanaged<FilesRead>.fromOpaque(done!).takeRetainedValue().continuation.resume(returning: urls.map { String(cString: $0) })
+            }, done)
+        }
+        return (urls ?? "").split(separator: "\n").compactMap { URL(string: String($0)) }.filter(\.isFileURL)
+    }
+
+    private final class FilesRead {
+        let continuation: CheckedContinuation<String?, Never>
+        init(_ continuation: CheckedContinuation<String?, Never>) { self.continuation = continuation }
     }
 
     /// Makes `UIPasteboard` and `NSPasteboard` use it too.
@@ -1055,13 +1080,16 @@ package final class GTK4Clipboard: TepClipboard {
         UIPasteboard.general.onWriteLocalString = { self.set($0, isSecret: true) }
         UIPasteboard.general.onReadImage = { self.getImage() }
         UIPasteboard.general.onWriteImage = { self.setImage($0, text: $1) }
+        UIPasteboard.general.onReadHTML = { Self.html }
+        UIPasteboard.general.onCheckFiles = { tepui_clipboard_has_files() != 0 }
+        UIPasteboard.general.onReadFiles = { await Self.files() }
     }
 
     public func setString(_ value: String) { set(value, isSecret: false) }
 
     func set(_ value: String, isSecret: Bool) {
         Self.text = value
-        Self.image = nil
+        (Self.image, Self.html) = (nil, nil)
         _ = tepui_clipboard_set(value, nil, 0, nil, 1, isSecret ? 1 : 0)
     }
 
@@ -1071,7 +1099,7 @@ package final class GTK4Clipboard: TepClipboard {
 
     public func setImage(_ data: Data, text: String?) {
         Self.text = text
-        Self.image = data
+        (Self.image, Self.html) = (data, nil)
         Self.offer(data, text: text, isOurs: true)
     }
 
