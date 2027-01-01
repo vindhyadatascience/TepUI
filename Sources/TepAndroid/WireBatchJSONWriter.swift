@@ -183,6 +183,9 @@ struct WireBatchJSONWriter {
             appendRaw("\"op\":\"pageTitle\"")
             if let title { appendStringField("text", title) }
 
+        case .rightToLeft:
+            appendRaw("\"op\":\"rightToLeft\"")
+
         case .setFullscreen(let enabled):
             appendRaw("\"op\":\"setFullscreen\",\"boolValue\":")
             appendBool(enabled)
