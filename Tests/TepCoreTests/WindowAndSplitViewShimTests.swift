@@ -754,6 +754,7 @@ struct WindowAndSplitViewShimTests {
         let sharers = [Sharer(), Sharer()]
         let sessions = sharers.map { sharer in registry.createSession { SharingView(sharer: sharer) } }
         defer { sessions.forEach { registry.destroySession(id: $0) } }
+        while registry.popWindowCommandJSON() != nil {} // left by other tests
         for (session, sharer) in zip(sessions, sharers) {
             let handler = try #require(sharer.handler)
             handler.share([])
@@ -795,6 +796,7 @@ struct WindowAndSplitViewShimTests {
         let askers = [Asker(), Asker()]
         let sessions = askers.map { asker in registry.createSession { AskingView(asker: asker) } }
         defer { sessions.forEach { registry.destroySession(id: $0) } }
+        while registry.popWindowCommandJSON() != nil {} // left by other tests
 
         func ask(_ index: Int, _ request: FileDialogRequest, _ done: @escaping @MainActor (Result<[URL], any Error>) -> Void) throws -> WireWindowsFileRequest {
             try #require(askers[index].dialogs).present(request, completion: done)

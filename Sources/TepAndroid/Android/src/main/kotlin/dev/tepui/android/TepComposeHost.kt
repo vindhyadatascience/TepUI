@@ -8557,6 +8557,7 @@ internal fun tepDragAndDrop(node: TepWidgetNode, handle: Long, store: TepStore, 
             dropOrigin.value = it.positionInRoot()
             dropSize.value = it.size
         }
+        val view = LocalView.current
         val dropTarget = remember(handle, context) {
             object : DragAndDropTarget {
                 private var last = Offset.Unspecified
@@ -8585,7 +8586,9 @@ internal fun tepDragAndDrop(node: TepWidgetNode, handle: Long, store: TepStore, 
                     bridge.onHoverChanged(handle, false)
                 }
 
-                override fun onDrop(event: DragAndDropEvent): Boolean {
+                override fun onDrop(event: DragAndDropEvent) = store.dropRoot?.drop(event, view) { take(event) } ?: take(event)
+
+                private fun take(event: DragAndDropEvent): Boolean {
                     val items = extractDroppedItems(context, event)
                     if (items.isEmpty()) return false
                     val drop = event.toAndroidDragEvent()

@@ -30,6 +30,8 @@ struct DropInSwiftUIBaselineTests {
         #expect(try children(.button, of: Button(action: {}) { Text("a"); Text("b") }).kinds == [.hStack])
         #expect(try children(.button, of: Button(action: {}) { Text("a") }).kinds.count <= 1)
         #expect(try children(.navigationLink, of: NavigationLink { Text("there") } label: { Text("a"); Text("b") }).kinds == [.hStack])
+        #expect(try children(.menu, of: Menu { Button("one") {}; Button("two") {} } label: { Text("a"); Text("b") }).kinds == [.button, .button, .hStack])
+        #expect(try children(.menu, of: Menu("a") { Button("one") {}; Button("two") {} }).kinds == [.button, .button])
         #expect(try children(.link, of: Link(destination: URL(string: "https://example.com")!) { Text("a"); Text("b") }).kinds == [.hStack])
     }
 
