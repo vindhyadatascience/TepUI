@@ -1266,6 +1266,30 @@ extension GTK4LiveBackendTests {
         #expect(try abs(text("last").midY - bar.midY - one) <= 1)
     }
 
+    @Test("A spacer in a page of a navigation or a tab takes the height that is left, but none in what scrolls")
+    func liveSpacerInPages() throws {
+        func places(_ view: some View) throws -> [CGFloat] {
+            let session = GTK4HarnessSession(title: "Pages", width: 400, height: 500)
+            defer { session.close() }
+            let backend = session.backend
+            guard backend.isLiveDisplayActive else { return [] }
+            #expect(session.mountAndPresent(view))
+            session.pump(ticks: 10)
+            return try ["Top", "Bottom"].map { text in
+                backend.livePlace(of: try #require(backend.liveWidgets.first { $0.value.properties.text == text }?.key)).minY
+            }
+        }
+        let page = VStack { Text("Top"); Spacer(); Text("Bottom") }
+        let pushed = NavigationStack(path: .constant([1])) { Text("root").navigationDestination(for: Int.self) { _ in page.navigationTitle("Page") } }
+        let pages = [
+            try places(NavigationStack { page }), try places(pushed),
+            try places(TabView { page.tabItem { Text("A") }; Text("two").tabItem { Text("B") } }),
+        ]
+        for place in pages where !place.isEmpty { #expect(place[0] < 60 && place[1] > 450, "\(pages)") }
+        let scrolled = try places(NavigationStack { ScrollView { page } })
+        if !scrolled.isEmpty { #expect(scrolled[0] < 60 && scrolled[1] < 100, "\(scrolled)") }
+    }
+
     @Test("The text below a headline is smaller than the text of the page")
     func liveSubheadline() throws {
         let session = GTK4HarnessSession(title: "Styles", width: 300, height: 200)

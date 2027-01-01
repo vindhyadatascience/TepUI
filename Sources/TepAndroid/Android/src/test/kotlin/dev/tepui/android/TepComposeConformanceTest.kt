@@ -6036,6 +6036,33 @@ class TepComposeConformanceTest {
         assertTrue("$title $badge", badge.right.value > title.left.value + 270)
     }
 
+    /** What is in an open group of a list is in rows below it, and a line is where a section without a header begins. */
+    @Test
+    fun groupsAndSectionsOfAListAreRows() {
+        val (_, bridge) = show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "list" } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "section" } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "section" } }""",
+            """{ "op": "create", "handle": 4, "widget": { "kind": "text", "text": "Above" } }""",
+            """{ "op": "create", "handle": 5, "widget": { "kind": "disclosureGroup", "title": "Group", "isExpanded": true } }""",
+            """{ "op": "create", "handle": 6, "widget": { "kind": "text", "text": "One" } }""",
+            """{ "op": "create", "handle": 7, "widget": { "kind": "text", "text": "Two" } }""",
+            """{ "op": "create", "handle": 8, "widget": { "kind": "text", "text": "Below" } }""",
+            """{ "op": "setChildren", "handle": 5, "children": [6, 7] }""",
+            """{ "op": "setChildren", "handle": 2, "children": [4, 8] }""",
+            """{ "op": "setChildren", "handle": 3, "children": [5] }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 3] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        fun top(text: String) = composeRule.onNodeWithText(text).getUnclippedBoundsInRoot().top.value
+        fun left(text: String) = composeRule.onNodeWithText(text).getUnclippedBoundsInRoot().left.value
+        assertEquals(48f, top("Two") - top("One"), 1f)
+        assertEquals(left("Group") + 16, left("One"), 1f)
+        assertTrue("${top("Group") - top("Below")}", top("Group") - top("Below") > top("Below") - top("Above") + 10)
+        composeRule.onNodeWithText("Group").performClick()
+        composeRule.runOnIdle { assertEquals("[(5, false)]", bridge.boolChanges.toString()) }
+    }
+
     /** A menu in a row is as wide as what it shows, and a symbol in a button of its tint can be seen. */
     @Test
     @Config(sdk = [34], qualifiers = "w411dp-h800dp-mdpi")

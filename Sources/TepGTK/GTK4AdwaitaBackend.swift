@@ -2383,7 +2383,9 @@ package final class GTK4AdwaitaBackend: TepBackend {
             if let childHandle = children.first,
                let childPtr = nativePointers[childHandle],
                let childDesc = liveWidgets[childHandle] {
-                if allowV && childDesc.properties.frame?.maxHeight != .infinity && !expandsVertically(childHandle) {
+                // A spacer has no room to take in what scrolls.
+                let fills = expandsVertically(childHandle) && !pushesApart(childHandle)
+                if allowV && childDesc.properties.frame?.maxHeight != .infinity && !fills {
                     tepui_widget_set_align(childPtr, -1, 1)
                 }
                 // What is smaller than the view starts at its leading edge.
@@ -2391,7 +2393,7 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 placeInScroll(childHandle)
                 if let alignment = descriptor.properties.scrollAlignment {
                     func code(_ place: CGFloat) -> Int32 { place < 0.25 ? 1 : place > 0.75 ? 3 : 2 }
-                    tepui_widget_set_align(childPtr, allowH ? code(alignment.x) : -1, allowV && !expandsVertically(childHandle) ? code(alignment.y) : -1)
+                    tepui_widget_set_align(childPtr, allowH ? code(alignment.x) : -1, allowV && !fills ? code(alignment.y) : -1)
                 }
                 if allowH {
                     refreshHorizontalScrollLabelsRecursively(under: childHandle)
@@ -5565,7 +5567,7 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 return false
             }
             for child in sizingChildren(of: handle) {
-                if expandsVertically(child, depth: depth + 1) {
+                if desc.kind == .vStack && liveWidgets[child]?.kind == .spacer || expandsVertically(child, depth: depth + 1) {
                     return true
                 }
             }

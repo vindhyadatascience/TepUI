@@ -2835,11 +2835,13 @@ internal fun TepRenderNode(
             }
         }
 
-        "disclosureGroup" -> OutlinedCard(modifier = baseModifier.fillMaxWidth()) {
+        "disclosureGroup" -> {
+            // In a list it is a row, with what is in it in rows below.
+            val isRow = LocalTepInList.current && !LocalTepInHorizontalRow.current
             val hasCustomHeader = node.title.isNullOrEmpty() && node.children.isNotEmpty()
             val headerChild = if (hasCustomHeader) node.children.first() else null
             val bodyChildren = if (hasCustomHeader) node.children.drop(1) else node.children
-            Column(modifier = Modifier.padding(12.dp)) {
+            val content: @Composable ColumnScope.() -> Unit = {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -2854,18 +2856,29 @@ internal fun TepRenderNode(
                             TepRenderNode(headerChild, store, bridge)
                         }
                     } else {
-                        Text(node.title.orEmpty(), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            node.title.orEmpty(), Modifier.weight(1f),
+                            style = MaterialTheme.typography.run { if (isRow) bodyLarge else titleSmall },
+                        )
                     }
                     Icon(
                         if (node.isExpanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.ChevronRight,
                         contentDescription = null,
                     )
                 }
-                if (node.isExpanded && bodyChildren.isNotEmpty()) {
+                if (node.isExpanded && isRow) {
+                    bodyChildren.forEachKeyed { child ->
+                        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp), contentAlignment = Alignment.CenterStart) {
+                            TepRenderNode(child, store, bridge)
+                        }
+                    }
+                } else if (node.isExpanded && bodyChildren.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     bodyChildren.forEachKeyed { child -> TepRenderNode(child, store, bridge) }
                 }
             }
+            if (isRow) Column(baseModifier.fillMaxWidth(), content = content)
+            else OutlinedCard(baseModifier.fillMaxWidth()) { Column(Modifier.padding(12.dp), content = content) }
         }
 
         "table" -> TepTableNode(
