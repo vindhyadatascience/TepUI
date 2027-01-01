@@ -35,7 +35,7 @@ A change for one platform only is welcome. Say which ones you couldn't try.
 | `Sources/TepCLI`, `Sources/TepCLICore` | The `tepui` command |
 | [`docs/conformance`](docs/conformance/README.md) | What each part of SwiftUI should do, and the checks for it |
 
-[The architecture](docs/RFC-0001-Architecture.md) explains how these work together.
+[The architecture](docs/RFC-0001-Architecture.md) explains how these work together, and [Releasing](docs/Releasing.md) how a version comes out.
 
 ## Build and test
 

@@ -1,14 +1,18 @@
 name: Build TepWinUI.Host Runtime Pack
 
+# Attaches TepUI's launcher for Windows to a release, where `tepui package` downloads it. Run it while the release is still a
+# draft: see docs/Releasing.md. Publishing one without the launcher makes up for it.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Runtime pack version tag (e.g. 0.2.0)"
-        required: false
-        default: "0.2.0"
+        description: "The version of the release, such as 0.1.0"
+        required: true
   release:
     types: [published]
+
+permissions:
+  contents: write
 
 jobs:
   pack-winui-host:
@@ -35,8 +39,9 @@ jobs:
 
       - name: Publish self-contained TepWinUI.Launcher (${{ matrix.rid }})
         run: |
-          $version = "${{ inputs.version }}"
-          if (-not $version) { $version = "${{ github.ref_name }}" }
+          $version = "${{ inputs.version || github.ref_name }}"
+          # It is downloaded from the release with the version of the command.
+          if (-not (Select-String -SimpleMatch "version = `"$version`"" Sources/TepCLICore/TepCLI.swift)) { throw "TepCLI.version isn't $version" }
           Packaging/windows/host-pack.ps1 ${{ matrix.platform }} $version dist/TepWinUI-Host-${{ matrix.rid }}.zip
 
       - name: Upload TepWinUI-Host-${{ matrix.rid }}.zip artifact
@@ -44,3 +49,12 @@ jobs:
         with:
           name: TepWinUI-Host-${{ matrix.rid }}
           path: dist/TepWinUI-Host-${{ matrix.rid }}.zip
+
+      - name: Attach it to the release, unless it is there already
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = "${{ inputs.version || github.ref_name }}"
+          $there = gh release view $version --json assets --jq '.assets[].name'
+          if ($LASTEXITCODE) { throw "There is no release $version, nor a draft of it" }
+          if ($there -notcontains "TepWinUI-Host-${{ matrix.rid }}.zip") { gh release upload $version dist/TepWinUI-Host-${{ matrix.rid }}.zip }
