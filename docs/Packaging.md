@@ -106,7 +106,8 @@ Windows' list of apps. CI makes one for a new app, installs it, opens the app an
 ([test](../Tests/WindowsPackages/test.ps1)). The program is called after the app (`--app-name`) and says its version. Its icon is
 the `.ico` that `--icon` names, or else is made of the images up to 256 pixels wide in the package's `AppIcon`; without either it
 has TepUI's. To sign the installer, add `--sign-cert MyCertificate.pfx --sign-password <password>`; `--timestamp-url` names another
-time server than DigiCert's. We haven't tried signing the installer with a real certificate yet.
+time server than DigiCert's. `signtool.exe` has to be on the PATH (`osslsigncode` elsewhere). That signs the installer, not the program
+in it. If your certificate isn't a file, [sign the installer afterwards](#33-signing-with-a-cloud-service).
 
 On Linux or a Mac both formats can be made of parts that were built on Windows: `--swift-dll <path>` names the app's library, with
 Swift's runtime and the package's resources beside it, and `--host-pack <folder or zip>` a launcher of the same TepUI, as
@@ -161,6 +162,20 @@ Remove it when you are done, from `Cert:\LocalMachine\TrustedPeople` and from `M
 
 With Windows' developer mode on, `Add-AppxPackage -Register <that folder>\AppxManifest.xml` installs the app from the folder, without
 packing or signing, to try it. An installed app can't write to its own folder.
+
+### 3.3 Signing With a Cloud Service
+
+Many certificates today are kept by a service and can't be had as a file. Package without `--sign-cert`, and sign what comes out with the
+service's own tool. With Microsoft's Artifact Signing (formerly Trusted Signing), once
+[its client tools and `metadata.json`](https://learn.microsoft.com/azure/artifact-signing/how-to-signing-integrations) are there:
+
+```powershell
+SignTool.exe sign /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 `
+  /dlib <folder>\x64\Azure.CodeSigning.Dlib.dll /dmdf metadata.json dist\MyApp-win-x64-Setup.exe
+```
+
+An `.msix` is signed in the same way; its manifest's `Publisher` has to be the certificate's whole subject. Keep the time stamp (`/tr`):
+these certificates are valid for three days, and the signature lasts longer only with it.
 
 ---
 

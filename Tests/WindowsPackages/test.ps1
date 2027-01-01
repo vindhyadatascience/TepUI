@@ -28,8 +28,19 @@ Add-Type -AssemblyName System.Drawing
 $red = [Drawing.Bitmap]::new(32, 32)
 [Drawing.Graphics]::FromImage($red).Clear([Drawing.Color]::Red)
 $red.Save("$set\icon_32.png")
-& $tepui package --target windows --format nsis --app-name $name --version 1.2.3 --url-scheme packagedapp --opens text/plain,.packaged
+# A certificate that nobody trusts, for a day: enough to see that the installer is signed with it.
+$own = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=TepUI Test" -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(1)
+Export-PfxCertificate $own "$Work\own.pfx" -Password (ConvertTo-SecureString "packaged" -AsPlainText -Force) | Out-Null
+foreach ($store in "My", "CA") { Remove-Item "Cert:\CurrentUser\$store\$($own.Thumbprint)" -ErrorAction Ignore }
+$signtool = Get-Item "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+$env:PATH += ";$($signtool.DirectoryName)"
+& $tepui package --target windows --format nsis --app-name $name --version 1.2.3 --url-scheme packagedapp --opens text/plain,.packaged `
+    --sign-cert "$Work\own.pfx" --sign-password packaged
+Remove-Item "$Work\own.pfx"
 $Setup = (Get-Item "dist\*-Setup.exe").FullName
+$signature = Get-AuthenticodeSignature $Setup
+if ($signature.SignerCertificate.Thumbprint -ne $own.Thumbprint -or -not $signature.TimeStamperCertificate) { throw "the installer isn't signed: $($signature.StatusMessage)" }
+"ok    the installer is signed, with the time"
 
 $library = "PackagedAppBridge"
 # What tepui package has built.
