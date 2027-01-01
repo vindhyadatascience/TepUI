@@ -157,15 +157,11 @@ public sealed partial class TepWinUIWindow
     private bool IsTornOff(TabView strip)
     {
         if (_tabs != strip || _shownTabs is not { CanTearOff: true } || IsMouseDown() || !GetCursorPos(out var at)) return false;
-        var corner = new Windows.Graphics.PointInt32();
-        ClientToScreen(WinRT.Interop.WindowNative.GetWindowHandle(this), ref corner);
+        var corner = ContentCorner();
         var scale = strip.XamlRoot.RasterizationScale;
         var (x, y) = ((at.X - corner.X) / scale, (at.Y - corner.Y) / scale);
         return x < 0 || x > strip.XamlRoot.Size.Width || y < 0 || y > strip.TransformToVisual(null).TransformPoint(default).Y + strip.ActualHeight;
     }
-
-    [DllImport("user32.dll")]
-    private static extern bool ClientToScreen(nint window, ref Windows.Graphics.PointInt32 at);
 
     /// <summary>By a right click, by a finger that holds the tab, or by the keys for a menu.</summary>
     private void ShowTabMenu(UIElement tab, ContextRequestedEventArgs e)

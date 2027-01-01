@@ -292,6 +292,7 @@ public sealed partial class TepWinUIWindow : Window
         {
             RootHost.Children.Add(element);
         }
+        FollowDirection(element as FrameworkElement);
         RootHost.Children.Add(_themeProbes); // after the content: RootHost.Children[0] stays the root view
     }
 
