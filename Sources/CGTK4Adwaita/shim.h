@@ -10564,6 +10564,14 @@ static inline GtkWidget *tepui_text_editor_new(void) {
     return sw;
 }
 
+/// It has room for a few lines, unless its frame is lower. 0 without one.
+static inline void tepui_text_editor_set_most(GtkWidget *sw, int height) {
+    if (!sw || !GTK_IS_SCROLLED_WINDOW(sw)) return;
+    gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(sw), height > 0 && height < 96 ? 1 : 96);
+    // GTK makes room for a bar of its least length, which is higher than one line.
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, height > 0 && height < 60 ? GTK_POLICY_EXTERNAL : GTK_POLICY_AUTOMATIC);
+}
+
 /// A field that wraps, as high as its text from `least` to `most` lines (0: without a limit). It scrolls beyond them.
 typedef struct {
     int least;

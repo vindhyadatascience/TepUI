@@ -1064,7 +1064,9 @@ package final class GTK4AdwaitaBackend: TepBackend {
     row.tepui-list-row > .tepui-holds-link { margin: -8px -12px; }
     .tepui-holds-link > button.tepui-link { font-weight: inherit; min-height: 0; padding: 8px 12px; }
     button.tepui-plain { font-weight: inherit; }
+    button.link { padding-left: 0; padding-right: 0; }
     .tepui-section-header { margin-bottom: 6px; }
+    preferencesgroup .tepui-section-header { min-height: 34px; }
     .tepui-section-footer { margin-top: 6px; }
     scrolledwindow > viewport > list.tepui-list.boxed-list { margin: 12px; }
     row.tepui-list-row > button.tepui-link.accent { color: inherit; background-color: alpha(@window_fg_color, 0.1); }
@@ -7924,7 +7926,9 @@ package final class GTK4AdwaitaBackend: TepBackend {
         case .progress:
             if descriptor.properties.progressViewStyleName == "linear"
                 || (descriptor.properties.progressViewStyleName != "circular" && descriptor.properties.doubleValue != nil) {
-                return gtk_progress_bar_new()
+                let bar = gtk_progress_bar_new()
+                if let bar { tepui_widget_set_align(bar, -1, 2) } // in the middle of a higher row
+                return bar
             }
             if let title = descriptor.properties.title, !title.isEmpty {
                 return title.withCString { tepui_progress_box_new($0) }
@@ -8207,6 +8211,8 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 tepui_growing_field_configure(ptr, props.placeholder, Int32(props.minLines ?? 1), Int32(props.lineLimit ?? 0))
             } else {
                 tepui_text_editor_set_frame(ptr, props.textFieldStyleName == "plain" ? 0 : 1)
+                let height = props.frame?.height ?? props.frame?.maxHeight ?? 0
+                tepui_text_editor_set_most(ptr, height.isFinite ? Int32(min(height, 1000).rounded()) : 0)
             }
             let desired = props.text ?? ""
             let current: String = {

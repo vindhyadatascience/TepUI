@@ -1241,6 +1241,55 @@ extension GTK4LiveBackendTests {
         try expect("gbb", at: [5, 12, 30], down: 12, side: 60, gradient.padding(10).background(green).cornerRadius(16))
     }
 
+    @Test("A progress bar is in the middle of its row, and a header has the same room whichever way it is given")
+    func liveFormRows() throws {
+        let session = GTK4HarnessSession(title: "Form", width: 400, height: 600)
+        defer { session.close() }
+        let backend = session.backend
+        guard backend.isLiveDisplayActive else { return }
+        #expect(session.mountAndPresent(Form {
+            Section("A string") { Text("first") }
+            Section { Text("second") } header: { Text("A view").accessibilityIdentifier("header") }
+            Section { ProgressView(value: 0.5).accessibilityIdentifier("bar") }
+            Section("A string") { Text("last") }
+        }))
+        session.pump(ticks: 10)
+        func place(_ isIt: (WidgetProperties) -> Bool) throws -> CGRect {
+            backend.livePlace(of: try #require(backend.liveWidgets.first { isIt($0.value.properties) }?.key))
+        }
+        func text(_ text: String) throws -> CGRect { try place { $0.text == text } }
+        let header = try place { $0.accessibilityIdentifier == "header" }
+        #expect(header.height == 34)
+        // From one section's row to that of the next.
+        let bar = try place { $0.accessibilityIdentifier == "bar" }
+        let one = try text("second").midY - text("first").midY
+        #expect(try abs(text("last").midY - bar.midY - one) <= 1)
+    }
+
+    @Test("A text editor is as low as its frame, and a link starts where the text above it does")
+    func liveLowTextEditor() throws {
+        let session = GTK4HarnessSession(title: "Editor", width: 300, height: 400)
+        defer { session.close() }
+        let backend = session.backend
+        guard backend.isLiveDisplayActive else { return }
+        #expect(session.mountAndPresent(VStack(alignment: .leading) {
+            TextEditor(text: .constant("one")).frame(height: 40).accessibilityIdentifier("low")
+            TextEditor(text: .constant("two")).frame(height: 70).accessibilityIdentifier("middle")
+            TextEditor(text: .constant("three")).frame(maxHeight: 50).accessibilityIdentifier("most")
+            Text("text").accessibilityIdentifier("text")
+            Link("link", destination: URL(string: "https://example.com")!).accessibilityIdentifier("link")
+        }))
+        session.pump(ticks: 10)
+        func handle(_ name: String) throws -> WidgetHandle {
+            try #require(backend.liveWidgets.first { $0.value.properties.accessibilityIdentifier == name }?.key)
+        }
+        let heights = try ["low", "middle", "most"].map { try backend.livePlace(of: handle($0)).height }
+        // A limit is without the editor's own border.
+        #expect(heights == [40, 70, 52])
+        #expect(try backend.livePlace(of: handle("link")).minX == backend.livePlace(of: handle("text")).minX)
+        #expect(try backend.livePlace(of: handle("link")).width < 40)
+    }
+
     /// As iOS 27 places the same views.
     @Test("Rows stand on their text, lines of a text start together, and a symbol is as large as its frame")
     func liveTextInRowsAndFrames() throws {

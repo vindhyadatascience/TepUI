@@ -3857,7 +3857,10 @@ private fun TepButtonContent(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (node.children.isNotEmpty()) {
-                    node.children.forEachKeyed { child -> TepRenderNode(child, store, bridge) }
+                    // A badge is at the end of the row.
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        node.children.forEachKeyed { child -> TepRenderNode(child, store, bridge) }
+                    }
                 } else {
                     node.materialIcon?.takeIf { it.isNotEmpty() }?.let { iconName ->
                         Icon(resolveMaterialIcon(iconName), contentDescription = node.title)

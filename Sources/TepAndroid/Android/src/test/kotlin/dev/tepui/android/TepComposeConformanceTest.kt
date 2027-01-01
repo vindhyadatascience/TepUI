@@ -6022,6 +6022,20 @@ class TepComposeConformanceTest {
         assertEquals(listOf(false, true), listOf(isCut("the first"), isCut("the second")))
     }
 
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h800dp-mdpi")
+    fun theBadgeOfALinkIsAtTheEndOfItsRow() {
+        show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "navigationLink", "badgeText": "Home", "width": 300 } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "text", "text": "Wi-Fi" } }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        val title = composeRule.onNodeWithText("Wi-Fi", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val badge = composeRule.onNodeWithText("Home", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("$title $badge", badge.right.value > title.left.value + 270)
+    }
+
     /** As iOS: the symbol is as large as its frame, and a text is shortened where it says. */
     @Test
     @Config(sdk = [34], qualifiers = "w411dp-h800dp-mdpi")
