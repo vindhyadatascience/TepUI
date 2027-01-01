@@ -10284,7 +10284,6 @@ public static class Scenarios
         }
     }
 
-    /// <summary>DirectionsDemoView: layout.direction.</summary>
     /// <summary>scenes.window-direction: a window that goes from right to left has its title at the right and its buttons at the left.</summary>
     private static async Task CheckRightToLeftWindowAsync(HarnessContext ctx)
     {
@@ -10374,6 +10373,7 @@ public static class Scenarios
         window.Close();
     }
 
+    /// <summary>DirectionsDemoView: layout.direction.</summary>
     private static async Task CheckDirectionsAsync(HarnessContext ctx)
     {
         await ctx.CaptureAsync("initial");
