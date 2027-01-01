@@ -53,6 +53,17 @@ struct TepAdoptTests {
         #expect(TepAdoption.commonFolder(["D:/a/b/c.swift", "D:/a/b/d/e.swift"]) == "D:/a/b")
     }
 
+    @Test("Someone whose repository doesn't ignore builds hears of it")
+    func ignoredFolders() throws {
+        try withCopy { root in
+            func isNoted() throws -> Bool { try TepAdoption(project: "\(root)/Harvest.xcodeproj").notes.contains { $0.contains(".gitignore") } }
+            try FileManager.default.createDirectory(atPath: "\(root)/.git", withIntermediateDirectories: true)
+            #expect(try isNoted())
+            try "*.log\n/.build\n".write(toFile: "\(root)/.gitignore", atomically: true, encoding: .utf8)
+            #expect(try !isNoted())
+        }
+    }
+
     @Test("The package has what the project has, and leaves out the rest")
     func package() throws {
         try withCopy { root in

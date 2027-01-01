@@ -118,7 +118,7 @@ struct TepAdoption {
             manifest.tepuiPackage = URL(fileURLWithPath: tepuiPath).standardizedFileURL.lastPathComponent
             manifest.dependencies = [".package(path: \(Self.quoted(tepuiPath)))"]
         } else {
-            manifest.dependencies = [".package(url: \"https://github.com/vindhyadatascience/TepUI.git\", branch: \"main\")"]
+            manifest.dependencies = [TepCLI.packageDependency]
         }
 
         let entry = Self.entry(in: app.sources)
@@ -198,6 +198,7 @@ struct TepAdoption {
         }
         written.insert(TepPackageFileWrite(path: "\(root)/Package.swift", contents: manifest.text), at: 0)
         files = written
+        if !Self.ignoresBuilds(root) { notes.append("Add .build/ and dist/ to .gitignore: that is where builds and packages go.") }
         let packages = products.subtracting(appleOnly).sorted()
         summary = [
             "\(app.name): \(sourceCount) Swift files in \(parts.count == 1 ? "one module" : "\(parts.count) modules (\(parts.map(\.module).joined(separator: ", ")))")",
@@ -213,6 +214,18 @@ struct TepAdoption {
         guard let file = target.setting("INFOPLIST_FILE"), let data = FileManager.default.contents(atPath: "\(directory)/\(file)"),
               let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return [:] }
         return plist.filter { ($0.value as? String)?.contains("$(") != true }
+    }
+
+    /// Whether the folder's `.gitignore`, or one above it in the same repository, leaves SwiftPM's builds out.
+    private static func ignoresBuilds(_ root: String) -> Bool {
+        var folder = URL(fileURLWithPath: root)
+        for _ in folder.pathComponents {
+            let text = (try? String(contentsOf: folder.appendingPathComponent(".gitignore"), encoding: .utf8)) ?? ""
+            if text.split(whereSeparator: \.isNewline).contains(where: { $0.trimmingCharacters(in: ["/", " "]) == ".build" }) { return true }
+            if FileManager.default.fileExists(atPath: folder.appendingPathComponent(".git").path) { return false }
+            folder.deleteLastPathComponent()
+        }
+        return false
     }
 
     // MARK: Paths

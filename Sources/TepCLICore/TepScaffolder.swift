@@ -78,7 +78,7 @@ public enum TepScaffolder {
             tepuiPackageDecl = ".package(path: \"\(escaped)\")"
             tepuiPackageName = URL(fileURLWithPath: localPath).lastPathComponent
         } else {
-            tepuiPackageDecl = ".package(url: \"https://github.com/vindhyadatascience/TepUI.git\", branch: \"main\")"
+            tepuiPackageDecl = TepCLI.packageDependency
             tepuiPackageName = "TepUI"
         }
 
