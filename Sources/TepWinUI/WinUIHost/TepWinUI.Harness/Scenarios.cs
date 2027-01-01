@@ -5567,7 +5567,7 @@ public static class Scenarios
         ctx.Expect(choice is not null && ctx.BoundsOf(choice).Left > first.Left + first.Width / 2 && Math.Abs(first.Right - ctx.BoundsOf(choice).Right - 16) <= 1 && choice.Header is null &&
             Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(choice) == "Units", "containers.form-cards: a picker should be at the end of its card, with its title at the start and as its name");
         // A link to a page is a card too, and can be pressed anywhere.
-        var link = ctx.Find<Button>(b => VisualTreeDump.TextOf(b).Contains("Profile"));
+        var link = ctx.Find<Button>(b => VisualTreeDump.TextOf(b)?.Contains("Profile") == true);
         ctx.Expect(link is not null && Math.Abs(ctx.BoundsOf(link).Left - first.Left) <= 1 && Math.Abs(ctx.BoundsOf(link).Right - first.Right) <= 1 && Math.Abs(first.Top - ctx.BoundsOf(link).Bottom - 4) <= 1 &&
             VisualTreeDump.Walk(link).OfType<FontIcon>().Any(i => ctx.BoundsOf(i).Right > first.Right - 32), "containers.form-cards: a link should be as wide as the cards, with an arrow at its end");
         ctx.Expect(link is not null && Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(link)?.GetName() == "Profile", "containers.form-cards: a link should be called by its title");
