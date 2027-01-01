@@ -494,6 +494,7 @@ public static class Scenarios
         ["modifierorder"] = new Scenario("modifierorder", tepui_demo_create_winui_modifierorder_session, CheckModifierOrderAsync),
         ["textlayouts"] = new Scenario("textlayouts", tepui_demo_create_winui_textlayouts_session, CheckTextLayoutsAsync),
         ["textlines"] = new Scenario("textlines", tepui_demo_create_winui_textlines_session, CheckTextLinesAsync),
+        ["viewplaces"] = new Scenario("viewplaces", tepui_demo_create_winui_viewplaces_session, CheckViewPlacesAsync),
         ["everydaylists"] = new Scenario("everydaylists", tepui_demo_create_winui_everydaylists_session, CheckEverydayAsync),
         ["everydaynav"] = new Scenario("everydaynav", tepui_demo_create_winui_everydaynav_session, CheckEverydayPagesAsync),
         ["everydaycontrols"] = new Scenario("everydaycontrols", tepui_demo_create_winui_everydaycontrols_session, CheckEverydayAsync),
@@ -10354,6 +10355,28 @@ public static class Scenarios
             TepWinUIApplication.ReadAccessibility = TepWinUIApplication.ReadSystemAccessibility;
             TepWinUIApplication.SyncAccessibility();
         }
+    }
+
+    [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_viewplaces_session();
+
+    /// <summary>containers.view-places: two views in any place for views are both shown.</summary>
+    private static async Task CheckViewPlacesAsync(HarnessContext ctx)
+    {
+        var (places, missing) = (0, new List<string>());
+        for (; places < 60; places++)
+        {
+            await Task.Delay(150);
+            string Name() => ctx.All().OfType<TextBlock>().Select(t => t.Text).FirstOrDefault(t => t.StartsWith("In: "))?[4..] ?? "?";
+            if (Name() == "nothing more") break;
+            bool Shows(string text) => ctx.AllIncludingPopups().OfType<TextBlock>().Any(t => t.ActualWidth > 0 && t.ActualHeight > 0 && t.Text.Split(' ', '\n').Contains(text));
+            for (var i = 0; i < 30 && !(Shows("A") && Shows("B")); i++) await Task.Delay(50);
+            foreach (var text in new[] { "A", "B" })
+                if (!Shows(text)) missing.Add($"{text} of {Name()}");
+            if (missing.Count > 0 && missing[^1].EndsWith(Name())) await ctx.CaptureAsync("missing-" + Name().Replace(' ', '-'));
+            await ctx.InvokeButtonAsync("Next place");
+        }
+        ctx.Expect(places == 42, $"containers.view-places: all places should have been shown, not {places}");
+        ctx.Expect(missing.Count == 0, $"containers.view-places: these should be shown: {string.Join(", ", missing)}");
     }
 
     [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_textlines_session();

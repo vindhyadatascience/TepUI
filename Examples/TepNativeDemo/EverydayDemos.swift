@@ -139,4 +139,74 @@ struct TepEverydayFormDemoView: View {
 public func tepui_demo_create_winui_everydayforms_session() -> UInt64 {
     TepUIThread.withUIThread { TepWinUISessionRegistry.shared.createSession { TepEverydayFormDemoView() } } ?? 0
 }
+
+/// Two texts, A and B, in each place that takes views, one place after the other.
+struct TepViewPlacesDemoView: View {
+    @State private var number = 0
+    var body: some View {
+        VStack {
+            Button("Next place") { number += 1 }
+            shown.id(number)
+        }
+    }
+
+    @ViewBuilder private func two() -> some View { TepCore.Text("A"); TepCore.Text("B") }
+
+    private func place<V: View>(_ name: String, _ view: V) -> AnyView {
+        AnyView(VStack { TepCore.Text("In: \(name)"); view })
+    }
+
+    private var shown: AnyView {
+        switch number {
+        case 0: place("button", Button(action: {}) { two() })
+        case 1: place("toggle", Toggle(isOn: .constant(true)) { two() })
+        case 2: place("link", Link(destination: URL(string: "https://a.b")!) { two() })
+        case 3: place("navlink", NavigationStack { NavigationLink { TepCore.Text("d") } label: { two() } })
+        case 4: place("menu label", Menu { Button("x") {} } label: { two() })
+        case 5: place("stepper label", Stepper(value: .constant(1)) { two() })
+        case 6: place("slider label", Slider(value: .constant(0.5)) { two() })
+        case 7: place("progress label", ProgressView(value: 0.5) { two() })
+        case 8: place("gauge label", Gauge(value: 0.5) { two() })
+        case 9: place("labeled content", LabeledContent { two() } label: { TepCore.Text("l") })
+        case 10: place("labeled label", LabeledContent { TepCore.Text("c") } label: { two() })
+        case 11: place("label title", TepCore.Label { two() } icon: { TepCore.Image(systemName: "star") })
+        case 12: place("section header", List { Section { TepCore.Text("r") } header: { two() } })
+        case 13: place("section footer", List { Section { TepCore.Text("r") } footer: { two() } })
+        case 14: place("form section header", Form { Section { TepCore.Text("r") } header: { two() } })
+        case 15: place("form section", Form { Section("s") { two() } })
+        case 16: place("list", List { two() })
+        case 17: place("list section", List { Section { two() } })
+        case 18: place("scroll", ScrollView { two() })
+        case 19: place("scroll h", ScrollView(.horizontal) { two() })
+        case 20: place("group", Group { two() })
+        case 21: place("control group", ControlGroup { Button("x") {}; two() })
+        case 22: place("overlay", Color.red.overlay { two() })
+        case 23: place("background", Color.red.background { two() })
+        case 24: place("inset", Color.red.safeAreaInset(edge: .bottom) { two() })
+        case 25: place("navstack", NavigationStack { two() })
+        case 26: place("split", NavigationSplitView { two() } detail: { TepCore.Text("d") })
+        case 27: place("split detail", NavigationSplitView { TepCore.Text("d") } detail: { two() })
+        case 28: place("tab", TabView { Tab("t", systemImage: "star") { two() } })
+        case 29: place("toolbar item", NavigationStack { TepCore.Text("x").toolbar { ToolbarItem { two() } } })
+        case 30: place("toolbar title", NavigationStack { TepCore.Text("x").toolbar { ToolbarItem(placement: .principal) { two() } } })
+        case 31: place("unavailable", ContentUnavailableView { two() } description: { TepCore.Text("d") } actions: { Button("x") {} })
+        case 32: place("unavailable actions", ContentUnavailableView { TepCore.Text("t") } description: { TepCore.Text("d") } actions: { two() })
+        case 33: place("hsplit", HSplitView { two() })
+        case 34: place("inspector", TepCore.Text("x").inspector(isPresented: .constant(true)) { two() })
+        case 35: place("viewthatfits", ViewThatFits { HStack { two() } })
+        case 36: place("grid", Grid { GridRow { two() } })
+        case 37: place("lazyvgrid", LazyVGrid(columns: [GridItem()]) { two() })
+        case 38: place("geometry", GeometryReader { _ in two() })
+        case 39: place("anyview", AnyView(two()))
+        case 40: place("sheet", Color.red.sheet(isPresented: .constant(true)) { two() })
+        case 41: place("popover", Button("p") {}.popover(isPresented: .constant(true)) { two() })
+        default: AnyView(TepCore.Text("In: nothing more"))
+        }
+    }
+}
+
+@_cdecl("tepui_demo_create_winui_viewplaces_session")
+public func tepui_demo_create_winui_viewplaces_session() -> UInt64 {
+    TepUIThread.withUIThread { TepWinUISessionRegistry.shared.createSession { TepViewPlacesDemoView() } } ?? 0
+}
 #endif
