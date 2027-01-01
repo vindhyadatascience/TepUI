@@ -376,6 +376,8 @@ def ignored_tables():
     out = ["", "### Accepted, but ignored", "",
            "So that code compiles. An app that uses one says so once in the console of a debug build. The names are read from the code, the reasons from `ignored.txt`."]
     for kind, title in (("todo", "Possible, and not done yet"), ("none", "No equivalent")):
+        if not rows[kind]:
+            continue
         out += ["", f"**{title}**", "", "| | Only | Where | Why |" if kind == "none" else "| | Only | Where | What is missing |", "| --- | --- | --- | --- |"]
         out += [f"| `{name}` | {only} | {'all' if len(where) == 3 else ', '.join(where)} | {why} |" for (name, only, why), where in rows[kind].items()]
     return out + [""]
@@ -400,8 +402,8 @@ def render():
     for where, title in WHERE.items():
         c = counts[where]
         out.append(f"| {title} | {c['works']} | {c['shown']} | {c[None]} |")
-    out += ["", "On Android most checks use the real Compose toolkit with a stand-in for the Swift side; "
-            "those marked `device` in `evidence.txt` run a release app with the real Swift library on emulators.", ""]
+    out += ["", "On Android most parts are checked with a release app and the real Swift library on emulators (`device` in `evidence.txt`), "
+            "the others with the real Compose toolkit and a stand-in for the Swift side.", ""]
     gaps = [(e["symbol"], g) for e in entries for g in data.get(e["symbol"], empty)["gaps"]]
     out += ["## Known gaps", "", "| | Where | What |", "| --- | --- | --- |"]
     out += [f"| `{symbol}` | {'all' if where == 'all' else WHERE[where]} | {text} |" for symbol, (where, text) in gaps]

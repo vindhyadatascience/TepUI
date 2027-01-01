@@ -20,6 +20,8 @@ GPUView(TriangleRenderer.self, scene: speed, isPaused: !turns) { error in proble
 | Linux | drawn off screen and copied to a `GtkPicture` | a software driver only |
 | Windows | Direct3D 12 in a `SwapChainPanel`, 60 frames a second at 3840 x 2160 | AMD Radeon 740M |
 
+On Windows only x64 works for now, not ARM64.
+
 ## Add it to an app
 
 It is a package of its own, so that apps without it don't download wgpu-native. Use it from a checkout of TepUI, as SwiftPM

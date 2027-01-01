@@ -85,8 +85,8 @@ struct TepCLITests {
                 "docker --version": TepCommandResult(exitCode: 0, stdout: "Docker version 28.0\n"),
                 "xcodebuild -version": TepCommandResult(exitCode: 0, stdout: "Xcode 26.0\n"),
             ],
-            files: ["/mock/ndk"],
-            env: ["ANDROID_NDK_HOME": "/mock/ndk"]
+            files: ["/mock/ndk", "/mock/jdk", "/mock/jdk/bin/java"],
+            env: ["ANDROID_NDK_HOME": "/mock/ndk", "JAVA_HOME": "/mock/jdk"]
         )
 
         var outLines: [String] = []
@@ -180,6 +180,8 @@ struct TepCLITests {
 
         #expect(cli.run(arguments: ["build", "--target", "windows", "--arch", "x86_64", "--product", "TepApp", "--dry-run"]) == 0)
         #expect(out.last?.contains("x86_64-unknown-windows-msvc") == true)
+        #expect(cli.run(arguments: ["build", "--target", "android", "--swift-toolchain", "6.4.4", "--dry-run"]) == 0)
+        #expect(out.last?.contains("swiftly run +6.4.4 swift build") == true)
     }
 
     @Test("tepui package plans macOS universal .app/.dmg, iOS/Simulator universal, Android multi-ABI APK/AAB, and Linux .deb/AppImage")
@@ -208,6 +210,7 @@ struct TepCLITests {
         #expect(macPlan.generatedFiles[0].contents.contains("<key>CFBundleIconFile</key>"))
         #expect(macPlan.commands.contains { $0.executable == "cp" && $0.arguments.contains("/tmp/dist/CounterDemo.app/Contents/Resources/CounterDemo.icns") })
         #expect(macPlan.commands.contains { $0.executable == "lipo" })
+        #expect(macPlan.commands.contains { $0.executable == "find" && $0.arguments.contains("/tmp/dist/CounterDemo.app/Contents/Resources/") })
         #expect(macPlan.commands.contains { $0.executable == "codesign" })
         #expect(macPlan.commands.contains { $0.executable == "hdiutil" })
 

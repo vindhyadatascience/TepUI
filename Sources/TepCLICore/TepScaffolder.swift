@@ -294,15 +294,22 @@ public enum TepScaffolder {
         # Build, install and open on an attached Android device or emulator
         tepui run --target android
 
-        # Package an APK
+        # Package an APK. Without a key it is unsigned, and no device installs it: TepUI's docs/Packaging.md says more.
         tepui package --target android
 
         # Package a portable ZIP, on Windows
         tepui package --target windows --format zip
 
-        # Package macOS universal .app/.dmg
-        tepui package --target macos --arch universal --format dmg --product \(name)
+        # Package a .deb (or flatpak, appimage), on Linux, or on a Mac with Docker
+        tepui package --target linux --format deb --product \(name) --bundle-id \(options.bundleID)
+
+        # Package a .dmg for Apple and Intel processors, on a Mac
+        tepui package --target macos --arch universal --format dmg --product \(name) --bundle-id \(options.bundleID)
         ```
+
+        `tepui` comes from a clone of [TepUI](https://github.com/vindhyadatascience/TepUI): `swift build --product tepui`.
+        `tepui doctor` says what is missing on this computer, and
+        [Getting Started](https://github.com/vindhyadatascience/TepUI/blob/main/docs/GettingStarted.md) what each platform needs.
         """
 
         let agentsMD = """
@@ -322,16 +329,15 @@ public enum TepScaffolder {
         # Check installed toolchains & cross-compilation SDKs
         tepui doctor
 
-        # Build & test natively on host
+        # Build for the computer you are on
         swift build
-        swift test
 
         # Cross-compile shared UI & native bridge for Android ARM64
         tepui build --target android --arch arm64 --product \(name)Bridge
 
         # Package distributable artifacts (add --dry-run to inspect steps)
         tepui package --target macos --arch universal --format dmg --product \(name) --dry-run
-        tepui package --target windows --arch x86_64 --format nsis --product \(name)Bridge --dry-run
+        tepui package --target windows --format nsis --product \(name)Bridge --dry-run   # on Windows
         tepui package --target linux --arch x86_64 --format appimage --product \(name) --dry-run
         ```
 

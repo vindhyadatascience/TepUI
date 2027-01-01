@@ -111,7 +111,7 @@ jobs:
           GDK_DISABLE: gl,vulkan
         shell: bash
         run: G_DEBUG=fatal-criticals xvfb-run -a python3 Tools/nowarnings.py swift test --event-stream-output-path "$RUNNER_TEMP/swift-test.jsonl"
-      - name: Live GTK4 + libadwaita conformance harness (25 scenarios under Xvfb)
+      - name: Live GTK4 + libadwaita conformance harness (under Xvfb)
         run: |
           SWIFT_BACKTRACE=enable=no G_DEBUG=fatal-criticals xvfb-run -a swift run GTK4Harness --scenario all --out "$RUNNER_TEMP/gtk4-harness"
       - name: The scorecard is up to date, and the checks it names for Linux passed

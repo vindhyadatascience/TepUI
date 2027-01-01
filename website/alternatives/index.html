@@ -37,8 +37,10 @@
 <p class="note">From the projects’ own pages, read on December 30, 2026. Something out of date? <a href="https://github.com/vindhyadatascience/TepUI/issues">Tell us</a></p>
 
 <h2>TepUI or Skip</h2>
-<p>Both keep Apple’s SwiftUI on iPhone and show Jetpack Compose on Android. Skip is for iPhone and Android, and is further along there. It is free and open source since version 1.7.</p>
-<p>Choose TepUI if the same app should also run on Windows and Linux, or in windows on Android’s desktop. TepUI is early: its API can still change, and there is no tagged release yet.</p>
+<p>Both keep Apple’s SwiftUI on iPhone and show Jetpack Compose on Android. They differ in how much of an interface you write once.</p>
+<p>Skip has <a href="https://skip.dev/docs/modules/skip-ui/">a list of what it supports on Android</a>, and says: “Anything not listed here is likely not supported.” On January 1, 2027, <code>Canvas</code>, <code>Charts</code>, <code>.commands</code>, <code>.keyboardShortcut</code> and <code>.matchedGeometryEffect</code> weren’t in it. For what is missing you write code for Android, in SwiftUI or Compose. The more of SwiftUI an app uses, the closer that comes to a second interface that is also in Swift.</p>
+<p>TepUI is meant for one interface on every system, and has all five of these. Most existing apps still need changes before they run, and <a href="../docs/documentation/tepui/compatibility_matrix">what works where</a> says how much of some compiles unchanged, and which gaps are known.</p>
+<p>Choose TepUI if the same interface should run on Android, Windows and Linux, or in windows on Android’s desktop. Skip has been used in apps for longer, and is free and open source since version 1.7. TepUI is early: its API can still change, and there is no tagged release yet.</p>
 
 <h2>TepUI, SwiftCrossUI or SwiftOpenUI</h2>
 <p>SwiftCrossUI has an API of its own that is close to SwiftUI. You import SwiftCrossUI instead of SwiftUI, also on Apple’s systems, where it uses AppKit and UIKit. That suits a new app that wants one implementation everywhere.</p>

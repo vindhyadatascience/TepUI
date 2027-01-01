@@ -297,12 +297,13 @@ public enum TepDoctor {
         // 3. Android NDK + Gradle + JDK (checks env vars first, then standard SDK locations)
         let ndkPath = discoverAndroidNDK(runner: runner)
         let ndkPresent = ndkPath != nil
+        let java = discoverJavaHome(runner: runner)
         checks.append(TepDoctorCheck(
             id: "android",
             title: "Android Cross-Build (arm64-v8a / x86_64)",
-            status: (hasAndroidSDK && ndkPresent) ? .ok : (hasAndroidSDK || ndkPresent ? .warning : .missing),
-            detail: "Swift Android SDK: \(hasAndroidSDK ? "installed" : "missing"), Android NDK: \(ndkPath ?? "missing")",
-            hint: "Run `tepui sdk install android` and install Android NDK r27+ (or export ANDROID_NDK_HOME)"
+            status: (hasAndroidSDK && ndkPresent && java != nil) ? .ok : (hasAndroidSDK || ndkPresent ? .warning : .missing),
+            detail: "Swift Android SDK: \(hasAndroidSDK ? "installed" : "missing"), Android NDK: \(ndkPath ?? "missing"), JDK: \(java ?? "missing")",
+            hint: "It needs `tepui sdk install android`, Android NDK r27+ (or ANDROID_NDK_HOME) and JDK 17+ (or JAVA_HOME)"
         ))
 
         // 4. Windows cross-packaging (makensis; the app's library is built on Windows)

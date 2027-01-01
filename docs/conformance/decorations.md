@@ -16,8 +16,8 @@ Entry points: `tepui_demo_create_winui_decor_session`, `tepui_demo_create_androi
 
 Modifier order matters: TepCore sends `paddingInsideBackground` (padding applied before
 `.background`). On WinUI, panels and controls take Background/CornerRadius/Padding directly; text,
-images and icons are wrapped in a Border. Only one padding and one background per view are
-modeled (nested `.padding().background().padding().background()` keeps the innermost of each).
+images and icons are wrapped in a Border. A second padding or
+background gets a box of its own around the first.
 
 `.shadow` on WinUI is a composition `DropShadow` on a layer behind the view, with `BlurRadius`
 twice SwiftUI's radius. Its mask is the view's background with its corners if it has one,

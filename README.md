@@ -19,9 +19,9 @@ On Apple platforms your app uses Apple's own SwiftUI, with nothing in between. E
 | **iOS, iPadOS, macOS** | Apple's SwiftUI | Your code, unchanged |
 | **Linux** | GTK4 + libadwaita | Checked in CI against live widgets ([details](Sources/TepGTK/README.md)) |
 | **Android 9 and later**, phones, tablets and [the desktop](#android-on-the-desktop) | Jetpack Compose, Material 3 | Checked in CI with Compose, and with a release app on emulators ([details](Sources/TepAndroid/README.md)) |
-| **Windows 10 and 11** | WinUI 3 | Checked in CI against live controls ([details](Sources/TepWinUI/README.md#status-december-2026)) |
+| **Windows 10 and 11** | WinUI 3 | Checked in CI against live controls ([details](Sources/TepWinUI/README.md#status)) |
 
-**[What works where](docs/conformance/COMPATIBILITY_MATRIX.md)** goes through 165 parts of SwiftUI on each platform. Every claim there names a check, and CI fails if that check didn't run and pass. It also lists the known gaps, what is untested, and how much of 26 existing apps compiles unchanged.
+**[What works where](docs/conformance/COMPATIBILITY_MATRIX.md)** goes through more than 160 parts of SwiftUI on each platform. Every claim there names a check, and CI fails if that check didn't run and pass. It also lists the known gaps, what is untested, and how much of 26 existing apps compiles unchanged.
 
 ## Android on the desktop
 
@@ -126,4 +126,4 @@ Reports of what breaks help most right now. [CONTRIBUTING.md](CONTRIBUTING.md) s
 
 ## License & Attribution
 
-Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for acknowledgments of Skip, SwiftCrossUI, `swift-winrt`, and Adwaita for Swift, and for the bundled Fluent UI System Icons (MIT). TepUI is an independent project and is not affiliated with Skip Tools, Inc.
+Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for acknowledgments of Skip, SwiftCrossUI, `swift-winrt`, Adwaita for Swift and SwiftOpenUI, and for the bundled Fluent UI System Icons (MIT). TepUI is an independent project and is not affiliated with Skip Tools, Inc.

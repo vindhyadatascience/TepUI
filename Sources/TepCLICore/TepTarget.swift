@@ -43,7 +43,7 @@ public enum TepTargetOS: String, CaseIterable, Equatable, Hashable, Sendable, Co
         case .windows: return "nsis"
         case .linux: return "deb/appimage"
         case .macos: return "app/dmg"
-        case .ios: return "ipa"
+        case .ios: return "app"
         case .iosSimulator: return "app"
         case .android: return "apk/aab"
         }
@@ -195,7 +195,7 @@ public struct TepTargetSpec: Equatable, Hashable, Sendable, Codable {
             swiftTriple: "arm64-apple-ios",
             swiftSDKID: nil,
             abiName: "ios-arm64",
-            packageFormat: "ipa"
+            packageFormat: "app"
         ),
         TepTargetSpec(
             os: .iosSimulator,

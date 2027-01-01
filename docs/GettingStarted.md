@@ -197,7 +197,7 @@ folder, as resources are.
 
 ---
 
-### Option B (Zero Target Manifest Changes): Swift `-module-alias SwiftUI=TepUI`
+### Option B (What `tepui init` Sets Up for New Apps): Swift `-module-alias SwiftUI=TepUI`
 
 If your build system or SwiftPM target already depends directly on `TepUI` (rather than the `SwiftUI` shim product) and you want `import SwiftUI` in source files to bind to `TepUI` on non-Apple targets, use Swift's built-in `-module-alias` compiler flag:
 
@@ -232,12 +232,12 @@ swift build \
 
 > **When to prefer Option A vs. Option B:**
 > - Use **Option A (`SwiftUI` shim product)** for reusable SwiftPM libraries—SwiftPM forbids packages that use `.unsafeFlags` from being depended on by versioned downstream packages.
-> - Use **Option B (`-module-alias SwiftUI=TepUI`)** for top-level app executables, CMake/Bazel builds, or quick prototyping where you want to test an existing `import SwiftUI` target against `TepUI` directly from the command line without editing `Package.swift`.
+> - Use **Option B (`-module-alias SwiftUI=TepUI`)** for apps, CMake/Bazel builds, or where you want to test an existing `import SwiftUI` target against `TepUI` directly from the command line without editing `Package.swift`.
 > - **Never pass `-module-alias SwiftUI=TepUI` on Apple platforms** unless you also define `-DTEPUI_FORCE_DESKTOP` for headless testing; on macOS/iOS you want Apple's own `SwiftUI`.
 
 ---
 
-### Option C (Recommended for New Cross-Platform Apps): `import TepUI` + `TepAdaptive`
+### Option C (For Files That Use `TepAdaptive`): `import TepUI` + `TepAdaptive`
 
 If you want shared adaptive UI components (`AdaptiveShell`, `AdaptiveTable`, `AdaptiveActionBar`, `PlatformCapabilities`) that automatically adapt between desktop sidebars/tables/command bars and mobile tab/navigation chrome without `#if` forks:
 
@@ -380,8 +380,6 @@ To set up a package by hand, or to show TepUI in a WinUI app of your own:
 2. On the WinUI UI thread, either subclass `TepWinUIApplication` (overriding `NativeLibraryName` for your DLL) or build [TepWinUI.Launcher](../Sources/TepWinUI/WinUIHost/TepWinUI.Launcher) with `dotnet build` and run `TepWinUI.Launcher.exe --dll MyApp.dll --entry my_app_create_session`. Both call `TepWinUINativeBridge.Preload()` on the UI thread, wire `RegisterWakeupCallback` to `DispatcherQueue.TryEnqueue(() => bridge.DrainPending())` for `.task`/`AsyncImage`/`Task { @MainActor }`, and connect live resize (`viewportSize`, `onGeometryChange`), theme sync, multi-window (`openWindow`), `openURL`, and Windows Clipboard automatically.
 3. Every UI interaction runs a single-hop C-ABI call (`tepui_winui_dispatch_event`) that mutates Swift state, reconciles minimal diffs, and updates authentic `Microsoft.UI.Xaml` controls on WinUI's `DispatcherQueue`.
 
-Or, to bypass .NET entirely and build pure-Swift WinRT bindings, run [Tools/winui-projections/generate-winrt.ps1](../Tools/winui-projections/generate-winrt.ps1) against your installed Windows App SDK NuGet package.
-
 ### Android (Jetpack Compose Material 3)
 
 An app made with `tepui init` has a Gradle project in its `Android` folder. To add one to a Swift package you
@@ -478,4 +476,4 @@ If the app builds but stops at launch with a missing symbol, SwiftPM has kept an
 1. **Baseline Compile:** Add the conditional `SwiftUI` shim product (Option A) and run `swift build` on Linux/Windows/Android to identify Apple-only framework imports (`AppKit`, `UIKit`, `CoreData`, etc.).
 2. **Isolate Platform Services:** Work through [Moving off Apple-only frameworks](AppleFrameworks.md) for each import that has no stand-in. Keep pure Swift domain models, networking, persistence (`@AppStorage`), and state (`@Observable`) shared across all platforms.
 3. **Adopt `TepAdaptive` Incrementally:** Replace heavily `#if os(...)`-branched navigation containers, toolbars, and wide-screen data tables with `AdaptiveShell`, `AdaptiveActionBar`, and `AdaptiveTable`.
-4. **Package & Ship:** Follow [docs/Packaging.md](Packaging.md) to build signed macOS `.app`, Windows MSIX / self-contained ZIP, Linux Flatpak / AppImage, and Android AAR / APK bundles.
+4. **Package & Ship:** Follow [docs/Packaging.md](Packaging.md) to make a macOS `.dmg`, a Windows installer or ZIP, a Linux `.deb`, AppImage or Flatpak, and an Android APK or app bundle.

@@ -220,7 +220,7 @@ Keep a record of purchases on your own server if people should have them on ever
 | **AVFoundation** | a service for recording, editing or custom playback: Media3 and CameraX on Android, `MediaPlayer` and `MediaCapture` on Windows, GStreamer on Linux |
 | **PDFKit**, `UIGraphicsPDFRenderer` | show a PDF by opening it in the system's viewer. To make one, use a service: `PdfDocument` on Android, Cairo on Linux; on Windows use a library |
 | **Metal**, **MetalKit** | [TepWebGPU](../Packages/TepWebGPU/README.md), an optional package: a renderer in Swift and WGSL for all platforms. A view of your own can host `GtkGLArea` on Linux, a `SurfaceView` or `TextureView` on Android and a `SwapChainPanel` on Windows, with a [`TepNativeViewRepresentable`](#uikit-and-appkit). Shaders in Metal's language have to be written again |
-| **SwiftUI shaders** (`colorEffect`, `layerEffect`, `distortionEffect`) | not covered yet. `saturation`, `brightness`, `contrast`, `hueRotation`, `colorInvert`, gradients and `Canvas` need no shader |
+| **SwiftUI shaders** (`colorEffect`, `layerEffect`, `distortionEffect`) | compile, but have no effect: they are written in Metal's language. [TepWebGPU](../Packages/TepWebGPU/README.md) draws with shaders on every platform. `saturation`, `brightness`, `contrast`, `hueRotation`, `colorInvert`, gradients and `Canvas` need no shader |
 | **`TextRenderer`**, `Text.customAttribute` | work, also animated: the host says where the characters are, and a `Canvas` draws them. The context's filters, such as `blur`, have no effect |
 | **`TextEditor` for an `AttributedString`** | works, with selections, typing attributes and formatting definitions |
 | **Find and replace** (`.findNavigator`) | a bar over the text editors in the view, or under them on a phone. The app has the button or menu item that opens it: no key opens it by itself. |
@@ -270,7 +270,7 @@ if the class is based on `NSObject` or `UIResponder`. TepUI creates it once and 
 | Called | Where |
 | --- | --- |
 | `willFinishLaunching`, `didFinishLaunching` (without options), `configurationForConnecting` and the scene delegate's `willConnectTo` | everywhere |
-| becoming active, resigning, entering the background and foreground, for the app and its scene | Linux and Android |
+| becoming active, resigning, entering the background and foreground, for the app and its scene | everywhere |
 | `applicationWillTerminate` | Linux, and Windows, as the last window goes |
 | `applicationShouldTerminate`, with `reply(toApplicationShouldTerminate:)` for later | Linux, when the main window closes; Windows, when the last window closes; both, and Android, for `NSApplication.shared.terminate(_:)` |
 
@@ -294,7 +294,7 @@ play.
 `AVAudioPlayer` comes with `TepAVKit`. It plays, pauses, repeats, and tells its delegate of the end; it has no `duration` and
 no levels. On Linux the kinds of files depend on the GStreamer plug-ins of the computer.
 
-**Pictures of views.** `ImageRenderer` draws on Linux and Android; on Windows its images are nil. On Android it needs a
+**Pictures of views.** `ImageRenderer` draws on Linux, Android and Windows. On Android it needs a
 window of the app, and what loads later, such as `AsyncImage`, isn't in the picture. `render` draws pixels.
 
 **One property that SwiftUI has no word for.** `.nativeControl("name")` hands the control behind a standard view to code of
@@ -474,11 +474,8 @@ It reads comparisons, `BEGINSWITH`, `ENDSWITH`, `CONTAINS`, `LIKE` and `MATCHES`
 | Error | Fix |
 | --- | --- |
 | `Color` has no member `searchBox` | Xcode makes these names from the asset catalog. Elsewhere TepUI's plugin does: add `TepResourceSymbols` to the target that has the catalog (see "`Color.searchBox`" in GettingStarted.md) |
-| cannot find `LocalizedStringResource` or `NSItemProvider` | add `import SwiftUI` to the file (`strata-r6o`) |
+| cannot find `LocalizedStringResource` or `NSItemProvider` | add `import SwiftUI` to the file |
 | unknown attribute `Observable`, or `URLSession` is unavailable | see [Files that import only Foundation](GettingStarted.md#files-that-import-only-foundation) |
-| cannot find `PrimitiveButtonStyle` | use `ButtonStyle` if the style only changes how the button looks (`strata-7i6`) |
-| `$value` of a `@FocusedBinding` not found | read `value`, and build a `Binding` from it (`strata-7i6`) |
-| `scaleEffect(CGSize)` | `scaleEffect(x:y:)` (`strata-7i6`) |
 | a style or view inside `#if os(iOS)` isn't found | the file has a branch for iOS and one for macOS, and the others fall through. Give the shared branch no condition |
 
 ## Parts of SwiftUI for Apple's hardware and services

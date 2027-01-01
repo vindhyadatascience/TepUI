@@ -32,7 +32,9 @@ entry point, so the same view runs on every target.
 | [Containers, splits & presentations](containers.md) | `containers.*` (`NavigationView`, `Tab` / `TabSection`, `.inspector`, `.refreshable`, `.swipeActions`, `ScrollViewReader`, `OutlineGroup`, `HSplitView` / `VSplitView`, `EditButton` / `.onDelete` / `.onMove`, `LazyHStack`, `Layout`, `AnyLayout`, `CGAffineTransform`, `.ignoresSafeArea`, `.fullScreenCover`, `.fileImporter` / `.fileExporter`, `ShareLink`) | `TepContainersDemoView` | `containers` |
 | [Scenes, media & animators](scenes.md) | `scenes.*` (`Window`, `Settings`, `DocumentGroup`, `MenuBarExtra`, `SidebarCommands`, `ScenePhase`, `#Preview`, `MultiDatePicker`, `PasteButton`, `RenameButton`, `AsyncImage`, `PhaseAnimator` / `KeyframeAnimator`, `.visualEffect` / `.scrollTransition`, `ImageRenderer`, `Material`, `Asset Catalog`, `TepNativeViewRepresentable`) | `TepScenesAndMediaDemoView` | `scenes` |
 
-The Showcase (`showcase`) and the counter demo (`demo`) are broader smoke scenarios.
+The Showcase (`showcase`) and the counter demo (`demo`) are broader smoke scenarios. These are the main ones; for all, see
+`allScenarios` in [GTK4HarnessMain.swift](../../Examples/GTK4Harness/GTK4HarnessMain.swift) and the Windows job in
+[ci.yml](../../.github/workflows/ci.yml).
 
 ## What works where
 
@@ -55,10 +57,10 @@ python3 Tools/compatibility/scorecard.py corpus /tmp/apps --build "$(swift build
 `GTK4Harness` opens every shared demo view inside a real `AdwWindow` under Xvfb, pumps `GMainLoop`
 until layout allocation completes, checks real pixel bounds (`gtk_widget_compute_bounds`), drives
 native GObject interactions, and writes Cairo PNG screenshots (`<scenario>.png`) and native widget
-tree dumps (`<scenario>.tree.txt`). CI runs all 25 scenarios with `G_DEBUG=fatal-criticals`.
+tree dumps (`<scenario>.tree.txt`). CI runs all scenarios with `G_DEBUG=fatal-criticals`.
 
 ```bash
-G_DEBUG=fatal-criticals xvfb-run -a swift run GTK4Harness --scenario all --out /tmp/gtk4-harness
+GSK_RENDERER=cairo GDK_DISABLE=gl,vulkan G_DEBUG=fatal-criticals xvfb-run -a swift run GTK4Harness --scenario all --out /tmp/gtk4-harness
 ```
 
 ## Running the WinUI 3 harness

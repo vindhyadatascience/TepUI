@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GITHUB = "https://github.com/vindhyadatascience/TepUI"
 SITE = "https://tepuiui.com"
-GUIDES = [*sorted((ROOT / "docs").glob("*.md")), ROOT / "docs/conformance/COMPATIBILITY_MATRIX.md"]
+GUIDES = [*sorted((set((ROOT / "docs").glob("*.md")) - {ROOT / "docs/Releasing.md"})), ROOT / "docs/conformance/COMPATIBILITY_MATRIX.md"]
 FENCE = re.compile(r"(^```.*?^```$)", re.M | re.S)
 
 

@@ -8,7 +8,6 @@ import UniformTypeIdentifiers
 public enum TepPackageFormat: String, CaseIterable, Equatable, Hashable, Sendable, Codable {
     case app
     case dmg
-    case ipa
     case apk
     case aab
     case deb
@@ -24,7 +23,7 @@ public enum TepPackageFormat: String, CaseIterable, Equatable, Hashable, Sendabl
     public static func defaultFormat(for os: TepTargetOS) -> TepPackageFormat {
         switch os {
         case .macos: return .app
-        case .ios: return .ipa
+        case .ios: return .app
         case .iosSimulator: return .app
         case .android: return .apk
         case .linux: return .deb
@@ -360,7 +359,7 @@ public enum TepPackagePlanner {
 
         commands.append(TepPlannedCommand(
             executable: "mkdir",
-            arguments: iconPath != nil ? ["-p", macOSDir, resourcesDir] : ["-p", macOSDir],
+            arguments: ["-p", macOSDir, resourcesDir],
             description: "Create macOS .app bundle directory structure"
         ))
 
@@ -386,10 +385,22 @@ public enum TepPackagePlanner {
             ))
         }
 
+        // What the package's targets have as resources, for `Bundle.module`. They are the same for each processor.
+        if let only = sliceBinaries.first {
+            let built = (only as NSString).deletingLastPathComponent
+            commands.append(TepPlannedCommand(
+                executable: "find",
+                arguments: ["-H", built, "-maxdepth", "1", "-name", "*.bundle", "-exec", "cp", "-R", "{}", resourcesDir + "/", ";"],
+                description: "Copy the resources of the package's targets"
+            ))
+        }
+
         let identity = options.signingIdentity ?? "-"
+        // Apple notarizes only what is signed with both.
+        let forNotary = identity == "-" ? [] : ["--options", "runtime", "--timestamp"]
         commands.append(TepPlannedCommand(
             executable: "codesign",
-            arguments: ["--force", "--deep", "--sign", identity, appBundle],
+            arguments: ["--force", "--deep"] + forNotary + ["--sign", identity, appBundle],
             description: "Sign macOS .app bundle (\(identity == "-" ? "ad-hoc" : identity))"
         ))
 
@@ -422,7 +433,7 @@ public enum TepPackagePlanner {
         options: TepPackageOptions,
         specs: [TepTargetSpec]
     ) throws -> TepPackagePlan {
-        guard options.format == .app || options.format == .ipa else {
+        guard options.format == .app else {
             throw TepPackageError.unsupportedFormat(os: options.targetOS, format: options.format)
         }
 
@@ -642,7 +653,7 @@ public enum TepPackagePlanner {
             Priority: optional
             Architecture: \(debArch)
             Depends: libc6, libgtk-4-1 (>= 4.10), libadwaita-1-0 (>= 1.5), ca-certificates
-            Maintainer: TepUI Packager <packager@localhost>
+            Maintainer: \(options.windowsPublisher) <packager@localhost>
             Description: \(options.appName) built with TepUI (GTK4 + libadwaita)
             """
             let launcherScript = """
@@ -1074,7 +1085,7 @@ public enum TepPackager {
             // On Swift 6.4 SwiftBuild, executables can land under out/Products/<Config> instead of
             // <triple>/<config>, so resolve missing macOS slice binary paths dynamically before lipo/cp.
             var cmd = rawCmd
-            if options.targetOS == .macos && (rawCmd.executable == "lipo" || rawCmd.executable == "cp") {
+            if options.targetOS == .macos && ["lipo", "cp", "find"].contains(rawCmd.executable) {
                 let scratchRoot = "\(options.outputDir)/.tepui-scratch/macos"
                 let resolvedArgs = rawCmd.arguments.map { arg -> String in
                     guard arg.hasPrefix(scratchRoot), !fm.fileExists(atPath: arg) else { return arg }
@@ -1083,7 +1094,8 @@ public enum TepPackager {
                        let found = findBuilt(
                            options.product, configuration: options.configuration, under: "\(scratchRoot)/\(archDir)", executable: true
                        ) {
-                        return found
+                        // `find` looks through the folder that has the program.
+                        return rawCmd.executable == "find" ? (found as NSString).deletingLastPathComponent : found
                     }
                     return arg
                 }
