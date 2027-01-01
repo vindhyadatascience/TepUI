@@ -1022,7 +1022,7 @@ internal fun TepRenderNode(
         "text" -> {
             val density = LocalDensity.current
             val glyphShadow = if (usesTextGlyphShadow) {
-                val radiusPx = with(density) { (node.shadowRadiusDp ?: 0f).dp.toPx() * 2f }
+                val radiusPx = with(density) { node.shadowRadiusDp.dp.toPx() * 2f }
                 val offsetX = with(density) { (node.shadowXDp ?: 0f).dp.toPx() }
                 val offsetY = with(density) { (node.shadowYDp ?: 0f).dp.toPx() }
                 Shadow(
