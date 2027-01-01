@@ -235,7 +235,9 @@ Colors, images, fonts, paths, the clipboard and haptics have stand-ins that come
 [adoption skill](../.agents/skills/tepui-adopt/SKILL.md) shows how. For the rest:
 
 `UIPasteboard` and `NSPasteboard` take texts, links and images (PNG, JPEG, GIF or WebP) to and from other programs, as
-`PasteButton`, `.copyable` and `.pasteDestination` do. On Windows other programs get the text only, so far.
+`PasteButton`, `.copyable` and `.pasteDestination` do. On Windows and Linux, `NSPasteboard` also gives the HTML that another
+program copied with a text or an image, as `string(forType: .html)`. Copied files come from TepUI's own
+`await NSPasteboard.general._files()`, as not every system can read them at once; `_hasFiles` tells whether there are any.
 `setItems(_:options:)` lets a text expire. A `localOnly` one stays out of the clipboard's history and off other devices on
 Windows; Android doesn't show it when it is copied, and clipboard managers that follow KDE's hint for passwords skip it on
 Linux. On Android an app in the background can't clear the clipboard: the text goes once the app is in front again.
