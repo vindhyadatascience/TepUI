@@ -1034,11 +1034,15 @@ def screens_of_the_first_half():
     # The map is 300 dp wide and high, and its tiles are larger.
     whole = Picture({"map": [middle - 150 * dp, top - 150 * dp, middle + 150 * dp, top + 150 * dp]})
     whole.shows("map tiles larger than the map meet", "map", *[
-        (x, y, "cyan") for step in range(1, 24) for x, y in ((0.03, step / 25), (step / 25, 0.03), (0.97, step / 25 * 0.9), (step / 25, 0.8))])
+        (x, y, "cyan") for step in range(1, 24) for x, y in ((0.03, step / 25), (step / 25, 0.65), (0.97, 0.45 + step / 60), (step / 25, 0.8))])
+    beside_the_sign = Picture({"button": bounds(find("Zoom in"))}).at("button", 0.25, 0.5)
+    check("the map doesn't show through its buttons", beside_the_sign != "cyan", beside_the_sign)
     shell(f"input tap {int(middle)} {int(top - 22 * dp)}")
     expect("a marker can be chosen", "map falls still start")
     shell(f"input swipe {int(middle + 80 * dp)} {int(top + 60 * dp)} {int(middle - 80 * dp)} {int(top + 60 * dp)} 400")
     expect("dragging moves the map", "map falls moved east")
+    tap("Zoom in")
+    expect("and a button shows less of the world", "near")
     credit = find("© Test maps", seconds=5)
     check("the credit of the map's makers is on it", credit is not None)
     check("a link is as large as its label", credit is not None and bounds(credit)[3] - bounds(credit)[1] < 30 * dp)
