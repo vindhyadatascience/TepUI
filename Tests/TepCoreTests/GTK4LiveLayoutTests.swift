@@ -1266,6 +1266,23 @@ extension GTK4LiveBackendTests {
         #expect(try abs(text("last").midY - bar.midY - one) <= 1)
     }
 
+    @Test("The text below a headline is smaller than the text of the page")
+    func liveSubheadline() throws {
+        let session = GTK4HarnessSession(title: "Styles", width: 300, height: 200)
+        defer { session.close() }
+        let backend = session.backend
+        guard backend.isLiveDisplayActive else { return }
+        #expect(session.mountAndPresent(VStack {
+            Text("Words").font(.body)
+            Text("Words").font(.subheadline)
+        }))
+        session.pump(ticks: 10)
+        func width(_ font: Font) throws -> CGFloat {
+            backend.livePlace(of: try #require(backend.liveWidgets.first { $0.value.properties.font == font }?.key)).width
+        }
+        #expect(try width(.subheadline) < width(.body))
+    }
+
     @Test("A text editor is as low as its frame, and a link starts where the text above it does")
     func liveLowTextEditor() throws {
         let session = GTK4HarnessSession(title: "Editor", width: 300, height: 400)
@@ -1276,6 +1293,7 @@ extension GTK4LiveBackendTests {
             TextEditor(text: .constant("one")).frame(height: 40).accessibilityIdentifier("low")
             TextEditor(text: .constant("two")).frame(height: 70).accessibilityIdentifier("middle")
             TextEditor(text: .constant("three")).frame(maxHeight: 50).accessibilityIdentifier("most")
+            TextEditor(text: .constant("four")).border(.gray).padding(5).frame(height: 50).accessibilityIdentifier("bordered")
             Text("text").accessibilityIdentifier("text")
             Link("link", destination: URL(string: "https://example.com")!).accessibilityIdentifier("link")
         }))
@@ -1286,6 +1304,7 @@ extension GTK4LiveBackendTests {
         let heights = try ["low", "middle", "most"].map { try backend.livePlace(of: handle($0)).height }
         // A limit is without the editor's own border.
         #expect(heights == [40, 70, 52])
+        #expect(try backend.livePlace(of: handle("bordered")).height <= 50)
         #expect(try backend.livePlace(of: handle("link")).minX == backend.livePlace(of: handle("text")).minX)
         #expect(try backend.livePlace(of: handle("link")).width < 40)
     }

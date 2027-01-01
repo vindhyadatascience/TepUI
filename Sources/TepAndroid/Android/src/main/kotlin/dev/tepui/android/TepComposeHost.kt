@@ -1520,6 +1520,23 @@ internal fun TepRenderNode(
                             }
                             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, content = options)
                         }
+                    } else if (LocalTepInHorizontalRow.current && node.widthDp == null && node.maxWidthDp == null && !node.fillMaxWidth) {
+                        // Beside other views a field would leave them no room.
+                        Box(baseModifier) {
+                            val name = node.title.orEmpty()
+                            OutlinedButton(
+                                onClick = { expanded = true }, enabled = !node.isDisabled, contentPadding = PaddingValues(start = 16.dp, end = 8.dp),
+                                modifier = Modifier.semantics {
+                                    role = Role.DropdownList
+                                    if (name.isNotEmpty()) contentDescription = name
+                                    stateDescription = currentLabel
+                                },
+                            ) {
+                                Text(currentLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                            }
+                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, content = options)
+                        }
                     } else ExposedDropdownMenuBox(
                         expanded = expanded,
                         onExpandedChange = { if (!node.isDisabled) expanded = !expanded },
@@ -3690,7 +3707,7 @@ private fun TepImageNode(
         val points = bitmap.asAndroidBitmap().pointsPerPixel
         // Only the shape of a template counts.
         val colorFilter = if (node.isTemplateImage) ColorFilter.tint(
-            node.foregroundColor?.resolve(colorScheme) ?: node.tintColor?.resolve(colorScheme) ?: LocalContentColor.current,
+            node.foregroundColor?.resolve(colorScheme) ?: LocalContentColor.current,
         ) else null
         val hasSize = node.imagePointWidthDp != null && node.imagePointHeightDp != null && node.imagePointWidthDp > 0f && node.imagePointHeightDp > 0f
         val ownSize = Modifier.sizeUpTo(
@@ -3757,9 +3774,8 @@ private fun TepImageNode(
         // As large as the text beside it.
         val shownSizeDp = if (textIconSizeDp == null || isFixedSize) textIconSizeDp else with(LocalDensity.current) { textIconSizeDp.sp.toDp().value }
         val iconSizeDp = if (node.imageScale == 1f) shownSizeDp else (shownSizeDp ?: 24f) * node.imageScale
-        val iconTint = node.foregroundColor?.resolve(colorScheme)
-            ?: node.tintColor?.resolve(colorScheme)
-            ?: LocalContentColor.current
+        // The tint is that of controls: in one of its color a symbol couldn't be seen.
+        val iconTint = node.foregroundColor?.resolve(colorScheme) ?: LocalContentColor.current
         val iconVector = resolveMaterialIcon(node.materialIcon ?: "help_outline")
         val paint = tepForegroundBrush(node, colorScheme)
         val iconDesc = node.accessibilityLabel ?: node.title
@@ -3958,7 +3974,10 @@ private fun TepButtonContent(
     }
     val content: @Composable RowScope.() -> Unit = {
         if (node.children.isNotEmpty()) {
-            node.children.forEachKeyed { child -> TepRenderNode(child, store, bridge) }
+            // In the font of a button's own title.
+            CompositionLocalProvider(LocalTepTextStyle provides LocalTextStyle.current) {
+                node.children.forEachKeyed { child -> TepRenderNode(child, store, bridge) }
+            }
         } else {
             node.materialIcon?.let { iconName ->
                 Icon(resolveMaterialIcon(iconName), contentDescription = node.title)
@@ -6149,7 +6168,7 @@ internal fun resolveMaterialTypography(textStyle: String?, typography: Typograph
     "title2" -> typography.headlineSmall
     "title3" -> typography.titleLarge
     "headline" -> typography.titleMedium
-    "subheadline" -> typography.titleSmall
+    "subheadline" -> typography.bodyMedium
     "body" -> typography.bodyLarge
     "callout" -> typography.bodyMedium
     "footnote" -> typography.bodySmall

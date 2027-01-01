@@ -6036,6 +6036,34 @@ class TepComposeConformanceTest {
         assertTrue("$title $badge", badge.right.value > title.left.value + 270)
     }
 
+    /** A menu in a row is as wide as what it shows, and a symbol in a button of its tint can be seen. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h800dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun controlsInARowLeaveRoomForEachOther() {
+        val tint = """{ "r": 0, "g": 0, "b": 1, "a": 1 }"""
+        val (store, bridge) = show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "hStack", "spacing": 8, "width": 400 } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "picker", "title": "Size", "options": ["Small", "Large"], "selectedIndex": 0 } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "button", "title": "Next" } }""",
+            """{ "op": "create", "handle": 4, "widget": { "kind": "button", "buttonStyle": "borderedProminent", "tint": $tint } }""",
+            """{ "op": "create", "handle": 5, "widget": { "kind": "image", "materialIcon": "star", "tint": $tint } }""",
+            """{ "op": "setChildren", "handle": 4, "children": [5] }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 3, 4] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        val next = composeRule.onNodeWithText("Next").getUnclippedBoundsInRoot()
+        assertTrue("$next", next.left.value < 200 && next.right.value - next.left.value > 30)
+        composeRule.onNodeWithText("Small").performClick()
+        composeRule.onNodeWithText("Large").performClick()
+        composeRule.runOnIdle { assertEquals("[(2, 1)]", bridge.selectionChanges.toString()) }
+        val picture = composeRule.runOnIdle { TepPictures.draw(TepPictures.activity!!.get()!!, store, RecordingBridge(), -1.0, -1.0, 1.0) }!!
+        val y = picture.height / 2
+        val blue = (0 until picture.width).filter { picture.getPixel(it, y) == 0xFF0000FF.toInt() }
+        val inside = (blue.first()..blue.last()).count { picture.getPixel(it, y) == 0xFFFFFFFF.toInt() }
+        assertTrue("$inside", inside > 5)
+    }
+
     /** As iOS: the symbol is as large as its frame, and a text is shortened where it says. */
     @Test
     @Config(sdk = [34], qualifiers = "w411dp-h800dp-mdpi")

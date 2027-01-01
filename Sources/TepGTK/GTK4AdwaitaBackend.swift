@@ -62,9 +62,9 @@ package enum GTK4StyleRenderer {
                     classes.append("title-4")
                 case .headline:
                     classes.append("heading")
-                case .body, .subheadline, .callout:
+                case .body, .callout:
                     classes.append("body")
-                case .footnote, .caption, .caption2:
+                case .subheadline, .footnote, .caption, .caption2: // as the subtitle of a row
                     if font.fontWeight == .semibold || font.fontWeight == .bold {
                         classes.append("caption-heading")
                     } else {
@@ -277,6 +277,8 @@ package enum GTK4StyleRenderer {
             declarations.append("border-radius: 50%;")
         } else if let radius = properties.cornerRadius, radius > 0 {
             declarations.append("border-radius: \(Int(min(radius, 999).rounded()))px;")
+        } else if kind == .textEditor, properties.borderColor != nil {
+            declarations.append("border-radius: 0;") // as Apple's; the text would cover round corners
         }
 
         var filterParts: [String] = []
@@ -7365,6 +7367,17 @@ package final class GTK4AdwaitaBackend: TepBackend {
         return false
     }
 
+    /// Lets a text editor be as low as its frame, which can be around a border or a padding of it.
+    private func syncEditorHeight(_ editor: WidgetHandle) {
+        guard let ptr = nativePointers[editor], liveWidgets[editor]?.properties.isMultiline != true else { return }
+        var most = 0.0, current: WidgetHandle? = editor
+        while most == 0, let node = current, let desc = liveWidgets[node], node == editor || desc.kind == .group || desc.kind == .zStack {
+            if let height = desc.properties.frame?.height ?? desc.properties.frame?.maxHeight, height.isFinite { most = min(height, 1000) }
+            current = parentMap[node]
+        }
+        tepui_text_editor_set_most(ptr, Int32(most.rounded()))
+    }
+
     private func hasFiniteWidthConstraint(atOrAbove handle: WidgetHandle) -> Bool {
         var current: WidgetHandle? = handle
         while let node = current, let desc = liveWidgets[node] {
@@ -7392,6 +7405,8 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 let widest = resolvedTextWidthLimit(for: child, props: childDesc.properties)
                 let minScale = childDesc.properties.lineLimit == 1 ? (childDesc.properties.minimumScaleFactor ?? 1) : 1
                 tepui_label_set_fit(childPtr, minScale, Int32(widest.rounded(.down)), givesLines(child) ? 1 : 0, Int32(childDesc.properties.minLines ?? 0))
+            case .textEditor:
+                syncEditorHeight(child)
             case .vStack, .hStack, .zStack, .button, .navigationLink, .link, .group, .groupBox:
                 refreshConstrainedTextFit(in: child)
             default:
@@ -7744,8 +7759,8 @@ package final class GTK4AdwaitaBackend: TepBackend {
         case .title2: (136, 700)
         case .title3: (118, 700)
         case .headline: (100, 700)
-        case .body, .callout, .subheadline: (100, 400)
-        case .footnote, .caption, .caption2: (82, 400)
+        case .body, .callout: (100, 400)
+        case .subheadline, .footnote, .caption, .caption2: (82, 400)
         }
     }
 
@@ -8211,8 +8226,7 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 tepui_growing_field_configure(ptr, props.placeholder, Int32(props.minLines ?? 1), Int32(props.lineLimit ?? 0))
             } else {
                 tepui_text_editor_set_frame(ptr, props.textFieldStyleName == "plain" ? 0 : 1)
-                let height = props.frame?.height ?? props.frame?.maxHeight ?? 0
-                tepui_text_editor_set_most(ptr, height.isFinite ? Int32(min(height, 1000).rounded()) : 0)
+                syncEditorHeight(handle)
             }
             let desired = props.text ?? ""
             let current: String = {
