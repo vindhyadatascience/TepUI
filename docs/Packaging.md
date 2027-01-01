@@ -106,7 +106,7 @@ Windows' list of apps. CI makes one for a new app, installs it, opens the app an
 ([test](../Tests/WindowsPackages/test.ps1)). The program is called after the app (`--app-name`) and says its version. Its icon is
 the `.ico` that `--icon` names, or else is made of the images up to 256 pixels wide in the package's `AppIcon`; without either it
 has TepUI's. To sign the installer, add `--sign-cert MyCertificate.pfx --sign-password <password>`; `--timestamp-url` names another
-time server than DigiCert's.
+time server than DigiCert's. We haven't tried signing the installer with a real certificate yet.
 
 On Linux or a Mac both formats can be made of parts that were built on Windows: `--swift-dll <path>` names the app's library, with
 Swift's runtime and the package's resources beside it, and `--host-pack <folder or zip>` a launcher of the same TepUI, as
