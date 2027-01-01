@@ -303,7 +303,7 @@ public struct TepCLI {
             return 2
         }
         let product = givenProduct ?? androidProject?.product ?? windowsProject?.library ?? "TepApp"
-        let appName = value(forFlag: "--app-name", in: arguments) ?? windowsProject?.name ?? androidProject?.name ?? product
+        let appName = value(forFlag: "--app-name", in: arguments) ?? windowsProject?.name ?? androidProject?.fileName ?? product
         let givenBuildNumber = value(forFlag: "--build-number", in: arguments)
         let buildNumber = givenBuildNumber.flatMap { Int($0) }
         // Google Play's limits.

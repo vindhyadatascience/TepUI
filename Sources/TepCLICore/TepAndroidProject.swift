@@ -8,6 +8,8 @@ public struct TepAndroidProject: Equatable, Sendable {
     public let product: String?
     /// The app's, from `settings.gradle.kts`.
     let name: String?
+    /// For the packages, without spaces, which scripts stumble over.
+    var fileName: String? { name.map(TepInitOptions.sanitizeIdentifier) }
 
     /// The Gradle version for projects with a wrapper of ours: one the Android plugin works with.
     static let gradleVersion = "9.9.3"

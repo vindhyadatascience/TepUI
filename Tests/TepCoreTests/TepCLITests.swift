@@ -666,7 +666,8 @@ struct TepCLITests {
         // The name on screen is as it was given.
         let app = try String(contentsOf: folder.appendingPathComponent("Sources/TrailLogUI/TrailLogApp.swift"), encoding: .utf8)
         #expect(app.contains("WindowGroup(\"Trail Log\")"))
-        #expect(try TepAndroidProject.find(packagePath: folder.path, given: nil).name == "Trail Log")
+        let project = try TepAndroidProject.find(packagePath: folder.path, given: nil)
+        #expect(project.name == "Trail Log" && project.fileName == "TrailLog")
         #expect(TepInitOptions(appName: #" My "$App" "#).title == "My App")
 
         let plan = try TepRunPlanner.plan(
