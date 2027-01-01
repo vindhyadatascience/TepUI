@@ -10,10 +10,36 @@ This guide sets up a package that uses TepUI, and runs the app on macOS and iOS,
 
 | Platform | Toolchain & Dependencies |
 | :--- | :--- |
-| **macOS / iOS** | Xcode 16+ / Swift 6.2+ (tested on Swift 6.4). Zero third-party runtime dependencies. |
+| **macOS / iOS** | Xcode 26 or later, which has Swift 6.2 (tested on Swift 6.4). Zero third-party runtime dependencies. |
 | **Linux (Ubuntu 24.04 / Fedora)** | Swift 6.2+ (tested on 6.4.2), `pkg-config`, GTK4 & libadwaita dev headers:<br>`sudo apt-get install -y pkg-config libgtk-4-dev libadwaita-1-dev` (Ubuntu/Debian)<br>`sudo dnf install -y pkgconfig gtk4-devel libadwaita-devel` (Fedora) |
 | **Windows 10 / 11** | Official Swift 6.2+ Windows toolchain (tested on 6.4.2 and 6.4.3), Visual Studio 2022 Build Tools (C++ & Windows 10/11 SDK), and .NET 10 SDK for the `TepWinUI.Host` WinUI 3 host. See [Windows build tips](#windows-build-tips). |
 | **Android (API 28+)** | Swift 6.4.4 Linux/macOS toolchain + official Swift SDK for Android (`aarch64-unknown-linux-android28`), Android NDK r27+, JDK 17+, and any Gradle, which sets up the one that a project needs. |
+
+---
+
+### The `tepui` command
+
+It makes new apps, runs them on each platform and packages them. Build it once from a clone of this repository:
+
+```bash
+git clone https://github.com/vindhyadatascience/TepUI.git && cd TepUI
+swift build --product tepui
+export PATH="$PWD/.build/debug:$PATH"                 # in PowerShell: $env:PATH = "$PWD\.build\debug;$env:PATH"
+tepui doctor                                          # what is installed, and what is missing
+```
+
+### A new app
+
+```bash
+tepui init MyApp --dir ../MyApp
+cd ../MyApp
+swift run                                             # on this Mac or Linux computer
+tepui run --target windows                            # on Windows
+tepui run --target android                            # on a phone or an emulator, from a Mac or Linux
+```
+
+The package is set up for all platforms, and its README says what is where. You can skip to
+[Launching Your App](#5-launching-your-app-on-each-platform); the sections before it are for packages that exist already.
 
 ---
 
@@ -217,6 +243,8 @@ If you want shared adaptive UI components (`AdaptiveShell`, `AdaptiveTable`, `Ad
 
 ```swift
 import TepUI
+
+enum SectionID: Hashable { case overview, settings }
 
 struct WorkspaceView: View {
     @State private var selection: SectionID = .overview
@@ -448,6 +476,6 @@ If the app builds but stops at launch with a missing symbol, SwiftPM has kept an
 ## 6. Recommended Migration Path for Existing SwiftUI Apps
 
 1. **Baseline Compile:** Add the conditional `SwiftUI` shim product (Option A) and run `swift build` on Linux/Windows/Android to identify Apple-only framework imports (`AppKit`, `UIKit`, `CoreData`, etc.).
-2. **Isolate Platform Services:** Work through [Moving off Apple-only frameworks](AppleFrameworks.md) for each import that has no stand-in. Keep pure Swift domain models, networking, persistence (`@AppStorage`), and state (`@Observable`) shared across all 5 platforms.
+2. **Isolate Platform Services:** Work through [Moving off Apple-only frameworks](AppleFrameworks.md) for each import that has no stand-in. Keep pure Swift domain models, networking, persistence (`@AppStorage`), and state (`@Observable`) shared across all platforms.
 3. **Adopt `TepAdaptive` Incrementally:** Replace heavily `#if os(...)`-branched navigation containers, toolbars, and wide-screen data tables with `AdaptiveShell`, `AdaptiveActionBar`, and `AdaptiveTable`.
 4. **Package & Ship:** Follow [docs/Packaging.md](Packaging.md) to build signed macOS `.app`, Windows MSIX / self-contained ZIP, Linux Flatpak / AppImage, and Android AAR / APK bundles.
