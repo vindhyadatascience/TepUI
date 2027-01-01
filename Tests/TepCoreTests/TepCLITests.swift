@@ -663,6 +663,11 @@ struct TepCLITests {
         )
         #expect(activity.contains("package com.example.trail_log.a2go\n"))
         #expect(activity.contains("libraryName = \"TrailLogBridge\""))
+        // The name on screen is as it was given.
+        let app = try String(contentsOf: folder.appendingPathComponent("Sources/TrailLogUI/TrailLogApp.swift"), encoding: .utf8)
+        #expect(app.contains("WindowGroup(\"Trail Log\")"))
+        #expect(try TepAndroidProject.find(packagePath: folder.path, given: nil).name == "Trail Log")
+        #expect(TepInitOptions(appName: #" My "$App" "#).title == "My App")
 
         let plan = try TepRunPlanner.plan(
             options: TepRunOptions(targetOS: .android, packagePath: folder.path), host: TepHostPlatform(os: .macos, arch: .arm64)
@@ -676,6 +681,7 @@ struct TepCLITests {
         }
         let cli = TepCLI(runner: MockRunner(outputs: [:], files: [], env: [:]))
         #expect(cli.run(arguments: ["init", "Other", "--out", folder.path]) == 2)
+        #expect(cli.run(arguments: ["package", "--help"]) == 0 && cli.run(arguments: ["init", "-h"]) == 0)
     }
 
     @Test("The Swift toolchain for Android follows the installed SDK on a Mac with swiftly")

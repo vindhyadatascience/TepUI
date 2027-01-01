@@ -28,6 +28,10 @@ public struct TepCLI {
             return 0
         }
         let rest = Array(arguments.dropFirst())
+        if rest.contains("--help") || rest.contains("-h") {
+            writeOut(Self.helpText)
+            return 0
+        }
 
         switch subcommand {
         case "-h", "--help", "help":
