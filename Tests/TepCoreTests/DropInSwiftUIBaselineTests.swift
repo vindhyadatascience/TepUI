@@ -8,6 +8,31 @@ import Testing
 @MainActor
 struct DropInSwiftUIBaselineTests {
 
+    @Test("Several views in a box, a group or their labels: what is a label comes as one, and says so")
+    func severalViewsInBoxes() throws {
+        func children<V: View>(_ kind: WidgetKind, of view: V) throws -> (kinds: [WidgetKind], isLabelled: Bool?) {
+            let backend = MockBackend()
+            let reconciler = Reconciler(backend: backend)
+            reconciler.mount(VStack { view })
+            let box = try #require(backend.findFirst(kind: kind))
+            _ = reconciler
+            return (box.children.compactMap { backend.widgets[$0]?.descriptor.kind }, box.descriptor.properties.sectionHasHeaderView)
+        }
+        let open = Binding.constant(true)
+        let box = try children(.groupBox, of: GroupBox { Text("a"); Text("b") })
+        #expect(box.kinds == [.vStack] && box.isLabelled == nil)
+        let labelled = try children(.groupBox, of: GroupBox { Text("a") } label: { Text("x"); Text("y") })
+        #expect(labelled.kinds == [.text, .vStack] && labelled.isLabelled == true)
+        let group = try children(.disclosureGroup, of: DisclosureGroup("t", isExpanded: open) { Text("a"); Text("b") })
+        #expect(group.kinds == [.text, .text] && group.isLabelled == nil)
+        let ownLabel = try children(.disclosureGroup, of: DisclosureGroup(isExpanded: open) { Text("a"); Text("b") } label: { Text("x"); Text("y") })
+        #expect(ownLabel.kinds == [.hStack, .text, .text] && ownLabel.isLabelled == true)
+        #expect(try children(.button, of: Button(action: {}) { Text("a"); Text("b") }).kinds == [.hStack])
+        #expect(try children(.button, of: Button(action: {}) { Text("a") }).kinds.count <= 1)
+        #expect(try children(.navigationLink, of: NavigationLink { Text("there") } label: { Text("a"); Text("b") }).kinds == [.hStack])
+        #expect(try children(.link, of: Link(destination: URL(string: "https://example.com")!) { Text("a"); Text("b") }).kinds == [.hStack])
+    }
+
     @Test("A DisclosureGroup without a binding starts collapsed and keeps its own state")
     func unboundDisclosureGroup() throws {
         let backend = MockBackend()

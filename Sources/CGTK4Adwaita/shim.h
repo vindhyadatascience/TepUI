@@ -2034,6 +2034,23 @@ static inline void tepui_expander_set_child(GtkWidget *expander, GtkWidget *chil
     gtk_expander_set_child(GTK_EXPANDER(expander), child);
 }
 
+/// Several are under each other.
+static inline void tepui_expander_set_children(GtkWidget *expander, GtkWidget *const *children, int count) {
+    GtkWidget *shown = gtk_expander_get_child(GTK_EXPANDER(expander));
+    GtkWidget *box = shown && g_object_get_data(G_OBJECT(shown), "tepui-several") ? shown : NULL;
+    if (count < 2) {
+        if (box) tepui_box_clear_and_append(box, NULL, 0);
+        tepui_expander_set_child(expander, count ? children[0] : NULL);
+        return;
+    }
+    if (!box) {
+        box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+        g_object_set_data(G_OBJECT(box), "tepui-several", box);
+        gtk_expander_set_child(GTK_EXPANDER(expander), box);
+    }
+    tepui_box_clear_and_append(box, children, count);
+}
+
 static inline void tepui_expander_set_expanded(GtkWidget *expander, gboolean expanded) {
     gtk_expander_set_expanded(GTK_EXPANDER(expander), expanded);
 }

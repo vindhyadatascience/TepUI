@@ -2400,17 +2400,14 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 }
             }
         case .groupBox:
-            let content = childPtrs.count > 0 ? childPtrs[0] : nil
-            let customLabel = childPtrs.count > 1 ? childPtrs[1] : nil
+            let customLabel = descriptor.properties.sectionHasHeaderView == true ? childPtrs.last ?? nil : nil
+            let content = childPtrs.count > (customLabel == nil ? 0 : 1) ? childPtrs[0] : nil
             tepui_group_box_configure(parentPtr, descriptor.properties.title, customLabel, content)
         case .disclosureGroup:
-            let hasCustomLabel = (descriptor.properties.title ?? "").isEmpty && !children.isEmpty
-            if hasCustomLabel {
-                tepui_expander_set_label_widget(parentPtr, childPtrs[0])
-                tepui_expander_set_child(parentPtr, childPtrs.count > 1 ? childPtrs[1] : nil)
-            } else {
-                tepui_expander_set_child(parentPtr, childPtrs.first ?? nil)
-            }
+            let hasCustomLabel = descriptor.properties.sectionHasHeaderView == true && !children.isEmpty
+            if hasCustomLabel { tepui_expander_set_label_widget(parentPtr, childPtrs[0]) }
+            let inside = Array(childPtrs.dropFirst(hasCustomLabel ? 1 : 0))
+            inside.withUnsafeBufferPointer { tepui_expander_set_children(parentPtr, $0.baseAddress, Int32($0.count)) }
         case .toggle, .stepper:
             let isText = children.map { liveWidgets[$0]?.kind == .text }
             let inLines = children.count > 1 && liveWidgets[children[0]]?.kind != .image && !isText.dropFirst().contains(false)

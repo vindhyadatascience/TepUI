@@ -5,6 +5,22 @@ import Testing
 @testable import TepCore
 @testable import TepGTK
 
+@MainActor @Observable
+private final class BoxedRows { var rows = ["one"] }
+
+private struct BoxedRowsPage: View {
+    let model: BoxedRows
+    private func named(_ name: String) -> some View { Text(verbatim: name).accessibilityIdentifier(name) }
+
+    var body: some View {
+        VStack {
+            DisclosureGroup(isExpanded: .constant(true)) { ForEach(model.rows, id: \.self) { named($0) } } label: { named("x"); named("y") }
+            GroupBox { named("a"); named("b") } label: { named("name") }
+            GroupBox { named("c"); named("d") }
+        }
+    }
+}
+
 // For the compatibility matrix: that a view or modifier does its main thing on Linux, read from places and pixels.
 extension GTK4LiveBackendTests {
     /// Shows a view in a window of 300 x 300, for `look` to read it.
@@ -113,6 +129,23 @@ extension GTK4LiveBackendTests {
             #expect(place("third").width == 100, "\(place("third"))")
             #expect(place("left").maxX <= place("right").minX && place("right").maxX == 300 && place("left").width > 50)
             #expect(place("box").insetBy(dx: 2, dy: 2).contains(place("inside")) && place("inside").minY > place("box").minY + 15)
+        }
+    }
+
+    @Test("Every view in a box or a group is shown under its label, also when views come and go")
+    func severalViewsInBoxes() async throws {
+        let model = BoxedRows()
+        try await showing(BoxedRowsPage(model: model)) { shown in
+            let place = shown.place
+            @MainActor func areBelowEachOther(_ names: String...) -> Bool { zip(names, names.dropFirst()).allSatisfy { place($0).height > 0 && place($1).minY >= place($0).maxY } }
+            #expect(areBelowEachOther("x", "one") && place("y").minX >= place("x").maxX)
+            #expect(areBelowEachOther("name", "a", "b", "c", "d"))
+            model.rows = ["one", "two", "three"]
+            await shown.rest()
+            #expect(areBelowEachOther("x", "one", "two", "three", "name"))
+            model.rows = ["three"]
+            await shown.rest()
+            #expect(areBelowEachOther("x", "three", "name"))
         }
     }
 

@@ -2831,14 +2831,17 @@ internal fun TepRenderNode(
                 node.title?.takeIf { it.isNotEmpty() }?.let {
                     Text(it, style = MaterialTheme.typography.titleSmall, color = colorScheme.onSurface)
                 }
-                node.children.forEachKeyed { child -> TepRenderNode(child, store, bridge) }
+                // A label of views comes last, and stands first.
+                val label = node.children.lastOrNull()?.takeIf { node.sectionHasHeaderView }
+                label?.let { key(it) { TepRenderNode(it, store, bridge) } }
+                node.children.filter { it != label }.forEachKeyed { child -> TepRenderNode(child, store, bridge) }
             }
         }
 
         "disclosureGroup" -> {
             // In a list it is a row, with what is in it in rows below.
             val isRow = LocalTepInList.current && !LocalTepInHorizontalRow.current
-            val hasCustomHeader = node.title.isNullOrEmpty() && node.children.isNotEmpty()
+            val hasCustomHeader = node.sectionHasHeaderView && node.children.isNotEmpty()
             val headerChild = if (hasCustomHeader) node.children.first() else null
             val bodyChildren = if (hasCustomHeader) node.children.drop(1) else node.children
             val content: @Composable ColumnScope.() -> Unit = {

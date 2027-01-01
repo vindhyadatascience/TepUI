@@ -1431,7 +1431,7 @@ package final class Reconciler {
 
     /// The widget of what goes in a place for one view, such as a window, a sheet or a column. As in
     /// SwiftUI, several views there are stacked.
-    private func handlesAsOne(of node: ViewNode) -> [WidgetHandle] {
+    private func handlesAsOne(of node: ViewNode, inRow: Bool = false) -> [WidgetHandle] {
         let handles = node.collectWidgetHandles()
         guard handles.count > 1 else {
             if let stack = node.stackHandle {
@@ -1449,7 +1449,7 @@ package final class Reconciler {
             var props = WidgetProperties()
             props.horizontalAlignment = .center
             props.spacing = 8
-            stack = backend.createWidget(WidgetDescriptor(kind: .vStack, properties: props))
+            stack = backend.createWidget(WidgetDescriptor(kind: inRow ? .hStack : .vStack, properties: props))
             node.stackHandle = stack
         }
         if node.lastStackedHandles != handles {
@@ -1463,10 +1463,19 @@ package final class Reconciler {
     /// apart by their places.
     private func childrenWithSeveralWidgets(in container: ViewNode) -> Int {
         switch container.lastDescriptor?.kind {
-        case .navigationStack, .navigationSplitView, .inspector, .searchBar, .scrollView: 0
+        case .navigationStack, .navigationSplitView, .inspector, .searchBar, .scrollView, .groupBox: 0
         case .tabView: container.presentedChildren == nil ? .max : 0 // without tabs, each view is a page
         case .sheet, .popover: 1
         default: .max
+        }
+    }
+
+    /// Whether the first child is a label, whose views are beside each other.
+    private func beginsWithLabel(_ container: ViewNode) -> Bool {
+        switch container.lastDescriptor?.kind {
+        case .button, .link, .navigationLink: true
+        case .disclosureGroup: container.lastDescriptor?.properties.sectionHasHeaderView == true
+        default: false
         }
     }
 
@@ -1475,8 +1484,10 @@ package final class Reconciler {
         containerNode.hasShownChildren = true
         let childNodes = containerNode.shownChildren
         let several = childrenWithSeveralWidgets(in: containerNode)
+        let isLabelled = beginsWithLabel(containerNode)
         var childHandles = childNodes.enumerated().flatMap { index, child in
             if index >= several { return handlesAsOne(of: child) }
+            if index == 0, isLabelled { return handlesAsOne(of: child, inRow: true) }
             let handles = child.collectWidgetHandles()
             // Only the first view is inside it; the others are beside it (ViewNode).
             return index == 0 && containerNode.attachesFirstChildOnly ? Array(handles.prefix(1)) : handles
