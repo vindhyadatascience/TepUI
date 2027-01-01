@@ -45,12 +45,12 @@ public sealed partial class TepWinUIRenderer
             sized.Margin = new Thickness(0);
         }
         var room = PaddingAroundFrame(node);
-        MoveSize(sized, box, FrameworkElement.WidthProperty, node.Width + room.Width);
-        MoveSize(sized, box, FrameworkElement.HeightProperty, node.Height + room.Height);
-        MoveSize(sized, box, FrameworkElement.MinWidthProperty, node.MinWidth + room.Width);
-        MoveSize(sized, box, FrameworkElement.MaxWidthProperty, node.MaxWidth + room.Width);
-        MoveSize(sized, box, FrameworkElement.MinHeightProperty, node.MinHeight + room.Height);
-        MoveSize(sized, box, FrameworkElement.MaxHeightProperty, node.MaxHeight + room.Height);
+        MoveSize(sized, box, FrameworkElement.WidthProperty, With(node.Width, room.Width));
+        MoveSize(sized, box, FrameworkElement.HeightProperty, With(node.Height, room.Height));
+        MoveSize(sized, box, FrameworkElement.MinWidthProperty, With(node.MinWidth, room.Width));
+        MoveSize(sized, box, FrameworkElement.MaxWidthProperty, With(node.MaxWidth, room.Width));
+        MoveSize(sized, box, FrameworkElement.MinHeightProperty, With(node.MinHeight, room.Height));
+        MoveSize(sized, box, FrameworkElement.MaxHeightProperty, With(node.MaxHeight, room.Height));
         if (box.Child is FrameworkElement view)
         {
             view.HorizontalAlignment = HorizontalAlignment.Stretch;

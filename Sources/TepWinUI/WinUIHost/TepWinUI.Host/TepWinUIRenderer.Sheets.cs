@@ -302,8 +302,8 @@ public sealed partial class TepWinUIRenderer
             if ((node.MinWidth is > 0 || node.MinHeight is > 0) && _elements.TryGetValue(node.Handle, out var element) && element is FrameworkElement view)
             {
                 var around = PaddingAroundFrame(node);
-                if (node.MinWidth is double w) view.MinWidth = Math.Clamp(width - view.Margin.Left - view.Margin.Right, 0, w + around.Width);
-                if (node.MinHeight is double h) view.MinHeight = Math.Clamp(height - view.Margin.Top - view.Margin.Bottom, 0, h + around.Height);
+                if (node.MinWidth is double w) view.MinWidth = Math.Clamp(width - view.Margin.Left - view.Margin.Right, 0, Math.Max(w + around.Width, 0));
+                if (node.MinHeight is double h) view.MinHeight = Math.Clamp(height - view.Margin.Top - view.Margin.Bottom, 0, Math.Max(h + around.Height, 0));
             }
             if (node.Kind == "navigationStack" && _navigationHeaders.TryGetValue(node.Handle, out var header) && header.Row.Visibility == Visibility.Visible)
             {

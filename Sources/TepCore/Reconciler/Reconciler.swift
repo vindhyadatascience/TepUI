@@ -812,7 +812,7 @@ package final class Reconciler {
         _ node: ViewNode, in environment: EnvironmentValues, with modifiers: ModifierContext, evenIfDirty: Bool = false
     ) -> Bool {
         guard !evaluatesAll, !isMeasurementProbe, evenIfDirty || !node.isDirty, let last = node.shownModifiers, modifiers.isSame(as: last) else { return false }
-        return environment.isUnchanged(from: node.environment) || SameInputs.areSame(environment, node.environment)
+        return SameInputs.areSame(environment, node.environment)
     }
 
     /// What this view was last evaluated with, if it is the same view still. What it read that can change by
@@ -862,7 +862,7 @@ package final class Reconciler {
         guard let last = unchangedInputs(of: node, view: view, isShownAgain: isShownAgain) else { return .nothing }
         // From what is quick to what is not.
         if modifiers.isSame(as: last.modifiers),
-           environment.isUnchanged(from: node.environment) || SameInputs.areSame(environment, node.environment) { return .all }
+           SameInputs.areSame(environment, node.environment) { return .all }
         guard showsSameBody(node, in: environment), last.follow(environment) else { return .nothing }
         // The body goes on in the other environment, for the views in it that read what has changed.
         node.environment = environment

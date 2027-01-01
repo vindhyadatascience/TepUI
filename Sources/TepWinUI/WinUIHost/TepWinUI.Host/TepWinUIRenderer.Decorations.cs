@@ -19,6 +19,7 @@ public sealed partial class TepWinUIRenderer
         public TepEffectHost? InnerEffects { get; set; }
         public TepEffectHost? OuterEffects { get; set; }
         public Microsoft.UI.Composition.SpriteVisual? ShadowSprite { get; set; }
+        public bool IsClipped { get; set; }
     }
 
     // Views with .background / .border that can't paint one themselves (TextBlock, Image, icons,
@@ -68,20 +69,30 @@ public sealed partial class TepWinUIRenderer
 
     /// <summary>
     /// The room of padding that came after a frame and before a background: the element that draws the background
-    /// is larger than the frame by that much.
+    /// is larger than the frame by that much, or smaller.
     /// </summary>
-    private static Windows.Foundation.Size PaddingAroundFrame(TepWinUIWidgetNode node) =>
+    private static (double Width, double Height) PaddingAroundFrame(TepWinUIWidgetNode node) =>
         node is { PaddingInsideBackground: true, PaddingInsideFrame: false, Padding: { } padding } &&
         (node.Width is not null || node.Height is not null || node.MinWidth is > 0 || node.MinHeight is > 0
             || node.MaxWidth is not null || node.MaxHeight is not null)
-            ? new(Math.Max(0, padding.Left + padding.Right), Math.Max(0, padding.Top + padding.Bottom)) : new(0, 0);
+            ? (padding.Left + padding.Right, padding.Top + padding.Bottom) : (0, 0);
+
+    private static double? With(double? size, double room) => size + room is double all ? Math.Max(all, 0) : null;
+
+    /// <summary>
+    /// Padding inside a background that is negative at a side: the view is larger there than what is behind it. WinUI
+    /// has no such padding, so it is the margin of the view in a wrapper.
+    /// </summary>
+    private static bool HasNegativePadding(TepWinUIWidgetNode node) =>
+        node is { PaddingInsideBackground: true, Padding: { } padding } && Math.Min(Math.Min(padding.Left, padding.Right), Math.Min(padding.Top, padding.Bottom)) < 0;
 
     /// <summary>
     /// A color, a shape or a button with a bezel paints only itself, so a background under the padding
-    /// around it needs a wrapper. So does one behind a color or shape, which it may show through.
+    /// around it needs a wrapper. So does one behind a color or shape, which it may show through, and one around
+    /// a view that is drawn for its size, which must not count the padding.
     /// </summary>
     private static bool WantsBackgroundWrapper(TepWinUIWidgetNode node, UIElement content) =>
-        (content is Border || (content is ButtonBase && node.FluentButtonStyle != PlainButtonStyleKey)) && node is { PaddingInsideBackground: true, BackgroundHex: not null, Padding: { } padding } && ToThickness(padding) != default
+        HasNegativePadding(node) || (content is Border or TepReaderHost or TepIdealHeightHost || (content is ButtonBase && node.FluentButtonStyle != PlainButtonStyleKey)) && node is { PaddingInsideBackground: true, BackgroundHex: not null, Padding: { } padding } && ToThickness(padding) != default
         || content is Border && node is { FillHex: not null, BackgroundHex: not null };
 
     /// <summary>One line that gets smaller to fit, in a <see cref="TepShrinkHost"/> inside its wrapper.</summary>
@@ -114,6 +125,7 @@ public sealed partial class TepWinUIRenderer
             Rewrap(node.Handle, content, wrapper, attached);
             wrapper.Child = content;
             hasWrapper = true;
+            if (_nativelyDecorated.Remove(content)) RemoveNativeDecoration(content);
         }
 
         TepActionHost? pressable = null;
@@ -144,6 +156,9 @@ public sealed partial class TepWinUIRenderer
             pressable = wrapper.Child as TepActionHost;
             if (pressable is not null) MoveSpeech(node, content, pressable);
             ApplyWrapper(node, decoration.Wrapper, decoration.Content);
+            // What is outside of the clipping is in another box, so it is around all of this one.
+            if (node.IsClipped && content is FrameworkElement unclipped) SyncClip(false, unclipped);
+            if (node.IsClipped || decoration.IsClipped) SyncClip(decoration.IsClipped = node.IsClipped, wrapper);
             SyncShadow(node, decoration, attached);
             SyncEffects(node, decoration, attached);
         }
@@ -247,7 +262,7 @@ public sealed partial class TepWinUIRenderer
         // outside (Margin).
         var pad = ToThickness(node.Padding);
         var inside = node.PaddingInsideBackground || node.PaddingInsideFrame;
-        wrapper.Padding = inside ? pad : new Thickness(0);
+        wrapper.Padding = inside ? new Thickness(Math.Max(pad.Left, 0), Math.Max(pad.Top, 0), Math.Max(pad.Right, 0), Math.Max(pad.Bottom, 0)) : new Thickness(0);
         wrapper.Margin = inside ? new Thickness(0) : pad;
         wrapper.Background = BrushFrom(node.BackgroundHex);
         SetCornerRadius(wrapper, node.CornerRadius ?? 0);
@@ -256,15 +271,17 @@ public sealed partial class TepWinUIRenderer
         if (content is FrameworkElement fe)
         {
             fe.Margin = new Thickness(0);
+            if (wrapper.Child is FrameworkElement shown)
+                shown.Margin = inside ? new Thickness(Math.Min(pad.Left, 0), Math.Min(pad.Top, 0), Math.Min(pad.Right, 0), Math.Min(pad.Bottom, 0)) : new Thickness(0);
             var room = PaddingAroundFrame(node);
-            MoveSize(fe, wrapper, FrameworkElement.WidthProperty, node.Width + room.Width);
-            MoveSize(fe, wrapper, FrameworkElement.HeightProperty, node.Height + room.Height);
-            MoveSize(fe, wrapper, FrameworkElement.MinWidthProperty, node.MinWidth + room.Width);
-            MoveSize(fe, wrapper, FrameworkElement.MaxWidthProperty, node.MaxWidth + room.Width);
-            MoveSize(fe, wrapper, FrameworkElement.MinHeightProperty, node.MinHeight + room.Height);
+            MoveSize(fe, wrapper, FrameworkElement.WidthProperty, With(node.Width, room.Width));
+            MoveSize(fe, wrapper, FrameworkElement.HeightProperty, With(node.Height, room.Height));
+            MoveSize(fe, wrapper, FrameworkElement.MinWidthProperty, With(node.MinWidth, room.Width));
+            MoveSize(fe, wrapper, FrameworkElement.MaxWidthProperty, With(node.MaxWidth, room.Width));
+            MoveSize(fe, wrapper, FrameworkElement.MinHeightProperty, With(node.MinHeight, room.Height));
             // That is the frame's. A button's standard height stays its own.
             if (node.MinHeight is null) SetOptional(fe, FrameworkElement.MinHeightProperty, StandardButtonHeight(node, fe));
-            MoveSize(fe, wrapper, FrameworkElement.MaxHeightProperty, node.MaxHeight + room.Height);
+            MoveSize(fe, wrapper, FrameworkElement.MaxHeightProperty, With(node.MaxHeight, room.Height));
             SetLines(node, fe); // its own height, not the frame's
             if (content is ProgressRing ring) ApplyProgressRingSize(node, ring);
             // A leaf centers in a frame larger than itself, as in SwiftUI; a container fills the
@@ -320,6 +337,17 @@ public sealed partial class TepWinUIRenderer
             case Grid grid when grid.CornerRadius != radius: grid.CornerRadius = radius; break;
             case Control control when control.CornerRadius != radius: control.CornerRadius = radius; break;
         }
+    }
+
+    /// <summary>
+    /// Round corners around padding are those of the background. They reach the color inside only where the padding is
+    /// narrow: the radius that cuts as much off its corners.
+    /// </summary>
+    private static double RadiusInside(TepWinUIWidgetNode node, double radius)
+    {
+        if (node is not { ShapeKind: null, PaddingInsideBackground: true, Padding: { } padding }) return radius;
+        var around = Math.Max(0, Math.Min(Math.Min(padding.Left, padding.Right), Math.Min(padding.Top, padding.Bottom)));
+        return Math.Max(0, (Math.Sqrt(2) * (radius - around) - radius) / (Math.Sqrt(2) - 1));
     }
 
     private static CornerRadius? ReadCornerRadius(FrameworkElement element) => element switch

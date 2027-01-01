@@ -646,22 +646,23 @@ struct _EnvironmentStorage: _ComparedInput {
 
     func isSameInput(as other: Self) -> Bool {
         guard values.count == other.values.count, objects.count == other.objects.count else { return false }
-        for (key, object) in objects where other.objects[key] !== object { return false }
+        if !Self.isOne(objects, other.objects) {
+            for (key, object) in objects where other.objects[key] !== object { return false }
+        }
+        // Nearly always so: an environment is compared at every modifier, and few of those write to it.
+        if Self.isOne(values, other.values) { return true }
         for (key, value) in values {
             guard let otherValue = other.values[key],
                   SameInputs.areSame(anything: value, otherValue) else { return false }
         }
         return true
     }
-}
 
-extension EnvironmentValues {
-    /// Whether nothing has been written to one of the two since they were the same one.
-    @MainActor
-    func isUnchanged(from other: EnvironmentValues) -> Bool {
-        withUnsafeBytes(of: self) { first in
-            withUnsafeBytes(of: other) { second in memcmp(first.baseAddress!, second.baseAddress!, first.count) == 0 }
-        }
+    /// Whether nothing was written to either of two dictionaries since one was copied from the other. (All that a
+    /// dictionary has is a reference to what is in it.)
+    private static func isOne<Value>(_ first: [ObjectIdentifier: Value], _ second: [ObjectIdentifier: Value]) -> Bool {
+        guard MemoryLayout<[ObjectIdentifier: Value]>.size == MemoryLayout<UInt>.size else { return false }
+        return withUnsafeBytes(of: first) { first in withUnsafeBytes(of: second) { first.elementsEqual($0) } }
     }
 }
 

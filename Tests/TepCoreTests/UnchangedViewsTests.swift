@@ -34,6 +34,16 @@ private struct OldHolder: View {
     var body: some View { VStack { Text(verbatim: ownName); OldBindingLeaf(name: $model.name) } }
 }
 
+/// A value in the environment that counts how often it is compared.
+private struct Counted: _ComparedInput {
+    var value = 1
+    func isSameInput(as other: Self) -> Bool { ran("compared"); return value == other.value }
+}
+private struct CountedKey: EnvironmentKey { static let defaultValue = Counted(value: 0) }
+private extension EnvironmentValues {
+    var counted: Counted { get { self[CountedKey.self] } set { self[CountedKey.self] = newValue } }
+}
+
 /// Counts how often the bodies of these tests run.
 @MainActor private var bodies: [String: Int] = [:]
 @MainActor private func ran(_ name: String) { bodies[name, default: 0] += 1 }
@@ -1016,5 +1026,40 @@ struct UnchangedViewsTests {
         second["20"] = 19
         #expect(!SameInputs.areSame(first, second))
         #expect(SameInputs.areSame(Optional(Plain()), Plain()) && SameInputs.areSame(Optional("a"), "a") && !SameInputs.areSame(Optional("a"), "b"))
+    }
+
+    @Test("An environment whose values nothing was written to is the same without comparing them")
+    func sharedEnvironments() {
+        bodies = [:]
+        var first = EnvironmentValues()
+        first.counted = Counted()
+        first[OldModel.self] = OldModel()
+        var second = first
+        second.stacksLabels = true
+        #expect(!SameInputs.areSame(first, second))
+        second.stacksLabels = false
+        #expect(SameInputs.areSame(first, second) && bodies["compared"] == nil)
+        // The objects are another storage than the values, and either can be new.
+        second[OldModel.self] = OldModel()
+        #expect(!SameInputs.areSame(first, second))
+        // Written to, but with the same.
+        second = first
+        second.counted = Counted()
+        #expect(SameInputs.areSame(first, second) && bodies["compared"] == 1)
+        second.counted = Counted(value: 2)
+        #expect(!SameInputs.areSame(first, second))
+    }
+
+    @Test("What is in the environment isn't compared again at each modifier")
+    func environmentOfModifiers() throws {
+        let test = mounted(Parent { value, _ in
+            Text(verbatim: "value \(value)").padding(1).opacity(0.9).padding(2).background(Color.red).padding(3).opacity(0.8)
+                .padding(4).background(Color.blue).padding(5).environment(\.counted, Counted())
+        })
+        bodies = [:]
+        try press("next", test)
+        #expect(texts(test.backend).contains("value 1"))
+        // Once for the view that sets it.
+        #expect(bodies["compared", default: 0] <= 2, "compared \(bodies["compared", default: 0]) times")
     }
 }

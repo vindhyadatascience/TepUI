@@ -491,6 +491,8 @@ public static class Scenarios
         ["filledmenus"] = new Scenario("filledmenus", tepui_demo_create_winui_menus_when_opened_session, CheckFilledMenusAsync),
         ["shortsections"] = new Scenario("shortsections", tepui_demo_create_winui_short_sections_session, CheckShortSectionsAsync),
         ["pointerstyles"] = new Scenario("pointerstyles", tepui_demo_create_winui_pointer_styles_session, CheckPointerStylesAsync),
+        ["modifierorder"] = new Scenario("modifierorder", tepui_demo_create_winui_modifierorder_session, CheckModifierOrderAsync),
+        ["chains"] = new Scenario("chains", tepui_demo_create_winui_chains_session, CheckChainsAsync),
         ["rtlwindow"] = new Scenario("rtlwindow", tepui_demo_create_winui_directions_session, CheckRightToLeftWindowAsync),
         ["directions"] = new Scenario("directions", tepui_demo_create_winui_directions_session, CheckDirectionsAsync),
         ["readingorder"] = new Scenario("readingorder", tepui_demo_create_winui_readingorder_session, CheckReadingOrderAsync),
@@ -10336,6 +10338,110 @@ public static class Scenarios
             TepWinUIApplication.ReadAccessibility = TepWinUIApplication.ReadSystemAccessibility;
             TepWinUIApplication.SyncAccessibility();
         }
+    }
+
+    [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_modifierorder_session();
+
+    /// <summary>What iOS 27 draws in each cell: the color of every sixth point from 3, 12 on, and a dot near an edge or for a mixed one.</summary>
+    private static readonly string[] _modifierOrders =
+    {
+        "wwwwwwwwwwwwww./www.........ww./www.yyyyyy..ww./www.ybbbbby.ww./www.ybbbbby.ww./www.ybbbbby.ww./www.ybbbbby.ww./www.ybbbbby.ww./www..yyyyy..ww./www.........ww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwww..y..wwww./wwww.......www./wwww..bbb..www./wwwwy.bbb.ywww./wwww..bbb..www./wwww.......www./wwwww..y..wwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwwww.....wwww./wwww..www..www./www..bbbbb.www./www.wbbbbbw.ww./www.wbbbbbw.ww./www.wbbbbbw.ww./www..bbbbb.www./wwww..www..www./wwwwww...wwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwyyyy.wwww./wwwwwy......ww./wwwwwy.bb.b.ww./wwwwwy.bb.b.ww./wwwww.....b.ww./wwwwww.bbbb.ww./wwwwww......ww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "ww...........w./ww...........w./ww..yyyyyyy..w./ww..ybbbbby..w./ww..ybbbbby..w./ww..ybbbbby..w./ww..ybbbbby..w./ww..ybbbbby..w./ww..yyyyyyy..w./ww...........w./ww...........w./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwwwwwwwwwwwww./www.rrrrrrr.ww./www.........ww./www.........ww./www.........ww./www.........ww./www.........ww./www.........ww./wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwww..wwwwwww./www.........ww./www..bbb....ww./www..bbbbb..ww./www.y..bbb..ww./www.........ww./wwwwwwww..wwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwww...wwwwwww./wwww....wwwwww./www..b....w.ww./www..bbb....ww./ww...bbbbb...w./www....bbb..ww./www.........ww./wwwwwww....www./wwwwwwww...www./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww./ww...........w./ww..bbbbbbb..w./ww..bbbbbbb..w./ww..bbbbbbb..w./ww...........w./wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./ww...........w./ww..yyyy.bb..w./ww..yyyy.bb..w./ww..yyyy.bb..w./ww..yyyy.....w./ww..yyyyyyy..w./ww..yyyyyyy..w./ww...........w./ww...........w./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./ww...........w./ww.wwwwwwwww.w./ww.wwwwwwwww.w./ww.wwwwwwwww.w./ww.wwwwwwwww.w./ww.......www.w./ww.yy.bbbwww.w./ww.yy.bbbwww.w./ww...........w./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwwwwwwwwwwwww./ww.yyyyyyyyy.w./ww..bbbbbbb..w./ww..bbbbbbb..w./ww..bbbbbbb..w./ww..bbbbbbb..w./ww..bbbbbbb..w./ww...........w./wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwwwwwwwwwwwww./ww...yyyyy...w./w..bbbb.rrrr.../w..bbbb.rrrr.../w..bbbb.rrrr.../w..bbbb.rrrr.../w............../ww...........w./wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./w.yyyyyyyyyyy../w..bbbbbbbbb.../w..bbbbbbbbb.../w..bbbbbbbbb.../w..bbbbbbbbb.../w..bbbbb......./w..bbbbb.rr..../w............../w............../wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwwww.....wwww./wwww.......www./www..bbbb...ww./www..bbbbb..ww./www..bbbbb..ww./www..bbbbb..ww./www...bbb...ww./wwww.......www./wwwww.....wwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./www.........ww./www.yy...yy.ww./www.y.bbb.y.ww./www..bbbbb..ww./www..bbbbb..ww./www..bbbbb..ww./www.y.bbb.y.ww./www.yy...yy.ww./www.........ww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwbbbbbwwww./wwwwwbbb.bwwww./wwwwwbbb.bwwww./wwwwwb...bwwww./wwwwwbbbbbwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwwwww...wwwww./wwww.......www./wwww...b...www./www...bbb...ww./www..bbbbb..ww./www...bbb...ww./wwww...b...www./wwww.......www./wwwwww...wwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./ww...........w./ww...........w./ww.ryyyyyy.r.w./ww.ryyyyyyyr.w./ww.ryyyyyyyr.w./ww.ryyyyyyyr.w./ww.r.yyyyy.r.w./ww..rrrrrrr..w./ww...........w./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./ww...........w./ww.yy.bbbbb..w./ww.yy.bbbbb..w./ww....bbbbb..w./ww..bbbbbbb..w./ww..bbbbbbb..w./ww..bbbbbbb..w./ww...........w./ww...........w./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "ww...........w./ww.......yyy.w./ww..bbbb.yyy.w./ww..bbbb.yyy.w./ww..bbbb.yyy.w./ww..bbbb.yyy.w./ww.......yyy.w./ww.yyyyyyyyy.w./ww.yyyyyyyyy.w./ww.yyyyyyyyy.w./ww...........w./wwwwwwwwwwwwww.",
+        "w.wwwwwwwwwww../w.wwwwwwwwwww../w............../w..bbbbbbbbb.../w..bbbbbbbbb.../w..bbbbbbbbb.../w..bbbbbbbbb.../w..bbbbbbbbb.../w............../w.wwwwwwwwwww../w.wwwwwwwwwww../w..............",
+        "www.........ww./www.........ww./www.bbbbbbb.ww./www.yyyyyyy.ww./www.yyyyyyy.ww./www.yyyyyyy.ww./www.yyyyyyy.ww./www.yyyyyyy.ww./www.y.rrryy.ww./www.y....yy.ww./www.........ww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./www.........ww./www..yyyyy..ww./www.ybbbbby.ww./www.ybbbbby.ww./www.ybbbbby.ww./www.ybbbbby.ww./www.ybbbbby.ww./www..yyyyy..ww./www.........ww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwyyyyyy.www./wwwwybbbbb.www./wwwwybbbbb.www./wwwwybbbbb.www./wwwwybbbbb.www./wwwwybbbbb.www./wwww.......www./wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./www...yyy...ww./www.........ww./www.........ww./wwwy........ww./wwwy........ww./wwwy........ww./www.........ww./www.........ww./www.........ww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./ww..........ww./ww.rrryyyyyyww./ww.rbbbbbb.yww./ww.rbbbbbb.yww./ww.ybbbbbb.yww./ww.ybbbbbb.yww./ww.ybbbbbb.yww./ww.yyyyyyyyyww./ww..........ww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+        "wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwww.......www./wwww.......www./wwww.......www./wwww...r...www./wwww.......www./wwww.......www./wwww.......www./wwwwwwwwwwwwww./wwwwwwwwwwwwww./wwwwwwwwwwwwww.",
+    };
+
+    /// <summary>decor.order: frame, padding, border, corners, turns, shadow and opacity in many orders look as on iOS.</summary>
+    private static async Task CheckModifierOrderAsync(HarnessContext ctx)
+    {
+        await Task.Delay(300);
+        await ctx.CaptureAsync("initial");
+        if (Identified(ctx, "page") is not { } page || ctx.Window.Content is not FrameworkElement window) { ctx.Expect(false, "decor.order: there should be a page"); return; }
+        var bitmap = new Microsoft.UI.Xaml.Media.Imaging.RenderTargetBitmap();
+        await bitmap.RenderAsync(window);
+        var pixels = System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.ToArray(await bitmap.GetPixelsAsync());
+        var (corner, scale) = (page.TransformToVisual(window).TransformPoint(default), window.XamlRoot.RasterizationScale);
+        char ColorAt(double x, double y)
+        {
+            var at = ((int)((corner.Y + y) * scale) * bitmap.PixelWidth + (int)((corner.X + x) * scale)) * 4;
+            var (blue, green, red) = (pixels[at], pixels[at + 1], pixels[at + 2]);
+            return red > 235 && green > 235 && blue > 235 ? 'w' : red < 40 && green < 40 && blue < 40 ? 'k' : blue > 180 && red < 110 ? 'b'
+                : red > 200 && green > 170 && blue < 110 ? 'y' : red > 200 && green < 120 && blue < 120 ? 'r' : '?';
+        }
+        for (var cell = 0; cell < _modifierOrders.Length; cell++)
+        {
+            var (rows, left, top) = (_modifierOrders[cell].Split('/'), 2 + cell % 4 * 92, 10 + cell / 4 * 86);
+            var wrong = new List<string>();
+            for (var y = 0; y < rows.Length; y++)
+                for (var x = 0; x < rows[y].Length; x++)
+                    if (rows[y][x] != '.' && ColorAt(left + 3 + x * 6, top + 12 + y * 6) is var seen && seen != rows[y][x]) wrong.Add($"{3 + x * 6},{12 + y * 6} is {seen}, not {rows[y][x]}");
+            ctx.Expect(wrong.Count == 0, $"decor.order: {wrong.Count} places in cell {cell + 1} differ from iOS: {string.Join("; ", wrong.Take(6))}");
+        }
+        // Too narrow for those points: in the 20th what is moved out of a stack reaches into the padding, up to the clipping.
+        ctx.Expect(ColorAt(2 + 3 * 92 + 18.5, 10 + 4 * 86 + 26) == 'y', "decor.order: clipping after padding should leave what reaches into the padding");
+    }
+
+    [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_chains_session();
+
+    /// <summary>layout.frame.chain and decor.shadow-shape: padding, which can be negative, between a frame and a background is around the frame, and a shadow has the shape of what is drawn.</summary>
+    private static async Task CheckChainsAsync(HarnessContext ctx)
+    {
+        await ctx.CaptureAsync("initial");
+        foreach (var (name, width, height) in new[]
+        {
+            ("color", 80, 90), ("text", 80, 90), ("stack", 80, 90), ("border", 80, 90), ("two", 80, 90), ("least", 80, 90),
+            ("side", 60, 50), ("plain", 80, 90), ("inside", 40, 50), ("inside color", 40, 50),
+            ("less", 20, 30), ("less text", 20, 30), ("less stack", 20, 30), ("less inside", 40, 50), ("less button", 30, 50), ("rounded", 80, 90),
+        })
+        {
+            var (all, beside, below) = (DrawnAt(ctx, name), DrawnAt(ctx, $"beside {name}"), DrawnAt(ctx, $"below {name}"));
+            ctx.Expect(!all.IsEmpty && Math.Abs(beside.Left - all.Left - width) <= 1 && Math.Abs(below.Top - all.Top - height) <= 1,
+                $"layout.frame.chain: '{name}' should be {width} x {height}, not {beside.Left - all.Left:F0} x {below.Top - all.Top:F0}");
+        }
+
+        using var mouse = ctx.TakeMouse();
+        if (mouse is null) { ctx.Expect(false, "decor.shadow-shape: the window should be in front for the mouse"); return; }
+        string At(string id, double x, double y)
+        {
+            var from = Identified(ctx, id)!.TransformToVisual(ctx.Root).TransformPoint(default);
+            var c = mouse.ColorNow(new(from.X + x, from.Y + y));
+            return c.R > 200 && c.G > 200 && c.B > 200 ? "white" : c.R > c.B ? "red" : "blue";
+        }
+        void ExpectColors(string what, string id, params (double X, double Y, string Color)[] places)
+        {
+            var seen = places.Select(p => At(id, p.X, p.Y)).ToArray();
+            ctx.Expect(seen.SequenceEqual(places.Select(p => p.Color)), $"decor.shadow-shape: {what}: {string.Join(", ", places.Zip(seen, (p, s) => $"{p.X},{p.Y} is {s} (not {p.Color})"))}");
+        }
+        await Task.Delay(300);
+        ExpectColors("a color shouldn't paint into its padding", "color", (40, 45, "blue"), (10, 45, "white"), (40, 10, "white"));
+        // The square is from 20 to 60, and its shadow from 35 to 75.
+        ExpectColors("the shadow of a padded color is that of the color", "shadows", (40, 40, "blue"), (70, 50, "red"), (50, 70, "red"), (70, 25, "white"), (10, 10, "white"));
+        ExpectColors("each view of a stack has one", "shadows", (10, 90, "blue"), (10, 140, "red"), (40, 140, "white"), (70, 140, "red"));
+        ExpectColors("with a background it is that of the whole", "shadows", (40, 200, "blue"), (70, 210, "white"), (10, 170, "white"));
     }
 
     /// <summary>scenes.window-direction: a window that goes from right to left has its title at the right and its buttons at the left.</summary>
