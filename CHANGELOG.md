@@ -1,0 +1,22 @@
+# Changelog
+
+TepUI follows [semantic versioning](https://semver.org). Until 1.0.0, a new minor version (0.2.0) can change names that are
+TepUI's own, and says so here; a patch version (0.1.1) doesn't. The names and signatures of SwiftUI stay those of SwiftUI.
+
+## 0.1.0 (not released yet)
+
+The first release.
+
+- **SwiftUI on Android, Windows and Linux**, shown with Jetpack Compose, WinUI 3 and GTK4 + libadwaita. On Apple platforms an
+  app uses Apple's own SwiftUI. [What works where](docs/conformance/COMPATIBILITY_MATRIX.md) lists each part with the check
+  that proves it, and the known gaps.
+- **Modules with the names that apps import**: `SwiftUI`, `SwiftData`, `Combine`, `Charts`, `PhotosUI`, `AVKit`, `MapKit`,
+  `TipKit`, `StoreKit` and [more](README.md#what-you-get). Each covers part of the original.
+- **Desktops**: several windows, menus with shortcuts, toolbars, the mouse and drag and drop, also on Android's desktop.
+- **Native code inside**: a view or a whole screen in Kotlin or C#, and TepUI views in a Compose app.
+- **The `tepui` command** makes a new app (`init`), takes over an Xcode project (`adopt`), and runs and packages the app for
+  each platform.
+- **`TepAdaptive`** for layouts that suit phones and desktops, and the separate package
+  [`TepWebGPU`](Packages/TepWebGPU/README.md) for drawing on the GPU.
+
+Not in this release: 3D charts, shader effects (`.colorEffect` and its like), and the web.

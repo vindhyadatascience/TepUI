@@ -107,6 +107,7 @@ swift run GTK4Demo
 - **[SwiftData](docs/SwiftData.md)** and **[Localization](docs/Localization.md)** off Apple platforms
 - **[Packaging](docs/Packaging.md)**: installers and store packages
 - **[Guide for coding agents](docs/AgentAdoptionGuide.md)**, and the [`tepui-adopt` skill](.agents/skills/tepui-adopt/SKILL.md)
+- **[Changelog](CHANGELOG.md)**: what each version brings
 - **Inside TepUI**: [architecture](docs/RFC-0001-Architecture.md), [Android](Sources/TepAndroid/README.md) ([design](docs/RFC-0002-Android-Compose.md)), [Windows](Sources/TepWinUI/README.md), [Linux](Sources/TepGTK/README.md), and the [conformance cases](docs/conformance/README.md)
 
 ## Show that your app uses TepUI
