@@ -76,7 +76,8 @@ public sealed partial class TepWinUIRenderer
     private static void SpaceSection(FrameworkElement element, double? spacing, double around, bool isFirst)
     {
         if (element is not StackPanel { Children: [Grid header, ..] } section) return;
-        double? above = isFirst || spacing is null ? null : Math.Max(0, spacing.Value - around);
+        // Without a header only the room tells it from the section before.
+        double? above = isFirst ? null : spacing is { } own ? Math.Max(0, own - around) : header.Visibility == Visibility.Visible ? null : 16;
         var hasHeader = header.Visibility == Visibility.Visible;
         header.Padding = new Thickness(16, hasHeader ? above ?? 12 : 12, 16, 4);
         section.Padding = new Thickness(0, hasHeader ? 0 : above ?? 0, 0, 0);
@@ -689,14 +690,17 @@ public sealed partial class TepWinUIRenderer
                 row.VerticalAlignment = VerticalAlignment.Center;
                 continue;
             }
-            if (row is Button link && IsLinkCard(child))
+            if (IsLinkCard(child) && PressedRow(childHandle, child, row) is { } link)
             {
+                // With a badge the link is in a view that holds both.
+                row.HorizontalAlignment = HorizontalAlignment.Stretch;
+                PlaceBadge(row, beside: 15 + 12 + 12); // the arrow
                 link.HorizontalAlignment = HorizontalAlignment.Stretch;
                 link.HorizontalContentAlignment = HorizontalAlignment.Stretch;
                 link.Padding = new Thickness(15, 7, 15, 7);
                 link.MinHeight = 48;
                 ShowWayOn(RowChrome(link), !child.FillMaxWidth);
-                InsetRow(link, new TepWinUIInsets(16, between, 16, between));
+                InsetRow(row, new TepWinUIInsets(16, between, 16, between));
                 continue;
             }
             var hugs = child.Kind is "button" or "navigationLink" or "menu" && !child.FillMaxWidth;
@@ -723,6 +727,10 @@ public sealed partial class TepWinUIRenderer
 
     /// <summary>A link to a page in a form, which is a card that can be pressed, unless the app gives it a style.</summary>
     private static bool IsLinkCard(TepWinUIWidgetNode row) => row is { Kind: "navigationLink", FluentButtonStyle: null };
+
+    /// <summary>The button that a row is, also with a badge beside it.</summary>
+    private Button? PressedRow(ulong handle, TepWinUIWidgetNode node, FrameworkElement row) =>
+        row as Button ?? (node.BadgeText is null ? null : ContentElementOf(handle, row) as Button);
 
     /// <summary>The arrow at the end of a card that leads to a page.</summary>
     private static void ShowWayOn(Grid chrome, bool isLeading)
@@ -830,15 +838,16 @@ public sealed partial class TepWinUIRenderer
             }
             row.HorizontalAlignment = HorizontalAlignment.Stretch;
             // A wrapped row (background, badge) keeps its content leading, as rows do.
-            if (ContentElementOf(childHandle, row) is FrameworkElement inner && !ReferenceEquals(inner, row) && !child.FillMaxWidth)
+            var pressed = child.Kind is "navigationLink" or "button" ? PressedRow(childHandle, child, row) : null;
+            if (pressed is null && ContentElementOf(childHandle, row) is FrameworkElement inner && !ReferenceEquals(inner, row) && !child.FillMaxWidth)
                 inner.HorizontalAlignment = HorizontalAlignment.Left;
             // A switch is 40 high with the room its template keeps around it, which is inset enough.
-            if (row is not Button) InsetRow(row, child.ListRowInsets ?? (child is { Kind: "toggle", ToggleStyle: not ("checkbox" or "button") } ? SwitchRowInsets : null), look.Below);
-            if (row is Button button && child.Kind is "navigationLink" or "button")
+            if (row is not Button && pressed is null) InsetRow(row, child.ListRowInsets ?? (child is { Kind: "toggle", ToggleStyle: not ("checkbox" or "button") } ? SwitchRowInsets : null), look.Below);
+            if (pressed is { } button)
             {
                 button.HorizontalContentAlignment = HorizontalAlignment.Left;
                 button.Padding = new Thickness(12, 8, 12, 8);
-                button.Margin = new Thickness(4, 1, 4, 1 + look.Below); // Fluent list items inset their fill from the edges
+                row.Margin = new Thickness(4, 1, 4, 1 + look.Below); // Fluent list items inset their fill from the edges
                 SetMinHeight(button, look.MinHeight);
                 button.BorderThickness = new Thickness(0);
                 button.CornerRadius = new CornerRadius(4);

@@ -194,6 +194,7 @@ gtk works test: Rows stand on their text, lines of a text start together
 android works test: viewsOfARowStandOnTheFirstOrLastLine
 gtk works layout.hstack-top
 winui works layout: HStack(alignment: .top) child
+winui works textlines: layout.text-line: '
 android works test: hStackKeepsTrailingControlsVisibleWithWrappedTextFieldAndLeadingMenu
 [ZStack]
 shared works ZStack sizes to largest child
@@ -510,6 +511,7 @@ android shown device: a badge is shown
 
 shared works Badges are as prominent
 winui works askedlooks: styles.badge-prominence: increased should be red
+winui works everydayforms: everyday.form-link: 'Home' should be before the arrow
 android works device: badgeProminence chooses between a red badge and plain text
 [.sheet]
 shared works Interactive .sheet(item:), .alert actions

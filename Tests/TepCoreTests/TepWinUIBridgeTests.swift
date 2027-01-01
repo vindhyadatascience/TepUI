@@ -453,6 +453,11 @@ struct TepWinUIBridgeTests {
         let topHStack = payload(.hStack) { $0.verticalAlignment = .firstTextBaseline }
         #expect(topHStack.verticalAlignment == "firstTextBaseline")
 
+        // WinUI cuts a text's end by itself.
+        #expect(payload(.text) { $0.truncationMode = .head }.truncationMode == "head")
+        #expect(payload(.text) { $0.truncationMode = .middle }.truncationMode == "middle")
+        #expect(payload(.text) { $0.truncationMode = .tail }.truncationMode == nil)
+
         let zStack = payload(.zStack) { $0.alignment = .bottomTrailing }
         #expect(zStack.horizontalAlignment == "trailing")
         #expect(zStack.verticalAlignment == "bottom")

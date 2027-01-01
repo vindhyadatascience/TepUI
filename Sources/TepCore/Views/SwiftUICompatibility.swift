@@ -1715,7 +1715,7 @@ public extension View {
         return _ModifierView(content: self) { $0.minimumScaleFactor = Double(factor) }
     }
 
-    /// Where text that does not fit is cut. Android and Windows always cut the end.
+    /// Where text that does not fit is cut. Android always cuts the end, and Windows does so in a text of several lines or styles.
     nonisolated func truncationMode(_ mode: Text.TruncationMode) -> _ModifierView<Self> {
         _ModifierView(content: self) { $0.truncationMode = mode }
     }

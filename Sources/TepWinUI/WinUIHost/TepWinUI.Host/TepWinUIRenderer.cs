@@ -1487,7 +1487,10 @@ public sealed partial class TepWinUIRenderer
                     if (IsDrawnPicture(node)) return new TepDrawnPicture();
                     return new Microsoft.UI.Xaml.Controls.Image { Stretch = Stretch.Uniform, FlowDirection = FlowDirection.LeftToRight };
                 }
-                return new FontIcon { FontFamily = SegoeIcons };
+                // .resizable(): as large as its place. A symbol has some room around it in its font, which isn't part of it.
+                return node.ImageResizable
+                    ? new Viewbox { Child = new Grid { Width = 14, Height = 14, Children = { new FontIcon { FontFamily = SegoeIcons, FontSize = 16, IsTextScaleFactorEnabled = false, Margin = new Thickness(-4) } } } }
+                    : new FontIcon { FontFamily = SegoeIcons };
 
             case "menu":
                 return new DropDownButton();
@@ -2309,6 +2312,13 @@ public sealed partial class TepWinUIRenderer
                 case HyperlinkButton link:
                     // A label built from views is its content already (SetChildren).
                     if (node.SafeChildren.Count == 0) link.Content = node.Title ?? node.UrlString ?? string.Empty;
+                    break;
+
+                case Viewbox { Child: Grid { Children: [FontIcon symbol] } } resized:
+                    SetSymbol(symbol, node.FluentIcon, node.FluentGlyph);
+                    resized.Stretch = PictureModeOf(node) switch { "fit" => Stretch.Uniform, "fill" => Stretch.UniformToFill, _ => Stretch.Fill };
+                    if (BrushFrom(node.ForegroundHex) is { } color) symbol.Foreground = color;
+                    else symbol.ClearValue(IconElement.ForegroundProperty);
                     break;
 
                 case FontIcon icon:

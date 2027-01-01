@@ -268,7 +268,7 @@ public sealed partial class TepWinUIRenderer
     private static Thickness ToThickness(TepWinUIInsets? pad) =>
         pad is { } p ? new Thickness(p.Left, p.Top, p.Right, p.Bottom) : new Thickness(0);
 
-    private static void ApplyWrapper(TepWinUIWidgetNode node, Border wrapper, UIElement content)
+    private void ApplyWrapper(TepWinUIWidgetNode node, Border wrapper, UIElement content)
     {
         // Padding before .background or a fixed .frame is inside it (Border.Padding), after them
         // outside (Margin).
@@ -302,7 +302,10 @@ public sealed partial class TepWinUIRenderer
             // It sits at the frame's alignment (.frame(…, alignment:)).
             // A button without a frame is as large as its wrapper, which has the size its label asks for.
             var bezel = content is ButtonBase && WantsBackgroundWrapper(node, content);
-            var (fillsWidth, fillsHeight) = (fills || (bezel && !FramesWidth(node)), fills || (bezel && !FramesHeight(node)));
+            // A view that takes the room it is offered, as an editor does, has all of the frame. A row with a badge has the row.
+            var (fillsWidth, fillsHeight) = (
+                fills || (bezel || node.BadgeText is not null) && !FramesWidth(node) || !node.FixedSizeHorizontal && ContentIsGreedy(node, horizontal: true, 0),
+                fills || bezel && !FramesHeight(node) || !node.FixedSizeVertical && ContentIsGreedy(node, horizontal: false, 0));
             fe.HorizontalAlignment = node.FillMaxWidth || fillsWidth ? FillHorizontal(node, fe) : ToHorizontal(node.FrameHorizontalAlignment);
             fe.VerticalAlignment = node.FillMaxHeight || fillsHeight ? FillVertical(node, fe) : ToVertical(node.FrameVerticalAlignment);
             if (node.FillMaxWidth) wrapper.HorizontalAlignment = HorizontalAlignment.Stretch;

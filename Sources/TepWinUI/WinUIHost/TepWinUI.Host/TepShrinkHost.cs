@@ -81,8 +81,8 @@ internal sealed class TepShrinkHost : Panel
         if (scale < _minimum)
         {
             scale = _minimum;
-            if (_whole is { } whole && text is TextBlock line && whole.Length > 0 && whole.IndexOfAny(['\n', '\r']) < 0 && text.DesiredSize.Width > available.Width / scale)
-                Shorten(line, whole, available.Width / scale);
+            if (_whole is { Length: > 0 } words && text is TextBlock line && words.IndexOfAny(['\n', '\r']) < 0 && text.DesiredSize.Width > available.Width / scale)
+                Shorten(line, words, available.Width / scale);
             text.Measure(new Size(available.Width / scale, double.PositiveInfinity));
         }
         _scale.ScaleX = _scale.ScaleY = scale;

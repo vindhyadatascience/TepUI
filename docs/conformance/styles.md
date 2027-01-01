@@ -24,8 +24,10 @@ harness generates that image: 160×80, red left half, blue right half.
 | `styles.tint` | `Toggle(…).tint(.orange)` | The control's accent (the switch's on track) is the tint color. | harness `styles` (lightweight accent resources) | harness `styles` (scoped CSS `:checked` tint) | verified on device (`SwitchDefaults.colors` orange track) |
 | `styles.list-inset` | `List { … }.listStyle(.inset)` | Rows sit on a rounded card inset from the edges. | harness `styles` | harness `styles` (`.boxed-list` `GtkListBox`) | verified on device (rounded tonal `Surface` card + dividers) |
 | `styles.badge` | `Text("Inbox").badge(3)` in a List; `.tabItem { … }.badge(2)` | The row shows a 3 at its trailing edge, and the tab shows a 2. | harness `styles` (`InfoBadge`) | harness `styles` (label + tab badge) | verified on device (`Badge` trailing in List + `BadgedBox` on `NavigationBarItem`) |
+| `styles.badge-text` | `NavigationLink { … } label: { … }.badge("Home")` and `Text("Three").badge(3)` in a `Form` | The word is written before the arrow, the link is a card as one without a badge, and the text of the row is at its start. | harness `everydayforms` | not checked | not checked |
 | `styles.image-mode` | `Image("tepui-sample").resizable().aspectRatio(contentMode: .fit / .fill).frame(width: 80, height: 60)` | Named images load. With `.fit` the whole image fits inside the frame; with `.fill` it covers the frame, and without `.clipped()` it overflows. | harness `styles` (`Stretch.Uniform` / `UniformToFill`) | harness `styles` (`GtkPicture` `contain` / `cover`) | verified on device (Android `assets/` loader + `ContentScale.Fit` / `Crop`) |
 | `styles.image-fit` | `Image(…).resizable().scaledToFit()`, `.scaledToFill()`, `.aspectRatio(2, contentMode: .fit)` | The same as `aspectRatio(contentMode:)`. With a ratio of the app's, the image is stretched to that. | harness `picturemodes` | not checked | not checked |
+| `symbols.resizable` | `Image(systemName:).resizable().scaledToFit()` and `.scaledToFill()` in `.frame(width: 50, height: 30)` | The symbol is 30 high in the first, and 50 wide and cut in the second. | harness `textlayouts` | not checked | test `aResizableSymbolFillsItsFrame` |
 | `styles.template-image` | `Image(…).renderingMode(.template)`, alone, with `.foregroundStyle`, tiled, an SVG file, in a prominent button | Its shape is drawn in the foreground color, which is that of the button in one, and changes with it. | harness `picturemodes` | not checked | not checked |
 | `styles.svg-style-sheet` | `Image("tepui-styled")`, an SVG whose shapes take their fill from a `<style>` sheet by class | The shapes are drawn in their colors. | harness `vector`; `SvgStylesTests` | not checked | not checked |
 | `styles.line-room` | `Text(…).lineLimit(2, reservesSpace: true)`, `.lineLimit(2...)` | A shorter text is as high as two lines of its font. | harness `growingfields` | `GTK4LiveLayoutTests` | Android device test |
@@ -54,7 +56,7 @@ WinUI notes:
 - `.pickerStyle(.menu)` / `automatic` stays a `ComboBox`.
 - `.listStyle(.sidebar)` uses compact rows on the pane background; `plain` / `automatic` rows are flush with the edges.
 - `.tint` sets the Fluent lightweight-styling accent keys (switch, slider, check box, radio, accent button, hyperlink, progress) on the view, so the controls inside it use the tint too.
-- A non-numeric `.badge("New")` shows as a dot, because `InfoBadge` can't display text.
+- A non-numeric `.badge("New")` is written as secondary text at a row's end, because `InfoBadge` can't display text. On a tab it is a dot.
 - `Image(_ name:)` looks for `Assets/<name>` with an image extension next to the app. `Image(filePath:)` and URL images load from that location.
 
 Asset catalogs, everywhere: of an image set the file with the highest scale is used, in the size in points that the

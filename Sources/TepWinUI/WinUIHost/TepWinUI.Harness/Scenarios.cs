@@ -494,6 +494,10 @@ public static class Scenarios
         ["modifierorder"] = new Scenario("modifierorder", tepui_demo_create_winui_modifierorder_session, CheckModifierOrderAsync),
         ["textlayouts"] = new Scenario("textlayouts", tepui_demo_create_winui_textlayouts_session, CheckTextLayoutsAsync),
         ["textlines"] = new Scenario("textlines", tepui_demo_create_winui_textlines_session, CheckTextLinesAsync),
+        ["everydaylists"] = new Scenario("everydaylists", tepui_demo_create_winui_everydaylists_session, CheckEverydayAsync),
+        ["everydaynav"] = new Scenario("everydaynav", tepui_demo_create_winui_everydaynav_session, CheckEverydayPagesAsync),
+        ["everydaycontrols"] = new Scenario("everydaycontrols", tepui_demo_create_winui_everydaycontrols_session, CheckEverydayAsync),
+        ["everydayforms"] = new Scenario("everydayforms", tepui_demo_create_winui_everydayforms_session, CheckEverydayAsync),
         ["chains"] = new Scenario("chains", tepui_demo_create_winui_chains_session, CheckChainsAsync),
         ["rtlwindow"] = new Scenario("rtlwindow", tepui_demo_create_winui_directions_session, CheckRightToLeftWindowAsync),
         ["directions"] = new Scenario("directions", tepui_demo_create_winui_directions_session, CheckDirectionsAsync),
@@ -9896,10 +9900,11 @@ public static class Scenarios
         // styles.badge-prominence
         var badges = ctx.All().OfType<InfoBadge>().OrderBy(b => ctx.BoundsOf(b).X).ToList();
         var colors = badges.Select(b => (b.Background as SolidColorBrush)?.Color).ToList();
-        ctx.Expect(badges.Count == 4 && badges.Take(3).All(b => b.Value == 7) && badges[3].Value == -1, $"styles.badge-prominence: there should be three numbers and a dot ({string.Join(", ", badges.Select(b => b.Value))})");
-        if (badges.Count == 4)
+        ctx.Expect(badges.Count == 3 && badges.All(b => b.Value == 7), $"styles.badge-prominence: there should be three numbers ({string.Join(", ", badges.Select(b => b.Value))})");
+        ctx.Expect(ctx.TextBlockWith("new") is { Foreground: SolidColorBrush { Color: var ink } } && ink.R > ink.G && ink.R > ink.B, "styles.badge-prominence: a badge with a word should show the word, in red when increased");
+        if (badges.Count == 3)
         {
-            ctx.Expect(colors.Take(3).Distinct().Count() == 3 && colors[3] == colors[1] && colors[1] is { } red && red.R > red.G && red.R > red.B, $"styles.badge-prominence: increased should be red, decreased another color than the usual ({string.Join(", ", colors)})");
+            ctx.Expect(colors.Distinct().Count() == 3 && colors[1] is { } red && red.R > red.G && red.R > red.B, $"styles.badge-prominence: increased should be red, decreased another color than the usual ({string.Join(", ", colors)})");
             ctx.Expect(badges.Take(3).Select(b => Math.Round(b.ActualHeight)).Distinct().Count() == 1, $"styles.badge-prominence: they should be as high as one another ({string.Join(", ", badges.Select(b => b.ActualHeight))})");
         }
 
@@ -10352,11 +10357,73 @@ public static class Scenarios
     }
 
     [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_textlines_session();
+    [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_everydaylists_session();
+    [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_everydaynav_session();
+    [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_everydaycontrols_session();
+    [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_everydayforms_session();
+
+    private static async Task CheckEverydayAsync(HarnessContext ctx)
+    {
+        await Task.Delay(500);
+        await ctx.CaptureAsync("everyday");
+        TextBlock? Text(string text) => ctx.All().OfType<TextBlock>().FirstOrDefault(t => t.Text == text && t.ActualHeight > 0);
+        Windows.Foundation.Rect At(string text) => Text(text) is { } found ? ctx.BoundsOf(found) : Windows.Foundation.Rect.Empty;
+        bool IsSecondary(string text) => Text(text)?.Foreground is SolidColorBrush shown && Text("Details")?.Foreground is SolidColorBrush usual && shown.Color != usual.Color;
+        if (!At("Airplane Mode").IsEmpty)
+        {
+            // everyday.form-link: a link with a badge is a card as the one above it, and a word is written as its value.
+            var (link, value, above) = (At("Wi-Fi"), At("Home"), ctx.Find<Button>(b => VisualTreeDump.TextOf(b)?.Contains("Details") == true));
+            var card = ctx.Find<Button>(b => VisualTreeDump.TextOf(b)?.Contains("Wi-Fi") == true);
+            ctx.Expect(above is not null && card is not null && Math.Abs(card.ActualWidth - above.ActualWidth) <= 1 && Math.Abs(ctx.BoundsOf(card).Left - ctx.BoundsOf(above).Left) <= 1,
+                $"everyday.form-link: a link with a badge should be as wide as one without, {above?.ActualWidth}, not {card?.ActualWidth}");
+            ctx.Expect(!value.IsEmpty && IsSecondary("Home") && value.Right < ctx.Root.ActualWidth - 40 && value.Left > link.Right, $"everyday.form-link: 'Home' should be before the arrow, in secondary color, not at {value}");
+            // everyday.badge-row: the text of a row with a badge is at its start.
+            ctx.Expect(Math.Abs(At("Three").Left - At("Title").Left) <= 1, $"everyday.badge-row: the row's text should start at {At("Title").Left:F0}, not {At("Three").Left:F0}");
+        }
+        // everyday.editor: an editor is as wide as its frame, and as high.
+        if (ctx.Find<TextBox>(t => t.Text == "Some text to edit") is { } editor)
+            ctx.Expect(editor.ActualWidth > 340 && Math.Abs(editor.ActualHeight - 50) <= 1, $"everyday.editor: it should fill 358 x 50, not {editor.ActualWidth:F0} x {editor.ActualHeight:F0}");
+        // everyday.section-gap: a section without a header is further from the one before than a row from the next.
+        if (!At("No separator").IsEmpty)
+        {
+            var (between, rows) = (At("No separator").Top - At("A longer description of this row that needs more than one line to be read").Bottom, At("Item 2").Top - At("Item 1").Bottom);
+            ctx.Expect(between > rows + 8, $"everyday.section-gap: a section without a header should have more room above it than a row, {rows:F0}, not {between:F0}");
+        }
+        if (ctx.Find<ScrollViewer>(s => s.ScrollableHeight > 1) is { } scroller)
+        {
+            scroller.ChangeView(null, scroller.ScrollableHeight, null, disableAnimation: true);
+            await Task.Delay(400);
+            await ctx.CaptureAsync("lower");
+        }
+    }
+
+    /// <summary>layout.page-height: a Spacer stretches in a page of a navigation, in one pushed on it, and in one of a tab.</summary>
+    private static async Task CheckEverydayPagesAsync(HarnessContext ctx)
+    {
+        void Stretches(string page)
+        {
+            Windows.Foundation.Rect Box(string id) => Identified(ctx, id) is { } view ? ctx.BoundsOf(view) : Windows.Foundation.Rect.Empty;
+            var (above, below) = (Box(page + " above"), Box(page + " below"));
+            ctx.Expect(above.Top < 160 && below.Bottom > ctx.Root.ActualHeight - 60,
+                $"layout.page-height: the {page}'s first line should be at the top and its last at the bottom of {ctx.Root.ActualHeight:F0}, not at {above.Top:F0} and {below.Bottom:F0}");
+        }
+        await Task.Delay(500);
+        await ctx.CaptureAsync("page");
+        Stretches("page");
+        await ctx.SelectNavigationItemAsync("Search");
+        await Task.Delay(500);
+        await ctx.CaptureAsync("tab");
+        Stretches("tab");
+        await ctx.SelectNavigationItemAsync("Home");
+        await Task.Delay(300);
+        Stretches("page");
+    }
 
     /// <summary>layout.text-line: views of a row or a grid's row stand on their first or last line of text.</summary>
     private static async Task CheckTextLinesAsync(HarnessContext ctx)
     {
         await ctx.CaptureAsync("initial");
+        Windows.Foundation.Rect Box(string id) => Identified(ctx, id) is { } view ? ctx.BoundsOf(view) : Windows.Foundation.Rect.Empty;
         // Where the first or last line of a view's text stands, from the top of the window.
         double Line(string id, bool last = false)
         {
@@ -10372,16 +10439,26 @@ public static class Scenarios
         void Same(string id, string other, bool last = false) => ctx.Expect(Math.Abs(Line(id, last) - Line(other, last)) <= 1,
             $"layout.text-line: '{id}' should stand on the line of '{other}', {Line(other, last):F1}, not {Line(id, last):F1}");
         foreach (var id in new[] { "small", "framed", "button", "stack", "lines" }) Same(id, "big");
-        var (icon, box) = (DrawnAt(ctx, "icon"), DrawnAt(ctx, "box"));
+        var (icon, box) = (Box("icon"), Box("box"));
         ctx.Expect(Math.Abs(box.Bottom - Line("big")) <= 1, $"layout.text-line: a view without text should stand on the line with its lower edge, {Line("big"):F1}, not {box.Bottom:F1}");
         ctx.Expect(icon.Top + icon.Height / 2 is var middle && middle < Line("big") - 2 && middle > Line("big") - 9, $"layout.text-line: an icon's middle should be as high as a capital's, above {Line("big"):F1}, not at {middle:F1}");
         foreach (var id in new[] { "last small", "last stack", "last lines" }) Same(id, "last big", last: true);
         Same("high lines", "high big");
-        var (high, tall) = (DrawnAt(ctx, "high"), DrawnAt(ctx, "high lines"));
-        ctx.Expect(!high.IsEmpty && tall.Bottom <= high.Bottom + 1 && DrawnAt(ctx, "high big").Top >= high.Top - 1, $"layout.text-line: a row in a frame should stay inside, {high}, not {tall}");
+        var (high, tall) = (Box("high"), Box("high lines"));
+        ctx.Expect(!high.IsEmpty && tall.Bottom <= high.Bottom + 1 && Box("high big").Top >= high.Top - 1, $"layout.text-line: a row in a frame should stay inside, {high}, not {tall}");
         Same("cell lines", "cell big");
-        ctx.Expect(DrawnAt(ctx, "cell next").Top >= DrawnAt(ctx, "cell lines").Bottom - 1, "layout.text-line: a grid's row should be as high as its lowest and highest view need");
-        ctx.Expect(Math.Abs(DrawnAt(ctx, "bottom big").Bottom - DrawnAt(ctx, "bottom small").Bottom) <= 1, "layout.text-line: a row with an alignment of its own keeps it");
+        ctx.Expect(Box("cell next").Top >= Box("cell lines").Bottom - 1, "layout.text-line: a grid's row should be as high as its lowest and highest view need");
+        ctx.Expect(Math.Abs(Box("bottom big").Bottom - Box("bottom small").Bottom) <= 1, "layout.text-line: a row with an alignment of its own keeps it");
+
+        // text.truncation: the end stays when the start is cut, and both stay when the middle is. A screen reader hears all of it.
+        foreach (var (id, start, end) in new[] { ("cut head", "\u2026", "there"), ("cut middle", "It", "there"), ("cut none", "Fits", "Fits") })
+        {
+            var text = Identified(ctx, id) is { } view ? VisualTreeDump.Walk(view).Prepend(view).OfType<TextBlock>().FirstOrDefault(t => t.ActualHeight > 0) : null;
+            ctx.Expect(text is not null && text.Text.StartsWith(start) && text.Text.EndsWith(end) && text.Text.Contains('\u2026') == (id != "cut none") && text.ActualWidth <= 111,
+                $"text.truncation: '{id}' should start with '{start}' and end with '{end}' within 110, not '{text?.Text}' ({text?.ActualWidth:F0})");
+            if (text is not null && id != "cut none")
+                ctx.Expect(FrameworkElementAutomationPeer.CreatePeerForElement(text).GetName() == "It starts here and ends there", $"text.truncation: a screen reader should hear the whole text of '{id}', not '{FrameworkElementAutomationPeer.CreatePeerForElement(text).GetName()}'");
+        }
     }
 
     [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_textlayouts_session();
@@ -10391,6 +10468,10 @@ public static class Scenarios
     {
         await Task.Delay(300);
         await ctx.CaptureAsync("initial");
+        // symbols.resizable: one fits into 50 x 30, the other fills it and is cut.
+        var symbols = ctx.All().OfType<Viewbox>().Where(v => VisualTreeDump.Walk(v).Any(x => x is FontIcon)).Select(v => ctx.BoundsOf(v)).ToList();
+        ctx.Expect(symbols.Count == 2 && Math.Abs(symbols[0].Height - 30) <= 1 && Math.Abs(symbols[0].Width - 30) <= 1 && Math.Abs(symbols[1].Width - 50) <= 1,
+            $"symbols.resizable: a symbol should be 30 high in the first place and 50 wide in the second ({string.Join("; ", symbols)})");
     }
 
     [DllImport("TepApp")] private static extern ulong tepui_demo_create_winui_modifierorder_session();

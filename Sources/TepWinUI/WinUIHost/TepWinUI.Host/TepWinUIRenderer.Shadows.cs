@@ -89,21 +89,49 @@ public sealed partial class TepWinUIRenderer
     /// <summary>.badge on a view (e.g. a List row): an InfoBadge at its trailing edge.</summary>
     private void SyncOverlayBadge(TepWinUIWidgetNode node, Grid host)
     {
-        var existing = host.Children.OfType<InfoBadge>().FirstOrDefault();
+        var existing = BadgeIn(host);
         var text = IsTabContent(_store.Nodes.Values.FirstOrDefault(n => n.SafeChildren.Contains(node.Handle))) ? null : node.BadgeText;
         if (text is null)
         {
             if (existing is not null) host.Children.Remove(existing);
             return;
         }
-        var badge = MakeBadge(text, node.BadgeProminence);
-        if (existing is not null && existing.Value == badge.Value && Equals(existing.Tag, badge.Tag)) return;
+        FrameworkElement badge;
+        if (text.Length == 0 || int.TryParse(text, out _))
+        {
+            var number = MakeBadge(text, node.BadgeProminence);
+            if (existing is InfoBadge same && same.Value == number.Value && Equals(same.Tag, number.Tag)) return;
+            badge = number;
+        }
+        else
+        {
+            // WinUI's badge holds only a number: words are written, as the value of the row.
+            if (existing is TextBlock shown && Equals(shown.Tag, node.BadgeProminence))
+            {
+                shown.Text = text;
+                return;
+            }
+            var words = (TextBlock)Microsoft.UI.Xaml.Markup.XamlReader.Load(
+                "<TextBlock xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' Foreground='{ThemeResource " +
+                (node.BadgeProminence == "increased" ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush") + "}'/>");
+            (words.Text, words.Tag) = (text, node.BadgeProminence);
+            badge = words;
+        }
         if (existing is not null) host.Children.Remove(existing);
         badge.HorizontalAlignment = HorizontalAlignment.Right;
         badge.VerticalAlignment = VerticalAlignment.Center;
-        badge.Margin = new Thickness(0, 0, 12, 0);
+        badge.Margin = new Thickness(0, 0, node.Kind is "button" or "navigationLink" ? 12 : 0, 0); // a button has room at its edge
         badge.IsHitTestVisible = false;
         host.Children.Add(badge);
+    }
+
+    private static FrameworkElement? BadgeIn(Panel host) =>
+        host.Children.FirstOrDefault(c => c is InfoBadge or TextBlock) as FrameworkElement;
+
+    /// <summary>Leaves room for what a row has at its edge.</summary>
+    private static void PlaceBadge(FrameworkElement row, double beside)
+    {
+        if (row is Panel host && BadgeIn(host) is { } badge) badge.Margin = new Thickness(0, 0, beside, 0);
     }
 
     private void UpdateShadow(TepWinUIWidgetNode node, Decoration d)

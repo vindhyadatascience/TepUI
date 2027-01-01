@@ -1999,6 +1999,9 @@ struct TepTextLinesDemoView: View {
                 }
             }
             .border(Color.red)
+            Text("It starts here and ends there").lineLimit(1).truncationMode(.head).frame(width: 110).accessibilityIdentifier("cut head")
+            Text("It starts here and ends there").lineLimit(1).truncationMode(.middle).frame(width: 110).accessibilityIdentifier("cut middle")
+            Text("Fits").lineLimit(1).truncationMode(.head).frame(width: 110).accessibilityIdentifier("cut none")
         }
         .padding()
     }

@@ -47,7 +47,7 @@ internal static class TepTextLine
             TepShrinkHost { Children: [var text] } host => Find(text, last) * host.ShownScale,
             TepStackLayoutPanel stack => stack.LineOfText(last),
             TextBox { AcceptsReturn: false } or PasswordBox or ComboBox or ToggleSwitch => height / 2 + 0.35 * ((Control)view).FontSize,
-            ScrollViewer or ListViewBase or ItemsRepeater or TextBox or RichEditBox => null,
+            Viewbox or ScrollViewer or ListViewBase or ItemsRepeater or TextBox or RichEditBox => null,
             _ => InChildren(view, height, last),
         };
         return line + margin.Top;
@@ -56,14 +56,21 @@ internal static class TepTextLine
     /// <summary>The line in the views that a view holds: the highest first one, or the lowest last one.</summary>
     private static double? InChildren(UIElement view, double height, bool last)
     {
-        var (top, bottom) = view is Border border
-            ? (border.BorderThickness.Top + border.Padding.Top, border.BorderThickness.Bottom + border.Padding.Bottom) : (0.0, 0.0);
+        var (top, bottom) = view switch
+        {
+            Border b => (b.BorderThickness.Top + b.Padding.Top, b.BorderThickness.Bottom + b.Padding.Bottom),
+            ContentPresenter p => (p.BorderThickness.Top + p.Padding.Top, p.BorderThickness.Bottom + p.Padding.Bottom),
+            _ => (0.0, 0.0),
+        };
         double? found = null;
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(view); i++)
         {
             if (VisualTreeHelper.GetChild(view, i) is not UIElement child || Find(child, last) is not { } line) continue;
             var spare = Math.Max(0, height - top - bottom - child.DesiredSize.Height);
-            var at = top + line + spare * ((child as FrameworkElement)?.VerticalAlignment switch
+            // A control places its content, as a button does in its middle.
+            var placing = view is ContentPresenter { VerticalContentAlignment: not VerticalAlignment.Stretch } presenter
+                ? presenter.VerticalContentAlignment : (child as FrameworkElement)?.VerticalAlignment;
+            var at = top + line + spare * (placing switch
             {
                 VerticalAlignment.Top => 0,
                 VerticalAlignment.Bottom => 1,

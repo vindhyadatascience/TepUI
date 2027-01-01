@@ -85,7 +85,8 @@ public sealed partial class TepWinUIRenderer
     /// </summary>
     private static bool IsOfOtherKind(TepWinUIWidgetNode node, UIElement element) =>
         node.Kind == "text" && (element is RichTextBlock && !node.HasElementsInText || element is TextBlock && node.HasElementsInText) ||
-        node.Kind == "image" && (element is Image && IsDrawnPicture(node) || element is TepDrawnPicture && !IsDrawnPicture(node));
+        node.Kind == "image" && (element is Image && IsDrawnPicture(node) || element is TepDrawnPicture && !IsDrawnPicture(node) ||
+            element is FontIcon or Viewbox && element is Viewbox != node.ImageResizable);
 
     private void ReplaceElement(TepWinUIWidgetNode node)
     {
