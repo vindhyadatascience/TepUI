@@ -241,7 +241,7 @@ struct TepCLITests {
             ),
             host: macHost
         )
-        #expect(androidPlan.outputArtifactPath == "/tmp/dist/TepDemo-universal.aab")
+        #expect(androidPlan.outputArtifactPath == "/tmp/dist/TepDemo-universal-unsigned.aab")
         let androidSwifts = androidPlan.commands.filter { $0.executable == "swiftly" }
         #expect(androidSwifts.count == 2)
         #expect(androidSwifts[0].arguments.contains("aarch64-unknown-linux-android28"))
@@ -759,6 +759,7 @@ struct TepCLITests {
         let project = try TepAndroidProject.find(packagePath: root.path, given: nil)
         #expect(project.product == "Two")
         #expect(project.applicationID == "com.example.notes")
+        #expect(project.name?.isEmpty == false)
 
         #expect(throws: TepAndroidProject.AddError.self) { try add(["Two"]) }
         try add(["Two"], force: true)
@@ -775,7 +776,9 @@ struct TepCLITests {
         let signed = try plan(.keystore(path: "/keys/my.jks", alias: "upload"))
         #expect(signed.contains("-Ptepui.keystore=/keys/my.jks -Ptepui.keyAlias=upload assembleRelease"))
         #expect(signed.contains("app-release.apk"))
-        #expect(try plan(nil).contains("app-release-unsigned.apk"))
+        #expect(signed.contains("dist/App-arm64.apk"))
+        #expect(try plan(nil).contains("app-release-unsigned.apk") && plan(nil).contains("dist/App-arm64-unsigned.apk"))
+        #expect(try plan(nil, "debug").contains("dist/App-arm64.apk"))
         #expect(try !plan(.debug, "debug").contains("tepui.debugSigned"))
     }
 

@@ -299,7 +299,7 @@ public struct TepCLI {
             return 2
         }
         let product = givenProduct ?? androidProject?.product ?? windowsProject?.library ?? "TepApp"
-        let appName = value(forFlag: "--app-name", in: arguments) ?? windowsProject?.name ?? product
+        let appName = value(forFlag: "--app-name", in: arguments) ?? windowsProject?.name ?? androidProject?.name ?? product
         let givenBuildNumber = value(forFlag: "--build-number", in: arguments)
         let buildNumber = givenBuildNumber.flatMap { Int($0) }
         // Google Play's limits.
@@ -364,6 +364,12 @@ public struct TepCLI {
         do {
             try TepPackager.execute(plan: plan, options: options, runner: runner, log: writeOut)
             writeOut("Packaged artifact: \(plan.outputArtifactPath)")
+            if options.isUnsignedForAndroid {
+                writeOut("""
+                    note: It isn't signed, and no device installs it like this. Give a key with --keystore and --key-alias \
+                    (docs/Packaging.md, Google Play). To try the app on a device, use `tepui run --target android`.
+                    """)
+            }
             return 0
         } catch {
             writeErr("error: \(error)")

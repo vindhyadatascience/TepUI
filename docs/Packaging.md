@@ -184,7 +184,8 @@ tepui package --target android --arch universal --format aab \
 
 - **Build number:** Google Play takes each number once, and each has to be higher than the last. Without `--build-number` and `--version` the project's own `versionCode` and `versionName` apply.
 - **Requirements:** apps target Android 16 (API 36) and run on Android 9 and later. All libraries work with 16 KB memory pages.
-- **Size:** an app bundle gives a device only the libraries for its processor. Most of the size is Foundation, and most of that is the data for languages and regions (ICU).
+- **Without a key:** the file has `-unsigned` in its name, and no device installs it. To try a release build on a device, use `tepui run --target android -c release`.
+- **Size:** an app bundle gives a device only the libraries for its processor. Most of the size is Foundation, and most of that is the data for languages and regions (ICU). A new app's APK for one processor is about 100 MB, as its libraries are stored so that Android can use them in place; compressed, as stores send it, it is about 37 MB.
 - **Crash reports:** the bundle has the names of native functions, which Google Play uses in its reports.
 
 A project made by an older TepUI needs these changes:
