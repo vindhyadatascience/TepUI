@@ -10799,6 +10799,7 @@ public static class Scenarios
         for (var i = 1; i <= 8; i++) await mouse.MoveAsync(new(start.X - 15 * i, start.Y));
         await mouse.LeftAsync(down: false);
         await ctx.ExpectSoonAsync("marker falls, moved, far", "maps: dragging should move the map");
+        ctx.Expect(ctx.Find<ButtonBase>(b => Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(b) == "Zoom in") is not null, "maps: the button should have its name");
         if (ctx.Find<ButtonBase>(b => Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(b) == "Zoom in") is { } nearer)
         {
             var box = ctx.BoundsOf(nearer);
