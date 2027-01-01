@@ -111,10 +111,11 @@ struct DialogOptionsTests {
         defer { window.didClose() }
         var isPresented = true, asks = true, discarded = false, dismissedCount = 0
         let shown = Binding(get: { isPresented }, set: { isPresented = $0 })
+        let discard = { @MainActor in discarded = true }
         let (backend, reconciler) = mounted(
             Text("Base").sheet(isPresented: shown, onDismiss: { dismissedCount += 1 }) {
                 Text("Draft").dismissalConfirmationDialog(Text(verbatim: "Discard draft?"), shouldPresent: asks) {
-                    Button("Discard", role: .destructive) { discarded = true }
+                    Button("Discard", role: .destructive, action: discard)
                     Button("Keep Editing", role: .cancel) {}
                 }
             },
