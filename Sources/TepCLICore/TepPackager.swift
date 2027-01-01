@@ -275,36 +275,8 @@ public enum TepPackagePlanner {
             ? "\n            <key>CFBundleIconFile</key>\n            <string>\(options.appName)</string>"
             : ""
 
-        let linksPlistEntry = options.urlScheme.map { """
-
-            <key>CFBundleURLTypes</key>
-            <array>
-                <dict>
-                    <key>CFBundleURLName</key>
-                    <string>\(options.bundleID)</string>
-                    <key>CFBundleURLSchemes</key>
-                    <array>
-                        <string>\($0)</string>
-                    </array>
-                </dict>
-            </array>
-        """ } ?? ""
-        let documentsPlistEntry = options.opens.isEmpty ? "" : """
-
-            <key>CFBundleDocumentTypes</key>
-            <array>
-                <dict>
-                    <key>CFBundleTypeRole</key>
-                    <string>Editor</string>
-                    <key>LSHandlerRank</key>
-                    <string>Alternate</string>
-                    <key>LSItemContentTypes</key>
-                    <array>
-        \(options.opens.map { "                <string>\(appleType($0))</string>" }.joined(separator: "\n"))
-                    </array>
-                </dict>
-            </array>
-        """
+        let linksPlistEntry = TepAppleProject.linksEntry(options.urlScheme, bundleID: options.bundleID)
+        let documentsPlistEntry = TepAppleProject.documentsEntry(options.opens)
 
         let infoPlist = """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -443,7 +415,7 @@ public enum TepPackagePlanner {
         let xcodeConfig = options.configuration.lowercased() == "release" ? "Release" : "Debug"
         let derivedData = "\(options.outputDir)/.tepui-scratch/\(options.targetOS.rawValue)"
 
-        var args = [
+        var args = (options.projectDir.map { ["-project", $0] } ?? []) + [
             "build",
             "-scheme", options.product,
             "-configuration", xcodeConfig,
@@ -459,7 +431,7 @@ public enum TepPackagePlanner {
         }
 
         let sdkSubdir = isSim ? "\(xcodeConfig)-iphonesimulator" : "\(xcodeConfig)-iphoneos"
-        let artifactPath = "\(derivedData)/Build/Products/\(sdkSubdir)"
+        let artifactPath = "\(options.outputDir)/\(options.targetOS.rawValue)"
 
         return TepPackagePlan(
             targetOS: options.targetOS,
@@ -472,7 +444,16 @@ public enum TepPackagePlanner {
                     executable: "xcodebuild",
                     arguments: args,
                     description: "Build \(options.product) for \(options.targetOS.rawValue) (\(archList))"
-                )
+                ),
+                TepPlannedCommand(executable: "mkdir", arguments: ["-p", artifactPath], description: "Create \(artifactPath)"),
+                TepPlannedCommand(
+                    executable: "find",
+                    arguments: [
+                        "\(derivedData)/Build/Products/\(sdkSubdir)", "-maxdepth", "1", "-name", "*.app",
+                        "-exec", "cp", "-R", "{}", artifactPath + "/", ";",
+                    ],
+                    description: "Copy the app to \(artifactPath)"
+                ),
             ]
         )
     }

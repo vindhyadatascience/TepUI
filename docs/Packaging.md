@@ -6,7 +6,7 @@
 | For | Formats | Made on |
 | --- | --- | --- |
 | [macOS](#1-macos-and-ios) | `app`, `dmg` | a Mac |
-| [iOS](#1-macos-and-ios) | with Xcode | a Mac |
+| [iOS](#1-macos-and-ios) | `app`; for the App Store with Xcode | a Mac |
 | [Linux](#2-linux-packaging) | `deb`, `appimage` | Linux, or a Mac with Docker |
 | | `flatpak` | Linux |
 | [Windows](#3-windows-packaging-winui-3) | `nsis` (an installer), `zip` | Windows. Linux or a Mac with the app's library built on Windows |
@@ -48,8 +48,8 @@ xcrun stapler staple dist/MyApp-universal.dmg
 ```
 
 `xcrun notarytool store-credentials` makes the profile once. An app that needs entitlements, such as one for the Mac App Store, and
-every app for iOS is best archived and sent from Xcode: open the package or a project that uses it. On Apple platforms it is an ordinary
-SwiftUI app.
+an app for iOS is best archived and sent from Xcode. `tepui init` makes the project for iOS, `iOS/MyApp-iOS.xcodeproj`.
+`tepui package --target ios-simulator` (or `ios`, unsigned) builds it without opening Xcode, into `dist/ios-simulator`.
 
 ---
 

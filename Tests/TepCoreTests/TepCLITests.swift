@@ -224,7 +224,7 @@ struct TepCLITests {
             ),
             host: macHost
         )
-        #expect(simPlan.commands.count == 1)
+        #expect(simPlan.commands.count == 3 && simPlan.outputArtifactPath == "/tmp/dist/ios-simulator")
         #expect(simPlan.commands[0].executable == "xcodebuild")
         #expect(simPlan.commands[0].arguments.contains("ARCHS=arm64 x86_64"))
         #expect(simPlan.commands[0].arguments.contains("ONLY_ACTIVE_ARCH=NO"))
@@ -651,6 +651,30 @@ struct TepCLITests {
         // With --force it succeeds
         let forcedCode = cli.run(arguments: ["init", "WeatherDesk", "--dir", tempDir.path, "--force"])
         #expect(forcedCode == 0)
+    }
+
+    @Test("A scaffolded app has an Xcode project for iPhone, which package uses without being told")
+    func scaffoldedXcodeProject() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tepui-ios-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        _ = try TepScaffolder.scaffold(options: TepInitOptions(
+            appName: "Trail Log", outputDirectory: folder.path, bundleID: "com.example.trail-log", urlScheme: "trail"
+        ))
+        let project = folder.path + "/iOS/TrailLog-iOS.xcodeproj"
+        let text = try String(contentsOfFile: project + "/project.pbxproj", encoding: .utf8)
+        #expect(text.contains("PRODUCT_BUNDLE_IDENTIFIER = \"com.example.trail-log\";") && text.contains("productName = \"TrailLogUI\";"))
+        #expect(try String(contentsOfFile: folder.path + "/iOS/Info.plist", encoding: .utf8).contains("<string>trail</string>"))
+
+        var out: [String] = [], errors: [String] = []
+        let cli = TepCLI(
+            host: TepHostPlatform(os: .macos, arch: .arm64), runner: MockRunner(outputs: [:], files: [], env: [:]),
+            writeOut: { out.append($0) }, writeErr: { errors.append($0) }
+        )
+        #expect(cli.run(arguments: ["package", "--target", "ios", "--package-path", folder.path, "--dry-run"]) == 0)
+        #expect(out.contains { $0.contains(project) && $0.contains("-scheme TrailLog-iOS") })
+        try FileManager.default.removeItem(atPath: folder.path + "/iOS")
+        #expect(cli.run(arguments: ["package", "--target", "ios", "--package-path", folder.path, "--dry-run"]) == 2)
+        #expect(errors.last?.contains("needs an Xcode project") == true)
     }
 
     @Test("A scaffolded app has an Android project, which run and package use without being told")

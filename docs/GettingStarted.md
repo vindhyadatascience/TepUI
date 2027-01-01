@@ -34,6 +34,7 @@ tepui doctor                                          # what is installed, and w
 tepui init MyApp --dir ../MyApp
 cd ../MyApp
 swift run                                             # on this Mac or Linux computer
+open iOS/MyApp-iOS.xcodeproj                          # for iPhone and iPad: choose the scheme MyApp-iOS, press Run
 tepui run --target windows                            # on Windows
 tepui run --target android                            # on a phone or an emulator, from a Mac or Linux
 ```
@@ -298,6 +299,10 @@ import AppKit // or UIKit
 ### macOS & iOS
 
 Use a standard SwiftUI `@main struct MyApp: App` in Xcode or SwiftPM. TepUI adds nothing to it there.
+
+An app for iPhone and iPad needs an Xcode project. `tepui init` makes a small one in the package's `iOS` folder: it shows the package's
+shared views, and what you put into `iOS/<app>`, such as an asset catalog with the icon, belongs to the app. For a package of your own,
+make an app project in Xcode and add the package to it.
 
 ### Linux (GTK4 + libadwaita)
 

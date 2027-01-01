@@ -315,7 +315,13 @@ public struct TepCLI {
             writeErr("error: \(error)")
             return 2
         }
-        let product = givenProduct ?? androidProject?.product ?? windowsProject?.library ?? "TepApp"
+        let xcodeProject = targetOS == .ios || targetOS == .iosSimulator ? TepAppleProject.find(packagePath: packagePath, given: givenProject) : nil
+        if xcodeProject == nil, targetOS == .ios || targetOS == .iosSimulator {
+            writeErr("error: an app for iOS needs an Xcode project, and there is none in \(packagePath) or \(packagePath)/iOS (name one with --project)")
+            return 2
+        }
+        let scheme = xcodeProject.map { (($0 as NSString).lastPathComponent as NSString).deletingPathExtension }
+        let product = givenProduct ?? androidProject?.product ?? windowsProject?.library ?? scheme ?? "TepApp"
         let appName = value(forFlag: "--app-name", in: arguments) ?? windowsProject?.name ?? androidProject?.fileName ?? product
         let givenBuildNumber = value(forFlag: "--build-number", in: arguments)
         let buildNumber = givenBuildNumber.flatMap { Int($0) }
@@ -335,7 +341,7 @@ public struct TepCLI {
             bundleID: value(forFlag: "--bundle-id", in: arguments) ?? "dev.tepui.\(appName.lowercased())",
             version: value(forFlag: "--version", in: arguments) ?? "1.0.0",
             outputDir: value(forFlag: "--out", in: arguments) ?? "dist",
-            projectDir: androidProject?.directory ?? givenProject,
+            projectDir: androidProject?.directory ?? xcodeProject ?? givenProject,
             packagePath: packagePath,
             swiftToolchain: swiftToolchain(for: targetOS, in: arguments),
             signingIdentity: value(forFlag: "--sign", in: arguments),

@@ -288,7 +288,10 @@ public enum TepScaffolder {
         # Build & run natively on the Mac or Linux desktop you are on
         swift run \(name)
 
-        # The same on Windows
+        # On an iPhone, an iPad or in the simulator: press Run in Xcode
+        open iOS/\(name)-iOS.xcodeproj   # the scheme \(name)-iOS
+
+        # Like swift run, on Windows
         tepui run --target windows
 
         # Build, install and open on an attached Android device or emulator
@@ -356,6 +359,8 @@ public enum TepScaffolder {
         ] + TepAndroidProject.files(
             name: options.title, product: "\(name)Bridge", bundleID: options.bundleID, root: root, tepuiPath: options.tepuiLocalPath,
             urlScheme: options.urlScheme, opens: options.opens
+        ) + TepAppleProject.files(
+            name: name, title: options.title, bundleID: options.bundleID, root: root, urlScheme: options.urlScheme, opens: options.opens
         )
     }
 

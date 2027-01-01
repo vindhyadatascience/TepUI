@@ -44,6 +44,10 @@ jobs:
           python3 Tools/nowarnings.py swift build --package-path Tests/OptionAFixture
           swift run tepui init "Starter App" --dir "$RUNNER_TEMP/StarterApp" --tepui-path "$PWD"
           python3 Tools/nowarnings.py swift build --package-path "$RUNNER_TEMP/StarterApp"
+      - name: The new app is an app for iPhone, too
+        run: |
+          swift run tepui package --target ios-simulator --package-path "$RUNNER_TEMP/StarterApp" --out "$RUNNER_TEMP/StarteriOS"
+          test -f "$RUNNER_TEMP/StarteriOS/ios-simulator/StarterApp.app/StarterApp"
       - name: The small apps, used on the other platforms, build with Apple's SwiftUI
         run: |
           for APP in Fieldbook Errands Budget Letters; do
