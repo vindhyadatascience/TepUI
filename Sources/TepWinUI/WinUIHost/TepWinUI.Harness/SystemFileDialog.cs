@@ -27,7 +27,7 @@ internal sealed class SystemFileDialog
             // The name's box has one number in a dialog that opens, and others in one that saves or asks for a folder.
             EnumChildWindows(found, (child, _) =>
             {
-                if (ClassOf(child) == "Edit" && GetDlgCtrlID(child) is 1148 or 1001 or 1152) name = child;
+                if (ClassOf(child) == "Edit" && GetDlgCtrlID(child) is 1148 or 1001 or FolderName) name = child;
                 return name == 0;
             }, 0);
             if (name == 0) continue;
@@ -54,11 +54,34 @@ internal sealed class SystemFileDialog
 
     private async Task PressAsync(int button)
     {
-        PostMessage(_window, Command, button, GetDlgItem(_window, button));
-        for (var i = 0; i < 50 && IsWindow(_window); i++) await Task.Delay(100);
+        for (var i = 0; i < 50 && IsWindow(_window); i++)
+        {
+            // Windows Server 2022 may only go into a folder whose path was typed, and choose it the next time.
+            if (i == 0 || (i == 20 && button == Accept && GetDlgCtrlID(_name) == FolderName)) PostMessage(_window, Command, button, GetDlgItem(_window, button));
+            await Task.Delay(100);
+        }
         if (!IsWindow(_window)) return;
+        var shown = Texts();
         PostMessage(_window, Command, Cancel, 0);
-        throw new TimeoutException("The file dialog did not close.");
+        throw new TimeoutException($"The file dialog did not close. It shows: {shown}");
+    }
+
+    /// <summary>What the dialog and a message over it say.</summary>
+    private string Texts()
+    {
+        var texts = new List<string>();
+        bool Add(nint child, nint state)
+        {
+            if (IsWindowVisible(child) && TextOf(child) is { Length: > 0 } text) texts.Add($"{ClassOf(child)} '{text}'");
+            return true;
+        }
+        EnumChildWindows(_window, Add, 0);
+        EnumWindows((window, _) =>
+        {
+            if (GetWindow(window, OwnerOf) == _window && IsWindowVisible(window)) EnumChildWindows(window, Add, 0);
+            return true;
+        }, 0);
+        return string.Join(", ", texts);
     }
 
     private static string ClassOf(nint window)
@@ -75,7 +98,7 @@ internal sealed class SystemFileDialog
         return text.ToString();
     }
 
-    private const int Accept = 1, Cancel = 2;
+    private const int Accept = 1, Cancel = 2, FolderName = 1152;
     private const uint OwnerOf = 4, Select = 0x00B1, ReplaceSelection = 0x00C2, GetText = 0x000D, Command = 0x0111;
 
     private delegate bool WindowCallback(nint window, nint state);

@@ -10300,7 +10300,8 @@ public static class Scenarios
                 { "op": "setChildren", "handle": 1, "children": [2] },
                 { "op": "setRoot", "handle": 1 }] }
             """);
-        window.AppWindow.Resize(new(900, 600));
+        // All of it is on the screen, and so is the menu: CI's is 1024 wide.
+        window.AppWindow.MoveAndResize(new(40, 40, 900, 600));
         window.Activate();
         await Task.Delay(700);
         var handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
