@@ -4,4 +4,4 @@ Please don't open a public issue for a security problem. [Report it privately on
 
 Say what an attacker could do, on which platform, and how to reproduce it. We'll answer there, and name you in the advisory if you like.
 
-TepUI has no releases yet, so fixes go to `main` only.
+Fixes go into a new patch version of the latest release, and to `main`.
