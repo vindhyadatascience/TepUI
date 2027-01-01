@@ -1836,6 +1836,7 @@ package struct ModifierContext {
         var zoomSourceID: String?
         var zoomPageID: String?
         var keepsSideGestures: Bool?
+        var isDrawnAsOne: Bool?
         var isFocusSection: Bool?
 
         public init() {}
@@ -2040,6 +2041,7 @@ package struct ModifierContext {
             if let zoomSourceID { properties.zoomSourceID = zoomSourceID }
             if let zoomPageID { properties.zoomPageID = zoomPageID }
             if let keepsSideGestures { properties.keepsSideGestures = keepsSideGestures }
+            if let isDrawnAsOne { properties.isDrawnAsOne = isDrawnAsOne }
             if let isFocusSection { properties.isFocusSection = isFocusSection }
         }
     }

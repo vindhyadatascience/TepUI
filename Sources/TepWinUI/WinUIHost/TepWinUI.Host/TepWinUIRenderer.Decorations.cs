@@ -68,12 +68,12 @@ public sealed partial class TepWinUIRenderer
 
     /// <summary>
     /// The room of padding that came after a frame and before a background: the element that draws the background
-    /// is larger than the frame by that much. Nothing after a frame with only a maximum, which looks the same as one
-    /// that came after the background.
+    /// is larger than the frame by that much.
     /// </summary>
     private static Windows.Foundation.Size PaddingAroundFrame(TepWinUIWidgetNode node) =>
         node is { PaddingInsideBackground: true, PaddingInsideFrame: false, Padding: { } padding } &&
-        (node.Width is not null || node.Height is not null || node.MinWidth is > 0 || node.MinHeight is > 0)
+        (node.Width is not null || node.Height is not null || node.MinWidth is > 0 || node.MinHeight is > 0
+            || node.MaxWidth is not null || node.MaxHeight is not null)
             ? new(Math.Max(0, padding.Left + padding.Right), Math.Max(0, padding.Top + padding.Bottom)) : new(0, 0);
 
     /// <summary>

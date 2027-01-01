@@ -557,6 +557,8 @@ package struct WidgetProperties: Equatable, Hashable, Sendable {
         public var zoomPageID: String?
         /// The system's own gestures don't begin at the sides of this view.
         public var keepsSideGestures: Bool?
+        /// `.compositingGroup()`: fades as one, and not each of its parts. Android asks; the other hosts always do it.
+        public var isDrawnAsOne: Bool?
         /// The focus goes to the views in this one before those outside.
         public var isFocusSection: Bool?
         /// Of a text: each paragraph starts at the side where its own writing does.

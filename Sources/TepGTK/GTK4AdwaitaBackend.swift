@@ -150,6 +150,15 @@ package enum GTK4StyleRenderer {
         return axis == "X" ? "scale(1, \(part))" : "scale(\(part), 1)"
     }
 
+    /// A control has a border of its theme in this one's place, and an outline while it has the focus.
+    static func takesNoRoomForBorder(_ kind: WidgetKind?) -> Bool {
+        switch kind {
+        case .text, .image, .color, .shape, .linearGradient, .radialGradient, .canvas, .vStack, .hStack, .zStack, .group, .grid, .gridRow,
+             .lazyVGrid, .lazyHGrid, .scrollView, .progress, .gauge, .divider, .spacer, .webView, .videoPlayer, .nativeHost: true
+        default: false
+        }
+    }
+
     public static func cssRules(
         for properties: WidgetProperties,
         handle: WidgetHandle,
@@ -213,8 +222,8 @@ package enum GTK4StyleRenderer {
             if kind == .color || kind == .shape, let color = properties.color.map({ cssColor($0, role: .background) }) {
                 // In front of its background, and not in the padding between them.
                 if properties.backgroundColor != nil {
-                    declarations.append("background-image: linear-gradient(\(color), \(color)), none;")
-                    declarations.append("background-clip: content-box, border-box;")
+                    declarations.append("background-image: linear-gradient(\(color), \(color));")
+                    declarations.append("background-origin: content-box; background-repeat: no-repeat;")
                 } else {
                     declarations.append("background-clip: content-box;")
                 }
@@ -231,6 +240,9 @@ package enum GTK4StyleRenderer {
         }
 
         if let stops = properties.gradientStops, stops.count >= 2 {
+            // Not in the padding between a gradient and its background, whose corners aren't those of the gradient.
+            let isInPadding = properties.padding != nil && (kind == .linearGradient || kind == .radialGradient || kind == .shape)
+            if isInPadding { declarations.append("background-origin: content-box; background-repeat: no-repeat;") }
             // CSS measures a radius from the center.
             let radius = kind == .radialGradient ? max(properties.rangeUpper ?? 0, 0) : 0
             let start = radius > 0 ? min(max((properties.rangeLower ?? 0) / radius, 0), 1) : 0
@@ -248,7 +260,10 @@ package enum GTK4StyleRenderer {
             }
         }
 
-        if let borderColor = properties.borderColor ?? properties.strokeColor,
+        if let borderColor = properties.borderColor, let width = properties.borderWidth.map({ Int($0.rounded()) }), takesNoRoomForBorder(kind) {
+            // Over what is in it, and without taking room from that.
+            declarations.append("outline: \(width)px solid \(cssColor(borderColor)); outline-offset: -\(width)px;")
+        } else if let borderColor = properties.borderColor ?? properties.strokeColor,
            let borderWidth = properties.borderWidth ?? properties.strokeWidth {
             declarations.append("border: \(Int(borderWidth.rounded()))px solid \(cssColor(borderColor));")
         }
@@ -7238,9 +7253,6 @@ package final class GTK4AdwaitaBackend: TepBackend {
         let isShrinkableSingleLine = props.lineLimit == 1
             && (props.minimumScaleFactor.map { $0 > 0 && $0 < 1 } ?? false)
         var inset = Double((props.padding?.leading ?? 0) + (props.padding?.trailing ?? 0))
-        if let bw = props.borderWidth, bw > 0 {
-            inset += 2.0 * bw
-        }
 
         var child = handle
         var current = parentMap[handle]
@@ -7308,7 +7320,7 @@ package final class GTK4AdwaitaBackend: TepBackend {
                    let pad = ancProps.padding {
                     inset += Double(pad.leading + pad.trailing)
                 }
-                if let bw = ancProps.borderWidth, bw > 0 {
+                if let bw = ancProps.borderWidth, bw > 0, !GTK4StyleRenderer.takesNoRoomForBorder(ancDesc.kind) {
                     inset += 2.0 * bw
                 }
                 return max(1, (limit - inset).rounded(.down))
@@ -7317,7 +7329,7 @@ package final class GTK4AdwaitaBackend: TepBackend {
             if let pad = ancProps.padding {
                 inset += Double(pad.leading + pad.trailing)
             }
-            if let bw = ancProps.borderWidth, bw > 0 {
+            if let bw = ancProps.borderWidth, bw > 0, !GTK4StyleRenderer.takesNoRoomForBorder(ancDesc.kind) {
                 inset += 2.0 * bw
             }
             child = ancestor
@@ -9501,7 +9513,7 @@ package final class GTK4AdwaitaBackend: TepBackend {
 
 private extension WidgetProperties {
     /// The room of padding that came after a frame and before a background, which is around the frame. GTK counts padding
-    /// as part of a widget's size. Nothing for a frame with only a maximum: padding before it looks the same.
+    /// as part of a widget's size.
     var paddingAroundFrame: (width: Int32, height: Int32) {
         guard self.paddingInsideBackground == true, self.paddingInsideFrame != true, self.frame?.countsPadding == true, let padding = self.padding else { return (0, 0) }
         return (Int32((padding.leading + padding.trailing).rounded()), Int32((padding.top + padding.bottom).rounded()))

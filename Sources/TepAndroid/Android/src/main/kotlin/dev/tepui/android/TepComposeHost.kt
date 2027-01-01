@@ -153,7 +153,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draganddrop.mimeTypes
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -5012,7 +5011,7 @@ private fun TepGroupNode(
             // What is larger than a GeometryReader sticks out at its bottom right.
             // A view that only reports its size is where it would be without that.
             node.gestureKind == "geometry" && (node.kind != "group" || node.measuresIdealHeight) -> TepRoom(node.children, Alignment.TopStart)
-            node.widthDp != null || node.heightDp != null ->
+            node.widthDp != null || node.heightDp != null || (node.gestureKind == "geometry" && (node.fillMaxWidth || node.fillMaxHeight)) ->
                 TepRoom(node.children, resolveFrameAlignment(node.frameHorizontalAlignment, node.frameVerticalAlignment))
             else -> outerRoom?.let { TepRoom(node.children, it.alignment) }
         }
@@ -6004,8 +6003,29 @@ private fun Modifier.applyTepWidgetModifiers(
     if (fixedSizeVertical) {
         mod = mod.wrapContentHeight(align = Alignment.Top, unbounded = true)
     }
+    /** Turned, faded and blurred is all of a view: also its background, border and shadow, but not the padding around them. */
+    fun applyEffects(m: Modifier): Modifier {
+        var mod = turn.projection?.let { m.tepProjected(it, anchorX ?: 0f) } ?: m
+        if (rotationDegrees != null || scaleX != null || scaleY != null || turn.rotationX != 0f || turn.rotationY != 0f || effectiveOpacity < 1f) {
+            // Inside the block these names are those of the layer.
+            val wide = scaleX ?: 1f
+            val high = scaleY ?: 1f
+            mod = mod.graphicsLayer {
+                rotationZ = rotationDegrees ?: 0f
+                this.rotationX = turn.rotationX
+                this.rotationY = turn.rotationY
+                if (anchorX != null && anchorY != null) transformOrigin = TransformOrigin(anchorX, anchorY)
+                this.scaleX = wide
+                this.scaleY = high
+                alpha = effectiveOpacity
+                // Each part fades by itself, as SwiftUI does it, and nothing is cut off at the edges, such as a shadow.
+                compositingStrategy = if (node.bars.own.isDrawnAsOne) CompositingStrategy.Auto else CompositingStrategy.ModulateAlpha
+            }
+        }
+        return if (blurRadiusDp != null && blurRadiusDp > 0.1f) mod.blur(blurRadiusDp.dp) else mod
+    }
     fun applyDecorations(m: Modifier): Modifier {
-        var decorated = m
+        var decorated = applyEffects(m)
         val decorationShape = resolveTepShape(
             shapeKind = shapeKind,
             cornerRadiusDp = cornerRadiusDp,
@@ -6101,29 +6121,8 @@ private fun Modifier.applyTepWidgetModifiers(
         paddingInsideBackground || paddingInsideFrame -> applyPadding(applySemantics(applyDecorations(mod)))
         else -> applySemantics(applyDecorations(applyPadding(mod)))
     }
-    val hasExplicitTransform = rotationDegrees != null || scaleX != null || scaleY != null || turn.rotationX != 0f || turn.rotationY != 0f
-    turn.projection?.let { mod = mod.tepProjected(it, anchorX ?: 0f) }
-    if (hasExplicitTransform) {
-        // Inside the block these names are those of the layer.
-        val wide = scaleX ?: 1f
-        val high = scaleY ?: 1f
-        mod = mod.graphicsLayer {
-            rotationZ = rotationDegrees ?: 0f
-            this.rotationX = turn.rotationX
-            this.rotationY = turn.rotationY
-            if (anchorX != null && anchorY != null) transformOrigin = TransformOrigin(anchorX, anchorY)
-            this.scaleX = wide
-            this.scaleY = high
-            alpha = effectiveOpacity
-        }
-    } else if (effectiveOpacity < 1f) {
-        mod = mod.alpha(effectiveOpacity)
-    }
     if (ignoredSafeEdges != 0 && !fixedSizeHorizontal && kind !in setOf("text", "label", "button", "image")) {
         mod = mod.fillMaxWidth()
-    }
-    if (blurRadiusDp != null && blurRadiusDp > 0.1f) {
-        mod = mod.blur(blurRadiusDp.dp)
     }
     mod
 }

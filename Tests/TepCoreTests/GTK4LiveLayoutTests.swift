@@ -1192,7 +1192,53 @@ extension GTK4LiveBackendTests {
         let middle = backend.liveColor(of: square, x: 0.5, y: 0.5), edge = backend.liveColor(of: square, x: -0.3, y: 0.5)
         #expect(middle != edge && edge == 0xFFFFFF)
         #expect(try size(Text("a").padding(10).frame(width: 40, height: 50).background(.white)) == [40, 50])
+        #expect(try size(Color.blue.frame(maxWidth: 40, maxHeight: 50).padding(20).background(.white)) == [80, 90])
+        #expect(try size(Color.blue.padding(10).frame(maxWidth: 40, maxHeight: 50).background(.white)) == [40, 50])
+        // A border takes no room.
+        #expect(try size(Text("a").frame(width: 40, height: 50).border(.red, width: 5)) == [40, 50])
+        #expect(try size(Color.blue.frame(width: 20, height: 20).border(.red, width: 5).padding(10).background(.white)) == [40, 40])
         #expect(try size(Color.blue.padding(10).frame(width: 40, height: 50).background(.white)) == [40, 50])
+    }
+
+    /// As iOS 27 draws the same views.
+    @Test("Borders, corners and gradients stay where they are in the chain")
+    func liveOrderOfModifiers() throws {
+        let session = GTK4HarnessSession(title: "Order", width: 300, height: 300)
+        defer { session.close() }
+        let backend = session.backend
+        guard backend.isLiveDisplayActive else { return }
+        /// The colors at these places of the view, which has sides of this length.
+        func expect(_ colors: String, at places: [Double], down: Double? = nil, side: Double, _ view: some View) throws {
+            #expect(session.mountAndPresent(ZStack { view.accessibilityIdentifier("view") }.frame(width: 200, height: 200)))
+            session.pump(ticks: 10)
+            let inner = backend.liveWidgets.first { $0.value.properties.accessibilityIdentifier == "view" }?.key
+            let around = sequence(first: try #require(inner)) { backend.parentMap[$0] }
+            let handle = try #require(around.first { backend.livePlace(of: $0).size == CGSize(width: side, height: side) })
+            let seen = places.map { x in
+                switch backend.liveColor(of: handle, x: x / side, y: (down ?? side / 2) / side) {
+                case 0xFF0000: "r"
+                case 0x00FF00: "g"
+                case 0x0000FF: "b"
+                default: "-"
+                }
+            }.joined()
+            #expect(seen == colors)
+        }
+        let (red, green, blue) = (Color(red: 1, green: 0, blue: 0), Color(red: 0, green: 1, blue: 0), Color(red: 0, green: 0, blue: 1))
+        let square = blue.frame(width: 40, height: 40)
+        // A border and then a frame: the border is around the square.
+        try expect("-rbr-", at: [5, 26, 45, 64, 85], side: 90, square.border(red, width: 4).frame(width: 90, height: 90))
+        // It doesn't take its room from what is in it.
+        try expect("grgbb", at: [5, 11, 17, 21, 40], side: 80, square.padding(10).border(red, width: 4).padding(10).background(green))
+        // Round corners are those of the view, not of the frame or the border around it.
+        try expect("--g", at: [5, 16, 45], down: 16, side: 90, square.padding(10).background(green).cornerRadius(20).frame(width: 90, height: 90))
+        let bordered = square.padding(10).background(green).cornerRadius(20).padding(6).border(red, width: 4)
+        try expect("rrr", at: [2, 7, 36], down: 2, side: 72, bordered)
+        try expect("r-g", at: [2, 8, 36], down: 8, side: 72, bordered)
+        // The corners of the background aren't those of what is in it.
+        try expect("gbb", at: [5, 12, 30], down: 12, side: 60, square.padding(10).background(green).cornerRadius(16))
+        let gradient = LinearGradient(colors: [blue, blue], startPoint: .top, endPoint: .bottom).frame(width: 40, height: 40)
+        try expect("gbb", at: [5, 12, 30], down: 12, side: 60, gradient.padding(10).background(green).cornerRadius(16))
     }
 
     @Test("A shadow has the shape of what is drawn, not that of the box around it")

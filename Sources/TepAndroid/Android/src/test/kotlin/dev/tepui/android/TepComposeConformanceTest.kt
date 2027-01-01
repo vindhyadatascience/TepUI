@@ -2598,6 +2598,31 @@ class TepComposeConformanceTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aViewTurnsAndFadesWithItsBackground() {
+        show("""{ "op": "create", "handle": 1, "widget": { "kind": "text", "text": "page" } }""", """{ "op": "setRoot", "handle": 1 }""")
+        /** How opaque the pixels across the middle and down the middle are, where there are any. */
+        fun alphas(more: String): Pair<List<Int>, List<Int>> {
+            val store = TepStore()
+            store.applyMutationBatchJson(
+                """{ "abiVersion": 1, "mutations": [
+                    { "op": "create", "handle": 1, "widget": { "kind": "zStack", "width": 100, "height": 100 } },
+                    { "op": "create", "handle": 2, "widget": { "kind": "color", "width": 40, "height": 20, "fillColor": { "r": 0, "g": 0, "b": 1, "a": 1 }, "background": { "r": 1, "g": 1, "b": 1, "a": 1 },
+                        "paddingInsideBackground": true, "padding": { "top": 10, "leading": 10, "bottom": 10, "trailing": 10 }, $more } },
+                    { "op": "setChildren", "handle": 1, "children": [2] }, { "op": "setRoot", "handle": 1 } ] }""",
+            )
+            val picture = composeRule.runOnIdle { TepPictures.draw(TepPictures.activity!!.get()!!, store, RecordingBridge(), -1.0, -1.0, 1.0) }!!
+            fun Iterable<Pair<Int, Int>>.seen() = map { (x, y) -> android.graphics.Color.alpha(picture.getPixel(x, y)) }.filter { it > 0 }
+            return (0 until 100).map { it to 50 }.seen() to (0 until 100).map { 50 to it }.seen()
+        }
+        val (across, down) = alphas(""""rotationDegrees": 90""")
+        assertEquals(40 to 60, across.size to down.size)
+        val (faded, _) = alphas(""""opacity": 0.5""")
+        assertEquals(60, faded.size)
+        assertTrue("$faded", faded.all { it in 126..129 })
+    }
+
+    @Test
     fun aScreenReaderGetsLabelsValuesAndHintsAndNothingOfHiddenViews() {
         show(
             """{ "op": "create", "handle": 1, "widget": { "kind": "vStack" } }""",

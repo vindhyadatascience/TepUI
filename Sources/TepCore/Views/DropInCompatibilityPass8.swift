@@ -292,15 +292,14 @@ public extension View {
         return _ModifierView(content: self) { $0.blurRadius = max(0, Double(radius)) }
     }
 
-    /// Hosts give a view's opacity, blend mode and effects to all of it together already.
-    nonisolated func compositingGroup() -> Self {
-        self
+    nonisolated func compositingGroup() -> _ModifierView<Self> {
+        _ModifierView(content: self) { $0.isDrawnAsOne = true }
     }
 
-    /// Changes how a view is drawn, not what it looks like. Hosts draw with the graphics processor already.
-    nonisolated func drawingGroup(opaque: Bool = false, colorMode: ColorRenderingMode = .nonLinear) -> Self {
+    /// Hosts draw with the graphics processor already.
+    nonisolated func drawingGroup(opaque: Bool = false, colorMode: ColorRenderingMode = .nonLinear) -> _ModifierView<Self> {
         _ = (opaque, colorMode)
-        return self
+        return compositingGroup()
     }
 
     /// Vibrates when `trigger` changes. Computers do not vibrate.

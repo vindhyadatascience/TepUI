@@ -241,10 +241,11 @@ extension ModifierContext {
         }
         // The padding between a background and a border further out isn't of the background's color.
         if own.backgroundColor != nil, self.padding != nil, self.borderColor != nil { return true }
-        if own.cornerRadius != nil, self.cornerRadius != nil || self.backgroundColor != nil { return true }
-        if own.borderColor != nil, self.borderColor != nil || (self.backgroundColor != nil && self.padding != nil) { return true }
+        // Round corners and a border are those of what is in a frame, not the frame's.
+        if own.cornerRadius != nil, self.cornerRadius != nil || self.backgroundColor != nil || self.borderColor != nil || self.frame != nil { return true }
+        if own.borderColor != nil, self.borderColor != nil || self.frame != nil || (self.backgroundColor != nil && self.padding != nil) { return true }
         // What is outside of a shadow casts none, and what is outside of a clear view is as it was.
-        if own.shadowColor != nil, self.shadowColor != nil || self.backgroundColor != nil || self.frame != nil { return true }
+        if own.shadowColor != nil, self.shadowColor != nil || self.backgroundColor != nil || self.borderColor != nil || self.frame != nil { return true }
         if own.opacity != nil, self.backgroundColor != nil || self.borderColor != nil || self.shadowColor != nil { return true }
         // A coordinate space around padding begins at the padding.
         if own.padding != nil, self.positionSources != nil { return true }
@@ -341,6 +342,7 @@ extension ModifierContext {
         move(\.zoomSourceID)
         move(\.zoomPageID)
         move(\.keepsSideGestures)
+        move(\.isDrawnAsOne)
         move(\.isFocusSection)
         move(\.sidebarWidth)
         move(\.helpText)

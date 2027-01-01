@@ -1246,6 +1246,8 @@ private struct DrawingScreen: View {
             HStack {
                 red.swatch("color")
                 Color.black.opacity(0.5).swatch("opacity")
+                red.background(blue).opacity(0.5).swatch("parts")
+                red.background(blue).compositingGroup().opacity(0.5).swatch("group")
                 Rectangle().foregroundStyle(blue).swatch("style")
                 Rectangle().fill(.tint).tint(blue).swatch("tint")
             }
@@ -1309,7 +1311,7 @@ private struct DrawingScreen: View {
                     path.addArc(center: CGPoint(x: 30, y: 20), radius: 20, startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
                 }
                 .fill(red).swatch("slice")
-                red.frame(width: 30, height: 10).rotationEffect(.degrees(90), anchor: .topLeading).swatch("turned")
+                ZStack { Color.clear; red.frame(width: 30, height: 10).rotationEffect(.degrees(90), anchor: .topLeading) }.swatch("turned")
                 Circle().fill(blue).swatch("circle")
                 red.clipShape(Triangle()).swatch("cut")
             }
@@ -1340,7 +1342,7 @@ private struct DrawingScreen: View {
                     red.frame(width: 20, height: 40).alignmentGuide(.leading) { $0.width - 60 }
                 }
                 .swatch("guided")
-                red.frame(width: 60, height: 30).rotation3DEffect(.degrees(70), axis: (x: 0, y: 1, z: 0)).swatch("spun")
+                ZStack { Color.clear; red.frame(width: 60, height: 30).rotation3DEffect(.degrees(70), axis: (x: 0, y: 1, z: 0)) }.swatch("spun")
             }
             Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
                 GridRow { red.frame(width: 160, height: 12); red.frame(width: 40, height: 12) }

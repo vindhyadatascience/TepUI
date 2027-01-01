@@ -1110,6 +1110,10 @@ def screens_of_the_first_half():
     picture.shows("a shape has its foreground style", "style", (0.5, 0.5, "blue"))
     picture.shows("tint colors what is inside", "tint", (0.5, 0.5, "blue"))
     picture.shows("opacity lets the background through", "opacity", (0.5, 0.5, "gray"))
+    faded = [picture.color(name, 0.5, 0.5) for name in ("parts", "group")]
+    # Half red over half blue on white, and half of red on white.
+    check("opacity fades each part of a view, and a group as one",
+          all(abs(a - b) < 12 for seen, wanted in zip(faded, ((191, 64, 128), (255, 128, 128))) for a, b in zip(seen, wanted)), faded)
     picture.shows("a linear gradient runs across", "linear", (0.02, 0.5, "red"), (0.98, 0.5, "blue"))
     picture.shows("a radial gradient runs outward", "radial", (0.5, 0.5, "red"), (0.03, 0.05, "blue"))
     picture.shows("an angular gradient goes around", "angular", (0.95, 0.56, "red"), (0.95, 0.44, "blue"))
@@ -1162,7 +1166,7 @@ def screens_of_the_first_half():
     picture.shows("a trimmed ring is part of a circle", "ring", (0.5, 0.92, "blue"), (0.5, 0.08, "white"), (0.5, 0.5, "white"))
     picture.shows("a pie slice is the right one", "slice", (0.6, 0.7, "red"), (0.4, 0.3, "white"))
     # Turned around its top left corner, it hangs from there, to the left of where it was.
-    picture.shows("rotation keeps its anchor", "turned", (-0.15, 1.5, "red"), (0.5, 0.5, "white"))
+    picture.shows("rotation keeps its anchor", "turned", (0.17, 0.75, "red"), (0.5, 0.5, "white"))
     picture.shows("a shadow is outside of its view, where it was moved to", "shadow", (0.5, 0.5, "white"), (0.5, -0.12, "white"), (0.5, 1.1, "gray"))
     first = find("tenths .*").get("text")
     time.sleep(1.5)

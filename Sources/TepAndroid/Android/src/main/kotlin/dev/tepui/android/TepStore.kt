@@ -1044,6 +1044,7 @@ class TepStore {
         var confirmsDismissal = false
         var fontSizeIsFixed = false
         var takesFocusOnClick = false
+        var isDrawnAsOne = false
         var hidesSheetHandle = false
 
         val keys = obj.keys()
@@ -1364,6 +1365,7 @@ class TepStore {
                 "confirmsDismissal" -> confirmsDismissal = obj.optBoolean(key, false)
                 "fontSizeIsFixed" -> fontSizeIsFixed = obj.optBoolean(key, false)
                 "takesFocusOnClick" -> takesFocusOnClick = obj.optBoolean(key, false)
+                "isDrawnAsOne" -> isDrawnAsOne = obj.optBoolean(key, false)
                 "hidesSheetHandle" -> hidesSheetHandle = obj.optBoolean(key, false)
             }
         }
@@ -1382,6 +1384,7 @@ class TepStore {
             hasFixedFont = fontSizeIsFixed,
             takesFocusOnClick = takesFocusOnClick,
             hidesSheetHandle = hidesSheetHandle,
+            isDrawnAsOne = isDrawnAsOne,
         )
         if (own != DEFAULT_OWN_TRAITS) bars = bars.copy(own = own)
         if (!hidesWindowToolbar) menuBarHiders.remove(handle) else if (handle !in menuBarHiders) menuBarHiders[handle] = Unit
@@ -1749,6 +1752,8 @@ data class TepOwnTraits(
     /** Of a `.focusable()` view. */
     val takesFocusOnClick: Boolean = false,
     val hidesSheetHandle: Boolean = false,
+    /** It fades as one, and not each of its parts. */
+    val isDrawnAsOne: Boolean = false,
 )
 
 /** What a tab view, the bar of a page and a search field are told about how they look. */

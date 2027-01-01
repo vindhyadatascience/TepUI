@@ -273,6 +273,7 @@ android works device: transformEffect moves
 gtk works test: A sheared view leans
 [.frame]
 shared works Frame modifier supports maxWidth
+gtk works test: Borders, corners and gradients stay where they are in the chain
 gtk works layout.frame.center
 winui works spacer: Framed
 android works test: layoutConformancePhone360dp
@@ -863,6 +864,7 @@ gtk works test: Matrix: colors, shadows, effects and moves
 shared works Offsets and opacities add up
 winui works motion: Math.Abs(settled - 0.3) < 0.01
 android works device: opacity lets the background through
+android works device: opacity fades each part of a view, and a group as one
 [.clipShape / .cornerRadius]
 winui works vieweffects: clipShape should hide what is outside an outline
 shared works Padding outside clipped() is not clipped
@@ -875,6 +877,7 @@ android works device: clipShape cuts to an app's own shape
 shared works What a view or modifier says reaches the host
 gtk works test: Matrix: colors, shadows, effects and moves
 android works device: a border lies at the edge
+gtk works test: Borders, corners and gradients stay where they are in the chain
 winui works arrangements: layout.measured: a border should be 4 wide at each edge
 [.shadow]
 shared works What a view or modifier says reaches the host
