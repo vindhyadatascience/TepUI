@@ -2,6 +2,8 @@
 
 `TepGTK` implements `TepCore.DesktopBackend` on Linux using **GTK4** and **libadwaita** via direct Swift C interop ([Sources/CGTK4Adwaita/shim.h](../CGTK4Adwaita/shim.h))—providing GNOME HIG adaptive navigation, unified header bars, native libadwaita containers/controls, Dark-Mode-aware Cairo/PangoCairo vector rendering, and live light/dark/high-contrast theming.
 
+To make an app, start with `tepui init` or `tepui adopt`: see [Getting Started](../../docs/GettingStarted.md), and [Packaging](../../docs/Packaging.md) for a `.deb`, AppImage or Flatpak. This page is about the backend itself.
+
 ## System Dependencies on Linux
 
 On Ubuntu 24.04 / Debian:
@@ -23,11 +25,11 @@ When `GTK4AdwaitaBackend()` initializes on Linux:
 - If a Wayland or X11 display (or `xvfb-run`) is available (`gtk_init_check()` succeeds), `isLiveDisplayActive` is `true` and every reconciler operation drives live `GtkWidget` / `AdwToolbarView` / `AdwNavigationSplitView` / `GtkListBox` objects through `CGTK4Adwaita`.
 - Without a display server, `GTK4AdwaitaBackend` degrades cleanly to shadow descriptor tracking while still compiling and linking against `libgtk-4` and `libadwaita-1`.
 
-## Native Widget & GNOME HIG Mapping Highlights (Harmony Waves 1 & 2)
+## Native Widget & GNOME HIG Mapping Highlights
 
 - **Unified Chrome:** `WindowGroup` / `Window` → `AdwApplicationWindow` with managed CSD header bars; `NavigationStack` → `AdwToolbarView` + `AdwHeaderBar` (`AdwWindowTitle`) + Back button; descendant `.toolbar` items hoist cleanly into ancestor `NavigationStack` / `NavigationSplitView` header bars.
 - **Adaptive Navigation:** `NavigationSplitView` → `AdwNavigationSplitView` (auto-applies `.navigation-sidebar` to unstyled sidebar lists); `TabView` → `.navigation-sidebar` `GtkListBox` with badge pills or top `AdwViewSwitcher` + `AdwViewStack`.
-- **Adwaita Typography & Tokens:** Semantic `Font.TextStyle`, `.monospaced`, `.monospacedDigit()`, and `.secondary` map to native libadwaita CSS classes (`.title-1`–`.title-4`, `.heading`, `.body`, `.caption`, `.monospace`, `.numeric`, `.dimmed`) and named theme colors (`@window_fg_color`, `@window_bg_color`, `@accent_color`, `@accent_bg_color`, `@card_bg_color`) via a single batched `sharedCSSProvider`.
+- **Adwaita Typography & Tokens:** Semantic `Font.TextStyle`, `.monospaced`, `.monospacedDigit()`, and `.secondary` map to native libadwaita CSS classes (`.title-1`–`.title-4`, `.heading`, `.body`, `.caption`, `.monospace`, `.numeric`, `.dim-label`) and named theme colors (`@window_fg_color`, `@window_bg_color`, `@accent_color`, `@accent_bg_color`, `@card_bg_color`) via a single batched `sharedCSSProvider`.
 - **Native Containers & Controls:**
   - `Form` → `AdwClamp` scrolled box; `Section` → `AdwPreferencesGroup`; `GroupBox` → `.card` `GtkBox`; `List` → `.boxed-list` `GtkListBox`
   - `.inspector` → `AdwOverlaySplitView` (`GTK_PACK_END`); `.swipeActions` → hover-revealed flat `GtkRevealer` actions
@@ -40,11 +42,11 @@ When `GTK4AdwaitaBackend()` initializes on Linux:
 ## Running Tests & Live Conformance Harness
 
 ```bash
-# Unit & live GTK4 widget tests under Xvfb:
-G_DEBUG=fatal-criticals xvfb-run -a swift test
+# Unit & live GTK4 widget tests under Xvfb (these also need the packages xvfb and xdotool):
+GSK_RENDERER=cairo GDK_DISABLE=gl,vulkan G_DEBUG=fatal-criticals xvfb-run -a swift test
 
-# 25-scenario live conformance harness (screenshots + visual trees):
-G_DEBUG=fatal-criticals xvfb-run -a swift run GTK4Harness --scenario all --out /tmp/gtk4-harness
+# Live conformance harness (screenshots + visual trees):
+GSK_RENDERER=cairo GDK_DISABLE=gl,vulkan G_DEBUG=fatal-criticals xvfb-run -a swift run GTK4Harness --scenario all --out /tmp/gtk4-harness
 
 # Interactive GNOME demo:
 swift run GTK4Demo

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -250,7 +251,6 @@ internal fun TepListItem(
     store: TepStore, bridge: TepEventBridge,
 ) {
     val section = part.section
-    val isLastOfList = part.start + at == items.count - 1
     val widget = part.widget(at)
     val row: @Composable (Long?) -> Unit = { next ->
         val child = widget?.let(part.siblings::get)
@@ -261,6 +261,27 @@ internal fun TepListItem(
             Spacer(Modifier.fillMaxWidth().height(if (height == null) 48.dp else with(LocalDensity.current) { height.toDp() }))
         }
     }
+    val begun = section ?: widget?.let { store.nodes[part.siblings[it]] }?.takeIf { it.kind == "section" }
+    val isBegin = part.start + at > 0 && (section == null || !part.isEdge && part.place + at == 0)
+    if (!isInsetCard && isBegin && begun != null && begun.title.isNullOrEmpty() && !begun.sectionHasHeaderView) {
+        // Nothing else tells where a section without a header begins.
+        Column {
+            HorizontalDivider(Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 8.dp))
+            TepListItemBody(part, at, items, spacing, isInsetCard, listColor, store, bridge, row)
+        }
+    } else {
+        TepListItemBody(part, at, items, spacing, isInsetCard, listColor, store, bridge, row)
+    }
+}
+
+@Composable
+private fun TepListItemBody(
+    part: TepListPart, at: Int, items: TepListItems, spacing: Dp, isInsetCard: Boolean, listColor: Color,
+    store: TepStore, bridge: TepEventBridge, row: @Composable (Long?) -> Unit,
+) {
+    val section = part.section
+    val isLastOfList = part.start + at == items.count - 1
+    val widget = part.widget(at)
     if (section == null) {
         val room = if (items.splitsSections && !isLastOfList) Modifier.padding(bottom = spacing) else Modifier
         val child = widget?.let(part.siblings::get)

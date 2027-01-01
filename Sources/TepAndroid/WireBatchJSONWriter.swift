@@ -620,6 +620,7 @@ struct WireBatchJSONWriter {
         if let v = p.zoomPageID ?? p.zoomSourceID { appendStringField("zoomID", v) }
         if let v = p.keepsSideGestures { appendBoolField("keepsSideGestures", v) }
         if let v = p.isDrawnAsOne { appendBoolField("isDrawnAsOne", v) }
+        if let v = p.truncationMode, v != .tail { appendStringField("truncationMode", v.rawValue) }
         if let v = p.isFocusSection { appendBoolField("isFocusSection", v) }
         if let v = p.alignsByWriting { appendBoolField("alignsByWriting", v) }
         if let sizing = p.presentationSizing {

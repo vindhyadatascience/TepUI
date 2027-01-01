@@ -297,12 +297,13 @@ public enum TepDoctor {
         // 3. Android NDK + Gradle + JDK (checks env vars first, then standard SDK locations)
         let ndkPath = discoverAndroidNDK(runner: runner)
         let ndkPresent = ndkPath != nil
+        let java = discoverJavaHome(runner: runner)
         checks.append(TepDoctorCheck(
             id: "android",
             title: "Android Cross-Build (arm64-v8a / x86_64)",
-            status: (hasAndroidSDK && ndkPresent) ? .ok : (hasAndroidSDK || ndkPresent ? .warning : .missing),
-            detail: "Swift Android SDK: \(hasAndroidSDK ? "installed" : "missing"), Android NDK: \(ndkPath ?? "missing")",
-            hint: "Run `tepui sdk install android` and install Android NDK r27+ (or export ANDROID_NDK_HOME)"
+            status: (hasAndroidSDK && ndkPresent && java != nil) ? .ok : (hasAndroidSDK || ndkPresent ? .warning : .missing),
+            detail: "Swift Android SDK: \(hasAndroidSDK ? "installed" : "missing"), Android NDK: \(ndkPath ?? "missing"), JDK: \(java ?? "missing")",
+            hint: "It needs `tepui sdk install android`, Android NDK r27+ (or ANDROID_NDK_HOME) and JDK 17+ (or JAVA_HOME)"
         ))
 
         // 4. Windows cross-packaging (makensis; the app's library is built on Windows)
@@ -322,13 +323,18 @@ public enum TepDoctor {
         if host.os == .windows {
             let sdks = runner.run(executable: "dotnet", arguments: ["--list-sdks"], environment: [:]).stdout
                 .split(whereSeparator: \.isNewline).compactMap { $0.split(separator: " ").first }
-            let isRecent = sdks.contains { $0.split(separator: ".").first.flatMap { Int($0) } ?? 0 >= 10 }
+            func isRecent(_ sdk: some StringProtocol) -> Bool { sdk.split(separator: ".").first.flatMap { Int($0) } ?? 0 >= 10 }
+            // A global.json in this folder or above it can ask for an older one.
+            let isUsed = isRecent(runner.run(executable: "dotnet", arguments: ["--version"], environment: [:]).stdout)
+            let isPinned = !isUsed && sdks.contains(where: isRecent)
             checks.append(TepDoctorCheck(
                 id: "dotnet",
                 title: ".NET SDK",
-                status: isRecent ? .ok : .missing,
+                status: isUsed ? .ok : .missing,
                 detail: sdks.isEmpty ? "none installed" : sdks.joined(separator: ", "),
-                hint: "Install .NET 10's SDK (`winget install Microsoft.DotNet.SDK.10`)"
+                hint: isPinned
+                    ? "A global.json here or in a folder above asks for another version. TepUI needs .NET 10"
+                    : "Install .NET 10's SDK (`winget install Microsoft.DotNet.SDK.10`)"
             ))
         }
 

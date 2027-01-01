@@ -85,8 +85,8 @@ struct TepCLITests {
                 "docker --version": TepCommandResult(exitCode: 0, stdout: "Docker version 28.0\n"),
                 "xcodebuild -version": TepCommandResult(exitCode: 0, stdout: "Xcode 26.0\n"),
             ],
-            files: ["/mock/ndk"],
-            env: ["ANDROID_NDK_HOME": "/mock/ndk"]
+            files: ["/mock/ndk", "/mock/jdk", "/mock/jdk/bin/java"],
+            env: ["ANDROID_NDK_HOME": "/mock/ndk", "JAVA_HOME": "/mock/jdk"]
         )
 
         var outLines: [String] = []
@@ -180,6 +180,8 @@ struct TepCLITests {
 
         #expect(cli.run(arguments: ["build", "--target", "windows", "--arch", "x86_64", "--product", "TepApp", "--dry-run"]) == 0)
         #expect(out.last?.contains("x86_64-unknown-windows-msvc") == true)
+        #expect(cli.run(arguments: ["build", "--target", "android", "--swift-toolchain", "6.4.4", "--dry-run"]) == 0)
+        #expect(out.last?.contains("swiftly run +6.4.4 swift build") == true)
     }
 
     @Test("tepui package plans macOS universal .app/.dmg, iOS/Simulator universal, Android multi-ABI APK/AAB, and Linux .deb/AppImage")
@@ -208,6 +210,7 @@ struct TepCLITests {
         #expect(macPlan.generatedFiles[0].contents.contains("<key>CFBundleIconFile</key>"))
         #expect(macPlan.commands.contains { $0.executable == "cp" && $0.arguments.contains("/tmp/dist/CounterDemo.app/Contents/Resources/CounterDemo.icns") })
         #expect(macPlan.commands.contains { $0.executable == "lipo" })
+        #expect(macPlan.commands.contains { $0.executable == "find" && $0.arguments.contains("/tmp/dist/CounterDemo.app/Contents/Resources/") })
         #expect(macPlan.commands.contains { $0.executable == "codesign" })
         #expect(macPlan.commands.contains { $0.executable == "hdiutil" })
 
@@ -221,7 +224,7 @@ struct TepCLITests {
             ),
             host: macHost
         )
-        #expect(simPlan.commands.count == 1)
+        #expect(simPlan.commands.count == 3 && simPlan.outputArtifactPath == "/tmp/dist/ios-simulator")
         #expect(simPlan.commands[0].executable == "xcodebuild")
         #expect(simPlan.commands[0].arguments.contains("ARCHS=arm64 x86_64"))
         #expect(simPlan.commands[0].arguments.contains("ONLY_ACTIVE_ARCH=NO"))
@@ -650,6 +653,30 @@ struct TepCLITests {
         #expect(forcedCode == 0)
     }
 
+    @Test("A scaffolded app has an Xcode project for iPhone, which package uses without being told")
+    func scaffoldedXcodeProject() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tepui-ios-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        _ = try TepScaffolder.scaffold(options: TepInitOptions(
+            appName: "Trail Log", outputDirectory: folder.path, bundleID: "com.example.trail-log", urlScheme: "trail"
+        ))
+        let project = folder.path + "/iOS/TrailLog-iOS.xcodeproj"
+        let text = try String(contentsOfFile: project + "/project.pbxproj", encoding: .utf8)
+        #expect(text.contains("PRODUCT_BUNDLE_IDENTIFIER = \"com.example.trail-log\";") && text.contains("productName = \"TrailLogUI\";"))
+        #expect(try String(contentsOfFile: folder.path + "/iOS/Info.plist", encoding: .utf8).contains("<string>trail</string>"))
+
+        var out: [String] = [], errors: [String] = []
+        let cli = TepCLI(
+            host: TepHostPlatform(os: .macos, arch: .arm64), runner: MockRunner(outputs: [:], files: [], env: [:]),
+            writeOut: { out.append($0) }, writeErr: { errors.append($0) }
+        )
+        #expect(cli.run(arguments: ["package", "--target", "ios", "--package-path", folder.path, "--dry-run"]) == 0)
+        #expect(out.contains { $0.contains(project) && $0.contains("-scheme TrailLog-iOS") })
+        try FileManager.default.removeItem(atPath: folder.path + "/iOS")
+        #expect(cli.run(arguments: ["package", "--target", "ios", "--package-path", folder.path, "--dry-run"]) == 2)
+        #expect(errors.last?.contains("needs an Xcode project") == true)
+    }
+
     @Test("A scaffolded app has an Android project, which run and package use without being told")
     func scaffoldedAndroidProject() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tepui-android-\(UUID().uuidString)")
@@ -859,12 +886,16 @@ struct TepCLITests {
 
     @Test("tepui doctor on Windows asks for a .NET SDK that builds the launcher")
     func doctorChecksDotNet() {
-        func status(_ sdks: String) -> TepCheckStatus? {
-            let runner = MockRunner(outputs: ["dotnet": TepCommandResult(exitCode: 0, stdout: sdks)], files: [], env: [:])
+        func status(_ sdks: String, used: String = "") -> TepCheckStatus? {
+            let runner = MockRunner(outputs: [
+                "dotnet --list-sdks": TepCommandResult(exitCode: 0, stdout: sdks), "dotnet --version": TepCommandResult(exitCode: 0, stdout: used),
+            ], files: [], env: [:])
             return TepDoctor.run(host: TepHostPlatform(os: .windows, arch: .x86_64), runner: runner).checks.first { $0.id == "dotnet" }?.status
         }
-        #expect(status("8.0.428 [C:\\sdk]\r\n10.0.405 [C:\\sdk]\r\n") == .ok)
-        #expect(status("8.0.428 [C:\\sdk]\r\n") == .missing && status("") == .missing)
+        let both = "8.0.428 [C:\\sdk]\r\n10.0.405 [C:\\sdk]\r\n"
+        #expect(status(both, used: "10.0.405\r\n") == .ok)
+        #expect(status(both, used: "8.0.428\r\n") == .missing, "a global.json asks for the older one")
+        #expect(status("8.0.428 [C:\\sdk]\r\n", used: "8.0.428\r\n") == .missing && status("") == .missing)
     }
 
     @Test("tepui run on Windows builds the package's library and TepUI's launcher, and opens it")

@@ -40,11 +40,11 @@ This app uses **TepUI** to compile one shared SwiftUI UI codebase natively acros
 
 ### Build, Test & Packaging Commands
 - Verify host toolchains: `tepui doctor`
-- Run native macOS/host tests: `swift test`
+- Run the package's tests, if it has any: `swift test`
 - Verify Android ARM64 cross-compile of shared UI:
-  `TEPUI_SWIFTUI_SHIM=1 tepui build --target android --arch arm64 --target-name <AppName>UI`
+  `tepui build --target android --arch arm64 --target-name <AppName>UI`
 - Package or run on Android/macOS/Linux/Windows:
-  `tepui package --target <android|macos|linux|windows> --arch <arm64|x86_64|universal> --dry-run`
+  `tepui run --target <android|macos|linux|windows>`, `tepui package --target <android|macos|linux|windows> --dry-run` (for Windows on a Windows PC; for macOS on a Mac)
 ```
 
 ---
@@ -76,7 +76,7 @@ If the app is an Xcode project, begin with `tepui adopt <folder> --dry-run`: it 
    | `CryptoKit` | `swift-crypto` (`import Crypto`) — Apple-maintained, compiles natively on Apple, Android, Linux, and Windows |
    | `SwiftData` | TepUI's `SwiftData` drop-in product; see [SwiftData.md](SwiftData.md) for what it covers |
    | `CoreData` | Repository protocol via `@Entry` (or portable SQLite / GRDB / SQLiteData behind a pure-Swift store layer) |
-   | `UIKit` / `AppKit` high-value helpers (`UIImage`/`NSImage`, `UIColor`/`NSColor`, `UIFont`/`NSFont`, the attributes of an `NSAttributedString`, which `Text(AttributedString(string))` shows, `UIBezierPath`/`NSBezierPath`, `UIPasteboard`/`NSPasteboard`, haptics, `UIApplication.open`/`NSWorkspace.open`, `UIAccessibility`) | Built directly into `TepCore` (wired to real `Image`, `Color`, `Font`, `Path`, `InMemoryClipboard`, haptics and links) **without** breaking `#if canImport(UIKit)` / `#if canImport(AppKit)` guards. Legacy single-platform targets that literally `import UIKit` / `import AppKit` for this subset can also depend on `TepUIKit` / `TepAppKit` with per-target `-module-alias UIKit=TepUIKit` / `-module-alias AppKit=TepAppKit`. For full controllers/windows (`UIViewController`, `NSOpenPanel`, `UIActivityViewController`), replace with SwiftUI `.fileImporter`/`.fileExporter`, `ShareLink`, `@Environment(\.openURL)`/`\.openWindow`, or an `@Environment` service protocol. |
+   | `UIKit` / `AppKit` high-value helpers (`UIImage`/`NSImage`, `UIColor`/`NSColor`, `UIFont`/`NSFont`, the attributes of an `NSAttributedString`, which `Text(AttributedString(string))` shows, `UIBezierPath`/`NSBezierPath`, `UIPasteboard`/`NSPasteboard`, haptics, `UIApplication.open`/`NSWorkspace.open`, `UIAccessibility`) | Built directly into `TepCore` (wired to real `Image`, `Color`, `Font`, `Path`, `InMemoryClipboard`, haptics and links) **without** breaking `#if canImport(UIKit)` / `#if canImport(AppKit)` guards. Legacy single-platform targets that literally `import UIKit` / `import AppKit` for this subset can also depend on `TepUIKit` / `TepAppKit` with per-target `-module-alias UIKit=TepUIKit` / `-module-alias AppKit=TepAppKit`. `NSOpenPanel` and `NSSavePanel` with `begin`, and `UIActivityViewController` for texts and links, can stay; [AppleFrameworks.md](AppleFrameworks.md) says what each does. In new code, and for other controllers and windows, use SwiftUI `.fileImporter`/`.fileExporter`, `ShareLink`, `@Environment(\.openURL)`/`\.openWindow`, or an `@Environment` service protocol. |
    | `Firebase*` / Analytics / Crash reporting | `TelemetryService` protocol via `@Entry` with no-op default for headless tests & desktop |
 
    If the code uses names that Xcode generates from catalogs (`Color.searchBox`, `Image(.truck)`,
@@ -87,13 +87,13 @@ If the app is an Xcode project, begin with `tepui adopt <folder> --dry-run`: it 
    Before touching Android Gradle or WinUI host glue, get your shared UI SwiftPM target compiling with:
 
    ```bash
-   TEPUI_SWIFTUI_SHIM=1 tepui build --target android --arch arm64 --target-name MyAppUI
+   tepui build --target android --arch arm64 --target-name MyAppUI
    ```
 
    Running this compile check after each refactor guarantees you don't re-introduce Apple-only imports or `#if canImport(SwiftUI)` mistakes.
 
 4. **Add fast headless Swift Testing tests with `MockBackend`.**
-   TepUI's `MockBackend` + `Reconciler` lets agents verify interactive view behavior (button taps, form input, search filtering, navigation pushes, sheets, alerts) in milliseconds on macOS, Linux, or Windows without launching an emulator.
+   TepUI's `MockBackend` + `Reconciler` lets agents verify interactive view behavior (button taps, form input, search filtering, navigation pushes, sheets, alerts) in milliseconds on Linux or Windows, without a window or an emulator. Add `TepCore` to the test target and use `@testable import TepCore` in a debug build. On a Mac the app's views use Apple's SwiftUI, so this doesn't work for them there. `MockBackend` isn't public API and can change.
 
 ---
 
@@ -106,7 +106,7 @@ If you already maintain an Android app built with Skip (or handwritten Jetpack C
 3. **Host shared SwiftUI screens inside existing Compose routes** with `TepComposeHost(store, bridge)`, or start a screen that extends `TepActivity` and gives the name of its Swift session in `sessionFactory` (`"tepui_app_create_<feature>_session"`).
 4. **Move one feature/tab at a time** from transpiled `#if SKIP` views to your unmodified shared SwiftUI target (`MyAppUI`), deleting `#if SKIP` UI branches as each screen switches over.
 5. **Fix three common `#if` guard traps inherited from Skip codebases:**
-   - Replace `#if !SKIP` around Apple-only imports (`Security`, `SwiftData`, `CryptoKit`, `AuthenticationServices`, `CoreGraphics`, `ImageIO`, `WebKit`, `StoreKit`, `OSLog`, `Network`) with `#if canImport(<Module>)` or `#if os(macOS) || os(iOS)`—under TepUI, `#if !SKIP` is `true` on Android, Windows, and Linux!
+   - Replace `#if !SKIP` around Apple-only imports (`Security`, `SwiftData`, `CryptoKit`, `AuthenticationServices`, `CoreGraphics`, `ImageIO`, `WebKit`, `StoreKit`, `OSLog`, `Network`) with `#if os(macOS) || os(iOS)`—under TepUI, `#if !SKIP` is `true` on Android, Windows, and Linux! Where TepUI has a stand-in that is enough (`SwiftData`, `CoreGraphics`, `OSLog`), add that product and remove the guard. `canImport` is only safe for modules without a stand-in.
    - Replace `#if os(macOS) ... #else import UIKit #endif` with `#elseif canImport(UIKit)` so non-Apple platforms don't fall into the `UIKit` branch.
    - Guard any remaining Skip-transpiled Kotlin escapes (`ComposeView`, `androidx.compose.*`, `android.util.Log`) with `#if SKIP` rather than `#if os(Android)` while migrating incrementally.
 6. **Reuse Android platform adapters** (Auth, Keystore, Billing, Intents) by exposing small C/JNI callbacks or service bridges into your `@Environment` service protocols—keeping all UI in SwiftUI and all Android SDK glue in one small adapter layer.
@@ -119,9 +119,9 @@ If you already maintain an Android app built with Skip (or handwritten Jetpack C
 When an existing Apple app relies on UIKit or AppKit types beyond TepUI's built-in high-value shims (`UIImage`/`NSImage`, `UIColor`/`NSColor`, `UIFont`/`NSFont`, `UIBezierPath`/`NSBezierPath`, `UIPasteboard`/`NSPasteboard`, haptics, `UIApplication.open`/`NSWorkspace.open`, `UIAccessibility`), follow this 4-tier decision path:
 
 1. **App-local extensible shim target (for niche helper APIs):** Create a tiny target inside your own app package (e.g., `MyAppUIKitShims` or `MyAppAppKitShims`) that `@_exported import TepUIKit` (or `TepAppKit`) and adds only the extra extensions or helper classes your app calls inside `#if !canImport(UIKit)` / `#if !canImport(AppKit)`. Legacy single-platform targets can alias `-module-alias UIKit=MyAppUIKitShims` locally without polluting `#if canImport(UIKit)` across the rest of your package graph.
-2. **1-line declarative SwiftUI replacement (preferred for system pickers/actions):** Replace `NSOpenPanel`/`NSSavePanel`/`UIDocumentPickerViewController` with `.fileImporter`/`.fileExporter`, `UIActivityViewController`/`NSSharingServicePicker` with `ShareLink`, `UIApplication.open`/`NSWorkspace.open` with `@Environment(\.openURL)`, and haptics with `.sensoryFeedback(_:trigger:)`.
+2. **1-line declarative SwiftUI replacement (preferred for system pickers/actions in new code):** Replace `NSOpenPanel`/`NSSavePanel`/`UIDocumentPickerViewController` with `.fileImporter`/`.fileExporter`, `UIActivityViewController`/`NSSharingServicePicker` with `ShareLink`, `UIApplication.open`/`NSWorkspace.open` with `@Environment(\.openURL)`, and haptics with `.sensoryFeedback(_:trigger:)`.
 3. **`@Entry` service protocol (for non-UI OS frameworks):** Keep `Security`, `CloudKit`, `GameKit`, `CoreBluetooth`, `AVFoundation`, `AppIntents`, and `StoreKit` behind small Swift protocols injected via `@Entry`, with Apple implementations under `#if os(macOS) || os(iOS)` and no-op/platform-native implementations elsewhere.
-4. **Custom native widgets (`TepNativeViewRepresentable`):** Keep `UIViewRepresentable`/`NSViewRepresentable` on Apple and pair them with `TepNativeViewRepresentable` for Android `AndroidView`/`@Composable`, WinUI 3 `UIElement`, and GTK4 `GtkWidget` escape hatches.
+4. **Custom native widgets (`TepNativeViewRepresentable`):** Keep `UIViewRepresentable`/`NSViewRepresentable` for Apple's own views and pair them with `TepNativeViewRepresentable` for Android `AndroidView`/`@Composable`, WinUI 3 `UIElement`, and GTK4 `GtkWidget` escape hatches.
 
 ---
 

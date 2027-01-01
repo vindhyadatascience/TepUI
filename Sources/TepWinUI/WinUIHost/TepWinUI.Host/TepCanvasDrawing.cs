@@ -24,7 +24,7 @@ public sealed partial class TepWinUIRenderer
         canvas.Children.Clear();
         CanvasRest? rest = null;
         var missesPictures = false;
-        if (_canvasRests.TryGetValue(canvas, out var before)) before.Timer.Stop();
+        if (_canvasRests.TryGetValue(canvas, out var before)) before.Begin();
         CanvasPictures.TryGetValue(canvas, out var pictures);
         pictures?.Forget();
         if (string.IsNullOrWhiteSpace(commandsJson)) return;
@@ -178,13 +178,14 @@ public sealed partial class TepWinUIRenderer
                 }
                 case "drawImage":
                     rest ??= _canvasRests.GetValue(canvas, c => new(c));
-                    if (!AddImage(layer, value, isPassing: !rest.IsThere)) missesPictures = true;
+                    if (!AddImage(layer, value, rest)) missesPictures = true;
                     break;
             }
         }
         drawing.Finish();
         if (!missesPictures) return;
-        rest!.Draw = () => RenderWinUICanvas(canvas, commandsJson, colorSpecs, isShape);
+        // What is drawn as a picture itself has to be drawn anew. Elsewhere the pictures come above what stands in for them.
+        rest!.Draw = pictures is null ? null : () => RenderWinUICanvas(canvas, commandsJson, colorSpecs, isShape);
         rest.Timer.Start();
     }
 
@@ -195,9 +196,21 @@ public sealed partial class TepWinUIRenderer
     private sealed class CanvasRest
     {
         public readonly Microsoft.UI.Dispatching.DispatcherQueueTimer Timer;
-        /// <summary>Draws the canvas once more, when it has pictures that are only stood in for.</summary>
+        /// <summary>Draws the canvas once more, when it has pictures that are only stood in for; null to add just those.</summary>
         public Action? Draw;
         public bool IsThere { get; private set; }
+        /// <summary>
+        /// What stands alone for a picture, and how that is added. They stay as they are until it is there: another one
+        /// in their place can be blank for a frame.
+        /// </summary>
+        public readonly List<Action> Missing = new();
+
+        /// <summary>The canvas is drawn anew, which begins its rest again.</summary>
+        public void Begin()
+        {
+            Timer.Stop();
+            Missing.Clear();
+        }
 
         public CanvasRest(Canvas canvas)
         {
@@ -206,7 +219,10 @@ public sealed partial class TepWinUIRenderer
             Timer.OnTick(() =>
             {
                 IsThere = true;
-                Draw?.Invoke();
+                var missing = Missing.ToList();
+                Missing.Clear();
+                if (Draw is not null) Draw();
+                else missing.ForEach(add => add());
                 IsThere = false;
             });
         }
@@ -262,8 +278,14 @@ public sealed partial class TepWinUIRenderer
         public readonly Size Size = size;
         public readonly ImageSource Source = source;
         public bool IsOpen;
+        /// <summary>
+        /// Whether it is there at once where it is shown next. WinUI draws an SVG file anew when nothing in a window shows it
+        /// any more, which Unloaded tells too late: the canvas that replaces another is drawn before that.
+        /// </summary>
+        public bool IsThere => IsOpen && (Source is not SvgImageSource || _images.Any(i => i.IsLoaded));
         public long LastUse;
         private int _shown;
+        private readonly List<Image> _images = new();
         /// <summary>What stands in for it until it is open, and where: an element doesn't know its parent before it is in a window.</summary>
         private readonly List<(Canvas Layer, Image Image)> _standIns = new();
 
@@ -275,7 +297,7 @@ public sealed partial class TepWinUIRenderer
 
         /// <summary>
         /// Opened comes when the file is read, and its pixels are drawn some frames later, which WinUI doesn't tell. On a
-        /// slow or busy machine those are more than a few, so they stay for a while too: they look the same.
+        /// slow or busy machine that takes longer, and so do the frames. What stands in looks the same, so it stays for some more.
         /// </summary>
         public void RemoveStandIns()
         {
@@ -284,7 +306,7 @@ public sealed partial class TepWinUIRenderer
             CompositionTarget.Rendering += AfterFrame;
             void AfterFrame(object? sender, object e)
             {
-                if (++frames < 4 || Environment.TickCount64 - opened < 250) return;
+                if (++frames < 15 || Environment.TickCount64 - opened < 250) return;
                 CompositionTarget.Rendering -= AfterFrame;
                 var all = _standIns.ToList();
                 _standIns.Clear();
@@ -298,7 +320,12 @@ public sealed partial class TepWinUIRenderer
             if (laidOut.Width > 0 && laidOut.Height > 0) (image.Width, image.Height) = (laidOut.Width, laidOut.Height);
             _shown++;
             // One that nothing shows lets its pixels go, and wouldn't tell when it has them again.
-            image.Unloaded += (_, _) => { if (--_shown == 0) Forget(this); };
+            _images.Add(image);
+            image.Unloaded += (_, _) =>
+            {
+                _images.Remove(image);
+                if (--_shown == 0) Forget(this);
+            };
             return image;
         }
     }
@@ -317,7 +344,7 @@ public sealed partial class TepWinUIRenderer
     private static CanvasPicture CanvasPictureFor(string path, Uri uri, Size size)
     {
         // Canvases redraw as they change, often with the same pictures.
-        if (!_canvasPictures.TryGetValue((path, size), out var picture))
+        if (!_canvasPictures.TryGetValue((path, size), out var picture) || picture is { IsOpen: true, IsThere: false })
         {
             var made = picture = new CanvasPicture(path, size, ImageSourceFor(uri));
             void Opened()
@@ -370,18 +397,31 @@ public sealed partial class TepWinUIRenderer
         if (_canvasPictures.TryGetValue(key, out var kept) && ReferenceEquals(kept, picture)) _canvasPictures.Remove(key);
     }
 
-    /// <summary>Whether that is all. With <paramref name="isPassing"/> it can be what stands in for the picture alone.</summary>
-    private static bool AddImage(Canvas layer, JsonElement command, bool isPassing)
+    /// <summary>Whether that is all. Until the canvas comes to its rest it can be what stands in for the picture alone.</summary>
+    private static bool AddImage(Canvas layer, JsonElement command, CanvasRest rest)
     {
         var name = command.TryGetProperty("name", out var n) ? n.GetString() : null;
         if (string.IsNullOrEmpty(name) || ImageLocation(name) is not { } location || !Uri.TryCreate(location, UriKind.Absolute, out var uri)) return true;
         var size = command.TryGetProperty("size", out var s) && s.ValueKind == JsonValueKind.Object
             ? new Size(Math.Max(Number(s, "width"), 0), Math.Max(Number(s, "height"), 0)) : new Size();
-        if (isPassing && size.Width > 0 && size.Height > 0 && _canvasStandIns.TryGetValue(location, out var alone) && alone.IsOpen &&
-            !(_canvasPictures.TryGetValue((location, size), out var ready) && ready.IsOpen))
+        if (!rest.IsThere && size.Width > 0 && size.Height > 0 && _canvasStandIns.TryGetValue(location, out var alone) && alone.IsOpen &&
+            !(_canvasPictures.TryGetValue((location, size), out var ready) && ready.IsThere))
         {
             alone.LastUse = ++_canvasPictureUses;
-            Place(layer, alone.Show(size), command, size);
+            var passing = alone.Show(size);
+            Place(layer, passing, command, size);
+            rest.Missing.Add(() =>
+            {
+                var below = layer.Children.IndexOf(passing);
+                if (below < 0) return;
+                var missing = CanvasPictureFor(location, uri, size);
+                var above = missing.Show(size);
+                Canvas.SetLeft(above, Canvas.GetLeft(passing));
+                Canvas.SetTop(above, Canvas.GetTop(passing));
+                layer.Children.Insert(below + 1, above);
+                missing.Add(passing, layer);
+                if (missing.IsOpen) missing.RemoveStandIns();
+            });
             return false;
         }
         var picture = CanvasPictureFor(location, uri, size);

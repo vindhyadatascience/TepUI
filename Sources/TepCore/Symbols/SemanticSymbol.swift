@@ -188,7 +188,7 @@ package struct SemanticSymbol: Equatable, Hashable, Sendable {
         entry("bell.slash",                         "\u{E7ED}", "notifications-disabled-symbolic", "notifications_off", fluent: 0x0F118, filled: 0x0F118),
         entry("heart",                              "\u{EB51}", "emblem-favorite-symbolic", "favorite_border", fluent: 0x0F479, filled: 0x0F47D),
         entry("heart.fill",                         "\u{EB52}", "emblem-favorite-symbolic", "favorite", fluent: 0x0F479, filled: 0x0F47D, preferFilled: true),
-        entry("star",                               "\u{E734}", "non-starred-symbolic", "star_border", fluent: 0x0F70F, filled: 0x0F718),
+        entry("star",                               "\u{E734}", "tepui-f70f-symbolic", "star_border", fluent: 0x0F70F, filled: 0x0F718),
         entry("star.fill",                          "\u{E735}", "starred-symbolic", "star", fluent: 0x0F70F, filled: 0x0F718, preferFilled: true),
         entry("hand.thumbsup",                      "\u{E8E1}", "emblem-ok-symbolic", "thumb_up", fluent: 0x0F81F, filled: 0x0F838),
         entry("hand.thumbsdown",                    "\u{E8E0}", "action-unavailable-symbolic", "thumb_down", fluent: 0x0F81D, filled: 0x0F836),

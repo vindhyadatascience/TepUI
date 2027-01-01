@@ -1,83 +1,68 @@
-# Packaging & Distribution Recipes
+# Packaging
 
-This guide covers packaging TepUI apps into native, distributable artifacts across **macOS**, **iOS / Simulator**, **Android (APK / AAB)**, **Windows (NSIS / Unpackaged ZIP / MSIX)**, and **Linux (`.deb`, Flatpak, AppImage)**.
+`tepui package` makes the files that you give to others. This page goes through each system, and ends with
+[a workflow](#5-all-packages-in-ci) that makes all of them for a release.
 
-Ready-to-customize template files live in [Packaging/](../Packaging/).
+| For | Formats | Made on |
+| --- | --- | --- |
+| [macOS](#1-macos-and-ios) | `app`, `dmg` | a Mac |
+| [iOS](#1-macos-and-ios) | `app`; for the App Store with Xcode | a Mac |
+| [Linux](#2-linux-packaging) | `deb`, `appimage` | Linux, or a Mac with Docker |
+| | `flatpak` | Linux |
+| [Windows](#3-windows-packaging-winui-3) | `nsis` (an installer), `zip` | Windows. Linux or a Mac with the app's library built on Windows |
+| [Android](#4-android-packaging) | `apk`, `aab` | Linux, a Mac or Windows |
+
+`tepui doctor` says what is missing on your computer. Add `--dry-run` to see the commands without running them. In the package that
+`tepui init MyApp` made:
+
+```bash
+tepui package --target macos --arch universal --format dmg --product MyApp --bundle-id com.example.myapp
+tepui package --target linux --format deb --product MyApp --bundle-id com.example.myapp
+tepui package --target windows --format nsis --product MyAppBridge --app-name MyApp   # on Windows
+tepui package --target android
+```
+
+| Option | Without it |
+| --- | --- |
+| `--version 1.2.3` | 1.0.0; on Android what the project says |
+| `--bundle-id com.example.myapp` | `dev.tepui.<name>`: set your own before you publish, as it can't change later |
+| `--app-name "My App"` | the product's name |
+| `--publisher "Example Ltd"` | the app's name. Windows' list of apps and the `.deb` show it |
+| `--icon <file>` | a placeholder; on Windows first the package's `AppIcon`. `.icns` for macOS, `.ico` for Windows, a PNG of 512 × 512 for Linux |
+| `--arch arm64`, `x86_64` | the processor of your computer for its own system, else `x86_64` for Linux and Windows and `arm64` for the others. `universal` is for macOS, the iOS simulator and Android |
+| `--out <folder>` | `dist` |
 
 ---
 
-## 0. One-Command Cross-Platform Packaging (`tepui package`)
+## 1. macOS and iOS
 
-TepUI ships with a built-in toolchain manager and cross-platform packager CLI (`swift run tepui`).
-
-Check your host toolchains and auto-discovered SDKs (Swift SDKs, Android NDK, JDK, Xcode, Docker, NSIS):
-
-```bash
-swift run tepui doctor
-```
-
-Package native artifacts directly from macOS (or Linux/Windows):
+The app for macOS is signed "ad hoc" unless you name a certificate. That is enough on your own Mac. On others, macOS says that it can't
+check the app, and people have to allow it in System Settings. To avoid that, sign it with a *Developer ID Application* certificate of
+your Apple developer account, and let Apple notarize it:
 
 ```bash
-# macOS Universal (.app + signed compressed .dmg with .icns icon)
-swift run tepui package --target macos --arch universal --format dmg -c release \
-  --product CounterDemo --app-name TepCounter --bundle-id dev.tepui.counter \
-  --icon Assets/TepUI.icns --out dist/macos
-
-# Android Multi-ABI Universal APK or Google Play AAB (arm64-v8a + x86_64)
-# Auto-discovers ANDROID_HOME, ANDROID_NDK_HOME, and JAVA_HOME when not exported
-swift run tepui package --target android --arch universal --format apk -c release \
-  --project Examples/AndroidDemo --product TepApp --app-name TepDemo \
-  --swift-toolchain 6.4.4 --out dist/android
-
-swift run tepui package --target android --arch universal --format aab -c release \
-  --project Examples/AndroidDemo --product TepApp --app-name TepDemo \
-  --swift-toolchain 6.4.4 --out dist/android
-
-# Windows x64 / ARM64 NSIS Installer or Portable ZIP (add --dry-run to preview)
-swift run tepui package --target windows --arch x86_64 --format nsis \
-  --product TepApp --app-name TepDemo --version 1.0.0 \
-  --icon Assets/TepUI.ico --out dist/windows
-
-# Linux .deb or AppImage, from any machine. On a Mac or PC this needs Docker.
-swift run tepui package --target linux --arch arm64 --format deb \
-  --product GTK4Demo --app-name TepDemo --bundle-id org.tepui.Demo \
-  --icon Assets/linux/tepui-512.png --out dist/linux
-
-# A Flatpak, on a Linux machine with flatpak-builder
-swift run tepui package --target linux --arch arm64 --format flatpak \
-  --product GTK4Demo --app-name TepDemo --bundle-id org.tepui.Demo \
-  --out dist/linux
+tepui package --target macos --arch universal --format dmg --product MyApp --bundle-id com.example.myapp \
+  --sign "Developer ID Application: Example Ltd (TEAMID1234)"
+xcrun notarytool submit dist/MyApp-universal.dmg --keychain-profile <profile> --wait
+xcrun stapler staple dist/MyApp-universal.dmg
 ```
 
----
-
-## 1. SwiftBundler (macOS, Linux, and Windows)
-
-[SwiftBundler](https://github.com/stackotter/swift-bundler) can package SwiftPM executable targets directly into `.app` (macOS), `AppImage`/`.deb`/`.rpm` (Linux), and Windows app bundles.
-
-1. Copy [Packaging/Bundler.toml.template](../Packaging/Bundler.toml.template) to `Bundler.toml` at your package root and update `identifier`, `product`, and `version`.
-2. Run SwiftBundler for your target OS:
-
-```bash
-# macOS (.app bundle)
-swift bundler bundle -c release
-
-# Linux (AppImage or .deb)
-swift bundler bundle -c release --bundler linuxAppImage
-swift bundler bundle -c release --bundler linuxDeb
-
-# Windows (directory bundle / MSI)
-swift bundler bundle -c release --bundler windowsMSI
-```
-
-> **Linux GTK4 / libadwaita Note:** A `.deb` or Flatpak uses the GTK and libadwaita of the system or the GNOME runtime. Bundle only the Swift runtime libraries (`libswiftCore.so`, `libFoundation.so`, `libdispatch.so`, etc.) with it.
+`xcrun notarytool store-credentials` makes the profile once. An app that needs entitlements, such as one for the Mac App Store, and
+an app for iOS is best archived and sent from Xcode. `tepui init` makes the project for iOS, `iOS/MyApp-iOS.xcodeproj`.
+`tepui package --target ios-simulator` (or `ios`, unsigned) builds it without opening Xcode, into `dist/ios-simulator`.
 
 ---
 
 ## 2. Linux Packaging
 
-`tepui package --target linux` builds the app and collects the binary, the resources of its targets (`Bundle.module`), the Swift libraries, a desktop entry, an icon and the data that software centers show. On a Linux machine of the same architecture it uses that machine's tools. Elsewhere, or with `--container <image>`, it builds in a Docker container made from `swift:6.4.2-noble`; the first time takes a few minutes. Give `--icon` a 512×512 PNG: without one the app gets a plain blue placeholder.
+`tepui package --target linux` builds the app and collects the binary, the resources of its targets (`Bundle.module`), the Swift libraries, a desktop entry, an icon and the data that software centers show. On a Linux machine of the same architecture it uses that machine's tools (below). On a Mac, or with `--container <image>`, it builds in a Docker container made from `swift:6.4.2-noble`; the first time takes a few minutes. `--arch` chooses the processor. Give `--icon` a 512×512 PNG: without one the app gets a plain blue placeholder.
+
+```bash
+# What a Linux machine needs, here for Ubuntu 24.04
+sudo apt install libgtk-4-dev libadwaita-1-dev pkg-config dpkg-dev desktop-file-utils librsvg2-common
+```
+
+An AppImage made without a container also needs [`appimagetool`](https://github.com/AppImage/appimagetool) on the PATH.
 
 | Format | GTK and libadwaita | Runs on |
 | --- | --- | --- |
@@ -96,28 +81,32 @@ CI makes all three for a new app and opens them: the `.deb` and the AppImage on 
 ```bash
 sudo apt install flatpak flatpak-builder elfutils
 flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-swift run tepui package --target linux --format flatpak --product GTK4Demo --app-name TepDemo --bundle-id org.tepui.Demo
-flatpak install --user dist/TepDemo-x86_64.flatpak
-flatpak run org.tepui.Demo
+swift run tepui package --target linux --format flatpak --product MyApp --bundle-id com.example.myapp
+flatpak install --user dist/MyApp-x86_64.flatpak
+flatpak run com.example.myapp
 ```
 
-The sandbox allows the display, graphics and the network. File dialogs (`fileImporter` / `fileExporter`) work through `xdg-desktop-portal`, without access to the user's files. For Flathub, start from the generated manifest in `dist/<name>-flatpak/` or from [Packaging/linux/org.tepui.Demo.flatpak.yml](../Packaging/linux/org.tepui.Demo.flatpak.yml), and complete the generated `.metainfo.xml`: a description, a homepage, the license and screenshots.
+The sandbox allows the display, graphics and the network. File dialogs (`fileImporter` / `fileExporter`) work through `xdg-desktop-portal`, without access to the user's files. For Flathub, start from the generated manifest in `dist/<name>-flatpak/` and complete the generated `.metainfo.xml`: a description, a homepage, the license and screenshots. Flathub builds apps from their source, so the manifest also has to say where that is.
 
 ---
 
 ## 3. Windows Packaging (WinUI 3)
 
-WinUI 3 apps support two official deployment modes: **Unpackaged Self-Contained ZIP** (simplest for direct downloads / enterprise distribution) and **Signed MSIX** (Microsoft Store, auto-updates, clean uninstall).
+An installer or a ZIP is the simplest way to give an app to others. An MSIX package is for the Microsoft Store, and is made by hand from the ZIP.
 
-### 3.1 Unpackaged Self-Contained ZIP
+On Windows this needs Swift, the .NET 10 SDK, and for an installer [NSIS](https://nsis.sourceforge.io). The package is for the processor of the PC that makes it.
+
+### 3.1 Installer and ZIP
 
 `tepui package --target windows --format zip` makes one on Windows, for the package in the current folder. It builds the app's
-library and TepUI's launcher, and adds Swift's runtime and the resources of the package. With `--format nsis` and
+library and TepUI's launcher, and adds Swift's runtime and the resources of the package. The first time takes long, 15 minutes or more
+on some PCs, and says little meanwhile: all of TepUI is compiled for release. With `--format nsis` and
 [NSIS](https://nsis.sourceforge.io) 3.06 or newer on the PATH it makes an installer from that, which also adds the app to the Start menu and
 Windows' list of apps. CI makes one for a new app, installs it, opens the app and removes it
 ([test](../Tests/WindowsPackages/test.ps1)). The program is called after the app (`--app-name`) and says its version. Its icon is
 the `.ico` that `--icon` names, or else is made of the images up to 256 pixels wide in the package's `AppIcon`; without either it
-has TepUI's.
+has TepUI's. To sign the installer, add `--sign-cert MyCertificate.pfx --sign-password <password>`; `--timestamp-url` names another
+time server than DigiCert's.
 
 On Linux or a Mac both formats can be made of parts that were built on Windows: `--swift-dll <path>` names the app's library, with
 Swift's runtime and the package's resources beside it, and `--host-pack <folder or zip>` a launcher of the same TepUI, as
@@ -148,7 +137,7 @@ The Microsoft Store takes MSIX packages and signs them itself. One is made of th
 2. Copy [Package.appxmanifest.template](../Packaging/windows/Package.appxmanifest.template) to the folder that has `MyApp.exe`, as
    `AppxManifest.xml`. Fill in the names, the publisher, the version (four numbers, of which the Store wants the last to be 0) and
    the program. For the Store, Partner Center shows the identity's name and publisher.
-3. Put the logos into `Assets` beside it: `StoreLogo.png` (50 × 50 pixels), `Square44x44Logo.png`, `Square150x150Logo.png` and
+3. Put the logos into the folder's `Assets`: `StoreLogo.png` (50 × 50 pixels), `Square44x44Logo.png`, `Square150x150Logo.png` and
    `Wide310x150Logo.png` (310 × 150).
 4. Pack it, and sign it unless it is for the Store. The certificate's subject has to be the manifest's `Publisher`:
 
@@ -157,6 +146,17 @@ The Microsoft Store takes MSIX packages and signs them itself. One is made of th
    SignTool.exe sign /fd SHA256 /f MyCertificate.pfx /p $env:CERT_PASSWORD dist\MyApp.msix
    ```
 
+Windows only installs a package whose certificate it trusts, and says `0x800B0109` otherwise. Packages from the Store are trusted. To
+try one of your own on your PC, make a certificate for it:
+
+```powershell
+$certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=YourOrganization" -CertStoreLocation Cert:\CurrentUser\My
+Export-PfxCertificate $certificate MyCertificate.pfx -Password (ConvertTo-SecureString $env:CERT_PASSWORD -AsPlainText -Force)
+Export-Certificate $certificate -FilePath MyCertificate.cer
+# In a PowerShell that runs as administrator. Take it out again when you are done.
+Import-Certificate MyCertificate.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+```
+
 With Windows' developer mode on, `Add-AppxPackage -Register <that folder>\AppxManifest.xml` installs the app from the folder, without
 packing or signing, to try it. An installed app can't write to its own folder.
 
@@ -164,7 +164,13 @@ packing or signing, to try it. An installed app can't write to its own folder.
 
 ## 4. Android Packaging
 
-`tepui init` makes an Android app in the package's `Android` folder; `tepui add android` adds one to an existing package. It needs a Swift toolchain with its Android SDK (`tepui sdk`), the Android SDK with an NDK (r27 or later), and a JDK (17 or later). `tepui doctor` looks for them.
+`tepui init` makes an Android app in the package's `Android` folder; `tepui add android` adds one to an existing package. It needs Swift's SDK for Android, the Android SDK with an NDK (r27 or later), a JDK (17 or later), and once any Gradle. `tepui doctor` looks for them. Swift's SDK has to be linked with the NDK once:
+
+```bash
+tepui sdk install android
+export ANDROID_NDK_HOME=<Android SDK>/ndk/<version>
+bash "$(find ~/.swiftpm ~/Library/org.swift.swiftpm -name setup-android-sdk.sh 2>/dev/null | head -1)"
+```
 
 ### Google Play
 
@@ -183,7 +189,7 @@ tepui package --target android --arch universal --format aab \
 - **Size:** an app bundle gives a device only the libraries for its processor. Most of the size is Foundation, and most of that is the data for languages and regions (ICU). A new app's APK for one processor is about 100 MB, as its libraries are stored so that Android can use them in place; compressed, as stores send it, it is about 37 MB.
 - **Crash reports:** the bundle has the names of native functions, which Google Play uses in its reports.
 
-A project made by an older TepUI needs these changes:
+An Android project that TepUI made before version 0.1.0 may need these changes:
 
 - `gradle/wrapper/gradle-wrapper.properties`: Gradle 9.9.3 (9.6 or later).
 - `app/build.gradle.kts`, `plugins`: `id("com.android.application") version "9.5.3"` and `id("org.jetbrains.kotlin.android") version "2.4.21" apply false`.
@@ -204,8 +210,8 @@ A project made by an older TepUI needs these changes:
 ```bash
 tepui init MyApp --url-scheme myapp                   # writes it to the Android manifest
 tepui add android --url-scheme myapp                  # the same, for an existing package
-tepui package --target macos --url-scheme myapp       # Info.plist
-tepui package --target linux --url-scheme myapp       # the .desktop file of a deb, AppImage or Flatpak
+tepui package --target macos --product MyApp --url-scheme myapp       # Info.plist
+tepui package --target linux --product MyApp --url-scheme myapp       # the .desktop file of a deb, AppImage or Flatpak
 ```
 
 In an Android project that you already have, add this to the activity:
@@ -236,8 +242,8 @@ which kinds of files those are, by their MIME types:
 ```bash
 tepui init MyApp --opens text/plain,image/png                   # writes them to the Android manifest
 tepui add android --opens text/plain,image/png                  # the same, for an existing package
-tepui package --target macos --opens text/plain,image/png       # Info.plist
-tepui package --target linux --opens text/plain,image/png       # the .desktop file
+tepui package --target macos --product MyApp --opens text/plain,image/png       # Info.plist
+tepui package --target linux --product MyApp --opens text/plain,image/png       # the .desktop file
 tepui package --target windows --opens text/plain,.page         # the installer; an extension names a kind of your own
 ```
 
@@ -348,12 +354,3 @@ jobs:
 The launcher for Windows comes from TepUI's release of the same version; `--host-pack` names another. To sign the installer, add
 `--sign-cert` and its password. TepUI's CI makes the installer of a new app in this way and opens the app on Windows
 ([script](../Tests/WindowsPackages/linux.sh)).
-
-## 6. Release Verification Checklist
-
-Before cutting a release tag, confirm:
-- [ ] `swift test` passes on macOS, Linux (`xvfb-run -a swift test`), and Windows (`--scratch-path C:\tepui\build`).
-- [ ] `dotnet test Sources/TepWinUI/WinUIHost/TepWinUI.Core.Tests` and `dotnet build TepWinUI.Host` pass on Windows.
-- [ ] `gradle -p Sources/TepAndroid/Android testDebugUnitTest assembleRelease` passes.
-- [ ] `swift build --swift-sdk aarch64-unknown-linux-android28 -c release` succeeds cleanly.
-- [ ] Unmodified `DropInSwiftUISample` compiles across all four platform toolchains.

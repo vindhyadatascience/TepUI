@@ -50,6 +50,7 @@ swift test
 
 ```bash
 sudo apt-get install pkg-config libgtk-4-dev libadwaita-1-dev xvfb xdotool
+export GSK_RENDERER=cairo GDK_DISABLE=gl,vulkan   # OpenGL doesn't go with tests that change threads
 xvfb-run -a swift test
 xvfb-run -a swift run GTK4Harness --scenario all --out /tmp/gtk4-harness
 ```

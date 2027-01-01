@@ -1,81 +1,39 @@
-# RFC-0002: Harmonious Android / Jetpack Compose Architecture (`TepAndroid`)
+# RFC-0002: Android and Jetpack Compose
 
-- **Status:** Draft / Active Architecture
+- **Status:** built. This page explains the design of `TepAndroid`; what works is in [What works where](conformance/COMPATIBILITY_MATRIX.md).
 - **Companion to:** [RFC-0001: TepUI Architecture](RFC-0001-Architecture.md)
 
-## 1. The Problem with Current Swift-on-Android UI Bridges
+## 1. Why Android has the same engine
 
-Skip pioneered bringing Swift and SwiftUI to Android, and proved that native Jetpack Compose rendering beats canvas/WebView wrappers. However, building a large, adaptive multi-platform app with Skip today exposes two structural friction points—especially when desktop platforms (macOS, Windows, Linux) join the codebase:
+[Skip](https://skip.dev) also runs Swift on Android, with an implementation of SwiftUI for Android alone. It covers part of SwiftUI, and asks for code of its own for Android where a part is missing. An app that uses much of SwiftUI can end up with a second interface that way, written in Swift but still a second one.
 
-1. **Skip Lite (Swift → Kotlin Transpilation) Divergence:**
-   - Transpiling Swift into Kotlin constrains Swift language features (macros, parameter packs, strict Swift 6 concurrency/actors, Foundation edge cases) and introduces hundreds of `#if SKIP` / `#if !SKIP` forks across UI and service layers.
-   - `SkipUI` marks hundreds of desktop-relevant SwiftUI APIs (`Scene.commands`, `keyboardShortcut`, `WindowGroup(id:)`, `Settings`, `Table.contextMenu`) `@available(*, unavailable)`, making a single adaptive mobile+desktop UI hard to share cleanly.
-2. **Skip Fuse (`SkipFuseUI` → Kotlin `SkipUI`) Duplication:**
-   - Even in Skip Fuse (where Swift compiles natively via the official Swift SDK for Android), `SkipFuseUI` still bridges every SwiftUI view individually across JNI into a ~67,000-line Kotlin reimplementation of SwiftUI (`SkipUI`).
-   - That means Android maintains an entirely separate SwiftUI semantic engine from desktop (`TepCore`), causing subtle behavioral drift in `@State`, `@Environment`, `@Observable`, layout negotiation, and adaptive containers (`AdaptiveShell`, `AdaptiveTable`, `AdaptiveActionBar`).
+TepUI is meant to need only one. It uses one implementation in Swift, `TepCore`, for Android, Windows and Linux. State, identity, observation and the adaptive containers are the same code on all three, so an app behaves alike on them, and a fix helps each. The official Swift SDK for Android compiles it for the device; no Swift is translated to Kotlin.
 
----
+## 2. How an update travels
 
-## 2. The TepUI Unification: One Reconciler for Android, Windows, and Linux
+Jetpack Compose is reactive itself: it draws again what depends on a state that changed. So the Kotlin side only has to hold the current description of each widget.
 
-`TepCore` already solves SwiftUI state (`@State`, `@Binding`, `@Environment`, `@Observable`), structural identity, `ForEach` diffing, adaptive containers (`TepAdaptive`), and layout negotiation in **100% pure, platform-agnostic Swift 6**.
+1. `ComposeBackend` in Swift collects what an update creates, changes, moves and removes.
+2. At the end of the update this goes to Kotlin in one call through JNI, not in one for each property.
+3. `TepStore` keeps each widget in a state of its own. A change draws that widget again, not its neighbors.
+4. A tap or a typed character calls Swift once. The answer to that call is the batch of changes it led to. Work that ends later, such as a `.task`, wakes Android's main looper.
 
-With the official **Swift SDK for Android**, Android does **not** need a Swift-to-Kotlin transpiler or a 67k-line Kotlin SwiftUI clone. Instead, Android plugs into the **exact same `TepBackend` protocol** as WinUI 3 (`TepWinUI`) and GTK4+libadwaita (`TepGTK`):
+## 3. What the containers become
 
-```
-                    ┌──────────────────────────────────────────┐
-                    │       Your Shared SwiftUI 6.4 App        │
-                    │     (import TepUI / TepAdaptive)   │
-                    └────────────────────┬─────────────────────┘
-                                         │
-          ┌──────────────────────────────┼──────────────────────────────┐
-          ▼                              ▼                              ▼
-  ┌───────────────┐            ┌───────────────────┐          ┌───────────────────┐
-  │ Apple Targets │            │   TepCore +    │          │  Optional Skip    │
-  │ Real SwiftUI  │            │  TepAdaptive   │          │   Interop Seam    │
-  │ (0 overhead)  │            │ (100% Native Swift│          │ (Incremental      │
-  └───────────────┘            │  Reconciler)      │          │  Migration)       │
-                               └─────────┬─────────┘          └───────────────────┘
-                                         │ Minimal TepBackend mutation diffs
-                      ┌──────────────────┼──────────────────┐
-                      ▼                  ▼                  ▼
-             ┌────────────────┐ ┌────────────────┐ ┌────────────────┐
-             │ TepAndroid  │ │  TepWinUI   │ │   TepGTK    │
-             │ JNI → Compose  │ │ WinUI 3 / WinRT│ │ GTK4+libadwaita│
-             │ (Material 3)   │ │ (Fluent)       │ │ (GNOME HIG)    │
-             └────────────────┘ └────────────────┘ └────────────────┘
-```
-
-### Why `TepCore` + Jetpack Compose Is Uniquely Clean
-
-Unlike WinUI 3 and GTK4 (which require imperative widget patching), **Jetpack Compose is already reactive**:
-1. On the Swift side (`TepAndroid`), `ComposeBackend` batches `createWidget`, `updateWidget`, `setChildren`, and `destroyWidget` calls into a compact mutation batch (`[ComposeMutation]`).
-2. At the end of each reconciler pass (`flush`), a single batched JNI / C-ABI call delivers only the changed widget descriptors to Kotlin—**avoiding chatty per-property JNI round trips**.
-3. On the Kotlin side (`TepComposeHost.kt`), a `SnapshotStateMap<Long, TepWidgetState>` holds the live widget records. Applying the mutation batch updates only the changed entries, and **Jetpack Compose automatically recomposes only the affected Composables**.
-4. User interactions (button clicks, switch toggles, text changes, picker selections) call a lightweight `@JvmStatic external fun` back into Swift on the main thread (`Handler(Looper.getMainLooper())`), updating `@State` / `@Observable` and triggering the next minimal diff.
-
----
-
-## 3. Adaptive Material 3 Control Mappings (`TepAndroid`)
-
-| TepCore / TepAdaptive | Android Phone (Compact) | Android Tablet / Foldable (Expanded) |
+| | Narrow (phone) | Wide (tablet, desktop, unfolded) |
 | :--- | :--- | :--- |
-| `AdaptiveShell` / `NavigationSplitView` | `Scaffold` + Material 3 `NavigationBar` | `Row` + Material 3 `NavigationRail` / `PermanentNavigationDrawer` |
-| `NavigationStack` | `TopAppBar` + back navigation + `AnimatedContent` | `TopAppBar` + split detail pane |
-| `AdaptiveTable` | `LazyColumn` of Material 3 `ElevatedCard` summaries | `LazyColumn` multi-column sortable table with sticky header |
-| `AdaptiveActionBar` | `TopAppBar` actions / overflow `DropdownMenu` | `TopAppBar` actions + hardware keyboard shortcut support |
-| `.sheet` | `ModalBottomSheet` | Centered `Dialog` / `ModalBottomSheet` |
-| `.alert` | Material 3 `AlertDialog` | Material 3 `AlertDialog` |
-| `Text` / `Button` / `Toggle` / `TextField` | `Text` / `Button` / `Switch` / `OutlinedTextField` | Same (with Material You dynamic color & TalkBack semantics) |
-| `Image(systemName:)` | `Icon(Icons.Rounded.*)` via `SemanticSymbol.materialIconName` | Same |
+| `TabView`, `AdaptiveShell` | `NavigationBar` below 600 dp | `NavigationRail`, and a `PermanentNavigationDrawer` from 1360 dp (840 dp with `.sidebarAdaptable`) |
+| `NavigationSplitView` | one column at a time | columns beside each other |
+| `NavigationStack` | `TopAppBar` with Back | the same |
+| `AdaptiveTable` | a `List` with rows of two lines | a `List` under a header of buttons that sort |
+| `AdaptiveActionBar` | a row of buttons | the same, with shortcuts and hints where there is a keyboard and a pointer |
+| `.sheet` | `ModalBottomSheet` | a dialog in the middle |
+| `.alert` | `AlertDialog` | the same |
 
----
+[Platform mappings](PlatformMappings.md) lists the single controls.
 
-## 4. Harmonious Interoperability with Skip
+## 4. Beside Kotlin and Skip
 
-`TepAndroid` is designed to **leverage Skip's strengths and ease migration**, not force a big-bang rewrite:
-
-1. **Tooling Reuse:** Projects can reuse Skip's Android Swift SDK management / Gradle packaging conventions (or standard `swift-android-sdk` + Gradle NDK/JNI packaging) to bundle `libTepApp.so` inside an APK/AAB.
-2. **Composable Embedding:** `TepComposeHost(rootHandle)` is a standard `@Composable` function—meaning an existing Skip or Kotlin/Compose app can embed a TepUI screen inside any existing `Activity` or `NavHost` screen-by-screen!
-3. **Zero `#if SKIP` in Feature Views:** Because `TepCore` and `TepAdaptive` run as compiled native Swift 6.4 on Android (just like on Windows and Linux), shared screens compile with **no transpiler caveats**, using `@Environment(\.platformCapabilities)` (`.phone` / `.tablet`) instead of `#if SKIP`.
-4. **Native Escape Hatch:** Platform-specific Android views (Google Sign-In, Play Billing, CameraX, custom `AndroidView`) plug into a leaf `PlatformViewRepresentable` slot without leaking Android imports into shared UI code.
+- **A TepUI screen in a Compose app:** `TepComposeHost(store, bridge)` is an ordinary composable. An activity can also extend `TepActivity`.
+- **A Compose screen or view in a TepUI app:** `TepNativeViewRepresentable` shows what a Kotlin factory makes, such as a camera preview or a sign-in button.
+- **From Skip:** the two can live in one app, so screens can move one at a time. Code that was under `#if !SKIP` because it is for Apple platforms needs `#if os(iOS) || os(macOS)`: off Apple platforms `SKIP` isn't defined in TepUI's builds.

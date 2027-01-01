@@ -18,7 +18,8 @@ TepUI's implementation (the `SwiftData` product, or `-module-alias SwiftData=Tep
 - **Files are not interchangeable with Apple's.** The store is a journal of JSON transactions in the
   user's data directory. Data does not move between an Apple device and another one.
 - **Everything is read into memory** when the container opens, and predicates run in memory. This suits
-  thousands of records, not millions. `#Index` has no effect.
+  thousands of records, not millions. `#Index` has no effect, nor have the attribute
+  options `.externalStorage`, `.allowsCloudEncryption`, `.preserveValueOnDeletion` and `.spotlight`.
 - **One process at a time** can open a store. A second one gets an error from `ModelContainer`.
 - `persistentModelID` does not change when a model is first saved.
 - `#Predicate` accepts `localizedStandardContains` in files that import SwiftData. The other text functions, such as

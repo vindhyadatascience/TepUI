@@ -20,7 +20,7 @@ A ✅ means that the main use is checked, not every option. **Shared logic** is 
 | Windows | 166 | 0 | 0 |
 | Android | 165 | 0 | 0 |
 
-On Android most checks use the real Compose toolkit with a stand-in for the Swift side; those marked `device` in `evidence.txt` run a release app with the real Swift library on emulators.
+On Android most parts are checked with a release app and the real Swift library on emulators (`device` in `evidence.txt`), the others with the real Compose toolkit and a stand-in for the Swift side.
 
 ## Known gaps
 
@@ -42,11 +42,6 @@ On Android most checks use the real Compose toolkit with a stand-in for the Swif
 ### Accepted, but ignored
 
 So that code compiles. An app that uses one says so once in the console of a debug build. The names are read from the code, the reasons from `ignored.txt`.
-
-**Possible, and not done yet**
-
-| | Only | Where | What is missing |
-| --- | --- | --- | --- |
 
 **No equivalent**
 
@@ -146,7 +141,7 @@ So that code compiles. An app that uses one says so once in the console of a deb
 
 ## Do existing apps compile?
 
-Unchanged source of 26 sample and open-source apps, compiled on Linux on 2026-12-29 (commit b7cd9da). Compiling says nothing about how an app looks or behaves. Files that import something TepUI has no replacement for, such as another package, are left out, and count as not compiling. Other files use names from those; where that is all that is wrong with a file, it says nothing about TepUI, and the table counts it separately.
+Unchanged source of 26 sample and open-source apps, compiled on Linux on 2027-01-01 (commit 6e51c4d). Compiling says nothing about how an app looks or behaves. Files that import something TepUI has no replacement for, such as another package, are left out, and count as not compiling. Other files use names from those; where that is all that is wrong with a file, it says nothing about TepUI, and the table counts it separately.
 
 **For an app of your own, expect something like the last group.** The first has guided the work on TepUI, so it does better.
 
@@ -173,28 +168,28 @@ Gaps found in these were fixed. 6 of 14 compile completely. 373 of 448 files hav
 
 ### New apps used to find gaps
 
-Chosen by a rule in `corpus-manifest.json`, before any was compiled. When they were first compiled, 524 files had no errors. 0 of 6 compile completely. 576 of 1426 files have no errors, which is 40%, or 56% of the 1013 that could be tried.
+Chosen by a rule in `corpus-manifest.json`, before any was compiled. When they were first compiled, 524 files had no errors. 0 of 6 compile completely. 579 of 1426 files have no errors, which is 40%, or 57% of the 1013 that could be tried.
 
 | App | Files without errors | Tried | Only miss a file left out | Left out, for importing |
 | --- | ---: | ---: | ---: | --- |
-| CodeEdit | 305 of 630 | 513 | 68 | `LanguageServerProtocol`, `CodeEditSourceEditor`, `CodeEditTextView`, `CodeEditSymbols`, `SwiftTerm`, `WelcomeWindow`, `CodeEditLanguages`, `CodeEditKit` … |
-| Queryable (mazzzystar) | 4 of 31 | 12 | 5 | `Photos`, `CoreML`, `Accelerate`, `CoreImage`, `MetalPerformanceShadersGraph`, `Metal`, `MetalPerformanceShaders`, `AVFoundation` … |
+| CodeEdit | 307 of 630 | 513 | 69 | `LanguageServerProtocol`, `CodeEditSourceEditor`, `CodeEditTextView`, `CodeEditSymbols`, `SwiftTerm`, `WelcomeWindow`, `CodeEditLanguages`, `CodeEditKit` … |
+| Queryable (mazzzystar) | 4 of 31 | 12 | 5 | `Photos`, `CoreML`, `Accelerate`, `CoreImage`, `MetalPerformanceShadersGraph`, `MetalPerformanceShaders`, `Metal`, `AVFoundation` … |
 | swift-paperless (paulgessinger) | 2 of 78 | 2 | 0 | `AppShared`, `AppViews`, `DataModel`, `Networking`, `Persistence`, `Common`, `Nuke`, `MarkdownUI` … |
 | Harbour (rrroyal) | 34 of 183 | 65 | 16 | `PortainerKit`, `CommonHaptics`, `CommonFoundation`, `CommonOSLog`, `CoreSpotlight`, `IndicatorsKit`, `AppIntents`, `UserNotifications` … |
-| legado-ios (Aminark) | 1 of 77 | 37 | 0 | `LegadoCore`, `AVFoundation`, `ImageIO`, `WebKit`, `CryptoKit`, `MediaPlayer`, `Photos`, `ReadiumStreamer` … |
-| Grocy-SwiftUI (supergeorg) | 230 of 427 | 384 | 16 | `AppIntents`, `Vision`, `WebKit`, `AVFoundation`, `FoundationModels`, `ImageIO`, `Translation`, `WidgetKit` … |
+| legado-ios (Aminark) | 1 of 77 | 37 | 0 | `LegadoCore`, `AVFoundation`, `ImageIO`, `WebKit`, `CryptoKit`, `MediaPlayer`, `Photos`, `ReadiumShared` … |
+| Grocy-SwiftUI (supergeorg) | 231 of 427 | 384 | 17 | `AppIntents`, `Vision`, `WebKit`, `AVFoundation`, `FoundationModels`, `ImageIO`, `Translation`, `WidgetKit` … |
 
 ### New apps that are only measured
 
-Chosen by the same rule. Their errors aren't looked at, so this is the fairest number. When they were first compiled, 114 files had no errors. 0 of 6 compile completely. 119 of 416 files have no errors, which is 28%, or 47% of the 248 that could be tried.
+Chosen by the same rule. Their errors aren't looked at, so this is the fairest number. When they were first compiled, 114 files had no errors. 0 of 6 compile completely. 123 of 416 files have no errors, which is 29%, or 49% of the 248 that could be tried.
 
 | App | Files without errors | Tried | Only miss a file left out | Left out, for importing |
 | --- | ---: | ---: | ---: | --- |
 | CountriesSwiftUI (nalexn) | 24 of 36 | 32 | 2 | `EnvironmentOverrides`, `UserNotifications` |
-| Edhita (tnantoka) | 9 of 20 | 15 | 1 | `AppTrackingTransparency`, `GoogleMobileAds`, `UserMessagingPlatform`, `Introspect`, `WebKit`, `Ink`, `SafariServices` |
+| Edhita (tnantoka) | 10 of 20 | 15 | 1 | `GoogleMobileAds`, `AppTrackingTransparency`, `UserMessagingPlatform`, `Introspect`, `Ink`, `WebKit`, `SafariServices` |
 | macai (Renset) | 14 of 86 | 40 | 9 | `CoreData`, `AttributedText`, `Highlightr`, `PDFKit`, `Sparkle`, `CloudKit`, `UserNotifications`, `SQLite3` … |
 | V2exOS (isaced) | 4 of 20 | 8 | 0 | `V2exAPI`, `Kingfisher`, `MarkdownUI`, `KeychainAccess`, `SwiftUIIntrospect`, `RichText` |
-| Hacker News (IronsideXXVI) | 7 of 21 | 16 | 2 | `Sparkle`, `WebKit`, `Security` |
+| Hacker News (IronsideXXVI) | 10 of 21 | 16 | 2 | `Sparkle`, `WebKit`, `Security` |
 | Cronica (eggerco) | 61 of 233 | 137 | 13 | `CronicaCore`, `NukeUI`, `CoreData`, `AppIntents`, `WidgetKit`, `CoreSpotlight`, `ActivityKit`, `EventKit` … |
 
 ## Everything

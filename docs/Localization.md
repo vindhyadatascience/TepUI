@@ -19,7 +19,8 @@ executable, so code from an Xcode project finds its strings after the move to a 
   `es`. A key without a translation falls back to the source language, then to the key.
 - **Values.** Plural and device variations, substitutions and positional arguments work. Numbers are
   formatted as SwiftUI does: `Text("\(1234.5)")` shows `1,234.500000`; use `format:` or `specifier:`.
-- **Right to left.** `layoutDirection` follows the app's language, and GTK mirrors its widgets.
+- **Right to left.** `layoutDirection` follows the app's language, and the layout is mirrored on every platform.
+  `.environment(\.layoutDirection, .rightToLeft)` does it for part of an app. Pictures and what a `Canvas` draws are not mirrored.
 
 - **Generated names.** For `String(localized: .welcomeTitle)`, add the `TepResourceSymbols` plugin; see
   [Getting started](GettingStarted.md#colorsearchbox-imagetruck-and-stringlocalized-welcometitle).
@@ -32,4 +33,3 @@ executable, so code from an Xcode project finds its strings after the move to a 
 - `NSLocalizedString` reads string catalogs in files that import SwiftUI. In others it is Foundation's
   own, which off Apple only reads `.strings`.
 - Titles of controls show Markdown without its styles; `Text` shows it with them.
-- Windows does not mirror its layout yet, nor does setting `\.layoutDirection` on part of an app.

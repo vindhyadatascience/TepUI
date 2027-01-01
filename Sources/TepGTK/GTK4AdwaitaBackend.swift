@@ -62,9 +62,9 @@ package enum GTK4StyleRenderer {
                     classes.append("title-4")
                 case .headline:
                     classes.append("heading")
-                case .body, .subheadline, .callout:
+                case .body, .callout:
                     classes.append("body")
-                case .footnote, .caption, .caption2:
+                case .subheadline, .footnote, .caption, .caption2: // as the subtitle of a row
                     if font.fontWeight == .semibold || font.fontWeight == .bold {
                         classes.append("caption-heading")
                     } else {
@@ -277,6 +277,8 @@ package enum GTK4StyleRenderer {
             declarations.append("border-radius: 50%;")
         } else if let radius = properties.cornerRadius, radius > 0 {
             declarations.append("border-radius: \(Int(min(radius, 999).rounded()))px;")
+        } else if kind == .textEditor, properties.borderColor != nil {
+            declarations.append("border-radius: 0;") // as Apple's; the text would cover round corners
         }
 
         var filterParts: [String] = []
@@ -928,7 +930,6 @@ package final class GTK4AdwaitaBackend: TepBackend {
         "network-wireless-offline-symbolic": ["dialog-warning-symbolic", "network-workgroup-symbolic"],
         "network-wireless-symbolic": ["network-workgroup-symbolic", "network-server-symbolic"],
         "night-light-symbolic": ["display-brightness-symbolic"],
-        "non-starred-symbolic": ["bookmark-new-symbolic"],
         "notifications-disabled-symbolic": ["audio-volume-muted-symbolic", "emblem-important-symbolic"],
         "object-flip-horizontal-symbolic": ["view-refresh-symbolic", "orientation-landscape-symbolic"],
         "object-rotate-left-symbolic": ["gesture-rotate-anticlockwise-symbolic", "view-refresh-symbolic"],
@@ -1065,7 +1066,9 @@ package final class GTK4AdwaitaBackend: TepBackend {
     row.tepui-list-row > .tepui-holds-link { margin: -8px -12px; }
     .tepui-holds-link > button.tepui-link { font-weight: inherit; min-height: 0; padding: 8px 12px; }
     button.tepui-plain { font-weight: inherit; }
+    button.link { padding-left: 0; padding-right: 0; }
     .tepui-section-header { margin-bottom: 6px; }
+    preferencesgroup .tepui-section-header { min-height: 34px; }
     .tepui-section-footer { margin-top: 6px; }
     scrolledwindow > viewport > list.tepui-list.boxed-list { margin: 12px; }
     row.tepui-list-row > button.tepui-link.accent { color: inherit; background-color: alpha(@window_fg_color, 0.1); }
@@ -2075,6 +2078,12 @@ package final class GTK4AdwaitaBackend: TepBackend {
             case .center: 2
             case .bottom, .lastTextBaseline: 3
             }
+            let baseline: Int32 = switch descriptor.properties.verticalAlignment?.kind {
+            case .firstTextBaseline: 1
+            case .lastTextBaseline: 2
+            default: 0
+            }
+            tepui_stack_set_baseline(parentPtr, baseline)
             let hasSpacer = children.contains { liveWidgets[$0]?.kind == .spacer }
             // A spacer gets only its least length beside what fills the row.
             let filling = Set(children.filter { child in
@@ -2090,11 +2099,16 @@ package final class GTK4AdwaitaBackend: TepBackend {
                         tepui_widget_set_size_request(childPtr, Int32(minLen.rounded()), -1)
                     }
                 } else {
+                    let isLine = childDesc.kind == .divider && childDesc.properties.frame?.height == nil
                     if childDesc.kind == .divider {
                         tepui_orientable_set_vertical(childPtr, 1)
                     }
                     stackPlaces[childHandle] = (-1, crossAlign)
-                    if childDesc.properties.frame?.height == nil && expandsVertically(childHandle) {
+                    if isLine {
+                        // As high as the row, which doesn't grow for it.
+                        stackPlaces[childHandle] = (-1, 0)
+                        tepui_widget_set_align(childPtr, -1, 0)
+                    } else if childDesc.properties.frame?.height == nil && expandsVertically(childHandle) {
                         gtk_widget_set_vexpand(childPtr, 1)
                         tepui_widget_set_align(childPtr, -1, 0)
                     } else if childDesc.properties.frame?.height == nil && hasFixedRatio(childHandle) {
@@ -2369,7 +2383,9 @@ package final class GTK4AdwaitaBackend: TepBackend {
             if let childHandle = children.first,
                let childPtr = nativePointers[childHandle],
                let childDesc = liveWidgets[childHandle] {
-                if allowV && childDesc.properties.frame?.maxHeight != .infinity && !expandsVertically(childHandle) {
+                // A spacer has no room to take in what scrolls.
+                let fills = expandsVertically(childHandle) && !pushesApart(childHandle)
+                if allowV && childDesc.properties.frame?.maxHeight != .infinity && !fills {
                     tepui_widget_set_align(childPtr, -1, 1)
                 }
                 // What is smaller than the view starts at its leading edge.
@@ -2377,7 +2393,7 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 placeInScroll(childHandle)
                 if let alignment = descriptor.properties.scrollAlignment {
                     func code(_ place: CGFloat) -> Int32 { place < 0.25 ? 1 : place > 0.75 ? 3 : 2 }
-                    tepui_widget_set_align(childPtr, allowH ? code(alignment.x) : -1, allowV && !expandsVertically(childHandle) ? code(alignment.y) : -1)
+                    tepui_widget_set_align(childPtr, allowH ? code(alignment.x) : -1, allowV && !fills ? code(alignment.y) : -1)
                 }
                 if allowH {
                     refreshHorizontalScrollLabelsRecursively(under: childHandle)
@@ -5551,7 +5567,7 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 return false
             }
             for child in sizingChildren(of: handle) {
-                if expandsVertically(child, depth: depth + 1) {
+                if desc.kind == .vStack && liveWidgets[child]?.kind == .spacer || expandsVertically(child, depth: depth + 1) {
                     return true
                 }
             }
@@ -5977,7 +5993,8 @@ package final class GTK4AdwaitaBackend: TepBackend {
         case .trailing, .listRowSeparatorTrailing: 3
         }
         let cellVCode: Int32 = switch gridAlign.vertical.kind {
-        case .top, .firstTextBaseline: 1
+        case .firstTextBaseline: 4
+        case .top: 1
         case .center: 2
         case .bottom, .lastTextBaseline: 3
         }
@@ -5999,7 +6016,8 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 let rowCells = childMap[childHandle] ?? []
                 let rowVCode: Int32 = switch liveWidgets[childHandle]?.properties.verticalAlignment?.kind {
                 case nil: cellVCode
-                case .top, .firstTextBaseline: 1
+                case .firstTextBaseline: 4
+                case .top: 1
                 case .center: 2
                 case .bottom, .lastTextBaseline: 3
                 }
@@ -7351,6 +7369,17 @@ package final class GTK4AdwaitaBackend: TepBackend {
         return false
     }
 
+    /// Lets a text editor be as low as its frame, which can be around a border or a padding of it.
+    private func syncEditorHeight(_ editor: WidgetHandle) {
+        guard let ptr = nativePointers[editor], liveWidgets[editor]?.properties.isMultiline != true else { return }
+        var most = 0.0, current: WidgetHandle? = editor
+        while most == 0, let node = current, let desc = liveWidgets[node], node == editor || desc.kind == .group || desc.kind == .zStack {
+            if let height = desc.properties.frame?.height ?? desc.properties.frame?.maxHeight, height.isFinite { most = min(height, 1000) }
+            current = parentMap[node]
+        }
+        tepui_text_editor_set_most(ptr, Int32(most.rounded()))
+    }
+
     private func hasFiniteWidthConstraint(atOrAbove handle: WidgetHandle) -> Bool {
         var current: WidgetHandle? = handle
         while let node = current, let desc = liveWidgets[node] {
@@ -7378,6 +7407,8 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 let widest = resolvedTextWidthLimit(for: child, props: childDesc.properties)
                 let minScale = childDesc.properties.lineLimit == 1 ? (childDesc.properties.minimumScaleFactor ?? 1) : 1
                 tepui_label_set_fit(childPtr, minScale, Int32(widest.rounded(.down)), givesLines(child) ? 1 : 0, Int32(childDesc.properties.minLines ?? 0))
+            case .textEditor:
+                syncEditorHeight(child)
             case .vStack, .hStack, .zStack, .button, .navigationLink, .link, .group, .groupBox:
                 refreshConstrainedTextFit(in: child)
             default:
@@ -7730,8 +7761,8 @@ package final class GTK4AdwaitaBackend: TepBackend {
         case .title2: (136, 700)
         case .title3: (118, 700)
         case .headline: (100, 700)
-        case .body, .callout, .subheadline: (100, 400)
-        case .footnote, .caption, .caption2: (82, 400)
+        case .body, .callout: (100, 400)
+        case .subheadline, .footnote, .caption, .caption2: (82, 400)
         }
     }
 
@@ -7893,7 +7924,9 @@ package final class GTK4AdwaitaBackend: TepBackend {
         case .image:
             let props = descriptor.properties
             let usePicture: Bool
-            if props.imageData != nil || props.imagePixels != nil || props.imageContentMode != nil {
+            if props.systemImage != nil {
+                usePicture = props.isOn == true // resizable: GtkImage keeps its size
+            } else if props.imageData != nil || props.imagePixels != nil || props.imageContentMode != nil {
                 usePicture = true
             } else if case .filePath = props.imageSource {
                 usePicture = true
@@ -7910,7 +7943,9 @@ package final class GTK4AdwaitaBackend: TepBackend {
         case .progress:
             if descriptor.properties.progressViewStyleName == "linear"
                 || (descriptor.properties.progressViewStyleName != "circular" && descriptor.properties.doubleValue != nil) {
-                return gtk_progress_bar_new()
+                let bar = gtk_progress_bar_new()
+                if let bar { tepui_widget_set_align(bar, -1, 2) } // in the middle of a higher row
+                return bar
             }
             if let title = descriptor.properties.title, !title.isEmpty {
                 return title.withCString { tepui_progress_box_new($0) }
@@ -8193,6 +8228,7 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 tepui_growing_field_configure(ptr, props.placeholder, Int32(props.minLines ?? 1), Int32(props.lineLimit ?? 0))
             } else {
                 tepui_text_editor_set_frame(ptr, props.textFieldStyleName == "plain" ? 0 : 1)
+                syncEditorHeight(handle)
             }
             let desired = props.text ?? ""
             let current: String = {
@@ -8460,7 +8496,9 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 default: props.isOn == true ? 2 : 3
                 }
                 tepui_picture_set_content_fit(ptr, fitCode)
-                if showResized(props, in: ptr) {
+                if let symbol = props.systemImage {
+                    tepui_picture_set_symbol(ptr, Self.freedesktopIconName(for: symbol), symbolSize(props))
+                } else if showResized(props, in: ptr) {
                     // It is made for its size when it draws.
                 } else {
                     let (frameW, frameH) = resolvePictureTargetSize(for: handle, props: props)
@@ -8757,13 +8795,13 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 gtk_widget_set_vexpand(ptr, 0)
             }
             let align = frame.alignment
-            if descriptor.kind == .text && props.textAlignment == nil && (finiteW > 0 || finiteH > 0 || expandH || maxWidth > 0) {
+            if descriptor.kind == .text && (finiteW > 0 || finiteH > 0 || expandH || maxWidth > 0) {
                 let labelCode: Int32 = switch align.horizontal.kind {
                 case .leading, .listRowSeparatorLeading: 0
                 case .center: 1
                 case .trailing, .listRowSeparatorTrailing: 2
                 }
-                tepui_label_set_alignment(ptr, labelCode)
+                tepui_label_set_place(ptr, labelCode)
             }
             if descriptor.kind == .text {
                 let down: Float = switch align.vertical.kind {

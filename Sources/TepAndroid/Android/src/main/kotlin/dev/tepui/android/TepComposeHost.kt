@@ -1089,7 +1089,12 @@ internal fun TepRenderNode(
                     },
                     maxLines = node.lineLimit ?: Int.MAX_VALUE,
                     minLines = minOf(node.bars.own.minLines, node.lineLimit ?: Int.MAX_VALUE),
-                    overflow = TextOverflow.Ellipsis,
+                    // Android can't shorten several lines there.
+                    overflow = when (node.bars.own.truncationMode.takeIf { node.lineLimit == 1 }) {
+                        "head" -> TextOverflow.StartEllipsis
+                        "middle" -> TextOverflow.MiddleEllipsis
+                        else -> TextOverflow.Ellipsis
+                    },
                     onTextLayout = { result ->
                         partPaints.place(result)
                         textScale = measurer?.let { tepTextScale(result, textScale, node.minimumScaleFactor, it) } ?: 1f
@@ -1512,6 +1517,23 @@ internal fun TepRenderNode(
                             ) {
                                 TepTitle(node)
                                 TepSupporting { Text(currentLabel) }
+                            }
+                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, content = options)
+                        }
+                    } else if (LocalTepInHorizontalRow.current && node.widthDp == null && node.maxWidthDp == null && !node.fillMaxWidth) {
+                        // Beside other views a field would leave them no room.
+                        Box(baseModifier) {
+                            val name = node.title.orEmpty()
+                            OutlinedButton(
+                                onClick = { expanded = true }, enabled = !node.isDisabled, contentPadding = PaddingValues(start = 16.dp, end = 8.dp),
+                                modifier = Modifier.semantics {
+                                    role = Role.DropdownList
+                                    if (name.isNotEmpty()) contentDescription = name
+                                    stateDescription = currentLabel
+                                },
+                            ) {
+                                Text(currentLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
                             }
                             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, content = options)
                         }
@@ -2348,7 +2370,7 @@ internal fun TepRenderNode(
             }
             val sectionEnds = tepSectionEnds(node, store)
             if (sharesWidth && !hasFillingSibling && sectionEnds == null && node.children.none(isLimited) &&
-                node.children.any { store.nodes[it]?.kind == "spacer" }
+                node.children.any { id -> store.nodes[id]?.let { it.kind == "spacer" || (it.layoutPriority ?: 0f) != 0f } == true }
             ) {
                 CompositionLocalProvider(LocalTepInHorizontalRow provides true) { TepSpacedRow(node, store, bridge, baseModifier, alignment) }
             } else Row(
@@ -2813,11 +2835,13 @@ internal fun TepRenderNode(
             }
         }
 
-        "disclosureGroup" -> OutlinedCard(modifier = baseModifier.fillMaxWidth()) {
+        "disclosureGroup" -> {
+            // In a list it is a row, with what is in it in rows below.
+            val isRow = LocalTepInList.current && !LocalTepInHorizontalRow.current
             val hasCustomHeader = node.title.isNullOrEmpty() && node.children.isNotEmpty()
             val headerChild = if (hasCustomHeader) node.children.first() else null
             val bodyChildren = if (hasCustomHeader) node.children.drop(1) else node.children
-            Column(modifier = Modifier.padding(12.dp)) {
+            val content: @Composable ColumnScope.() -> Unit = {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -2832,18 +2856,29 @@ internal fun TepRenderNode(
                             TepRenderNode(headerChild, store, bridge)
                         }
                     } else {
-                        Text(node.title.orEmpty(), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            node.title.orEmpty(), Modifier.weight(1f),
+                            style = MaterialTheme.typography.run { if (isRow) bodyLarge else titleSmall },
+                        )
                     }
                     Icon(
                         if (node.isExpanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.ChevronRight,
                         contentDescription = null,
                     )
                 }
-                if (node.isExpanded && bodyChildren.isNotEmpty()) {
+                if (node.isExpanded && isRow) {
+                    bodyChildren.forEachKeyed { child ->
+                        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp), contentAlignment = Alignment.CenterStart) {
+                            TepRenderNode(child, store, bridge)
+                        }
+                    }
+                } else if (node.isExpanded && bodyChildren.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     bodyChildren.forEachKeyed { child -> TepRenderNode(child, store, bridge) }
                 }
             }
+            if (isRow) Column(baseModifier.fillMaxWidth(), content = content)
+            else OutlinedCard(baseModifier.fillMaxWidth()) { Column(Modifier.padding(12.dp), content = content) }
         }
 
         "table" -> TepTableNode(
@@ -3685,7 +3720,7 @@ private fun TepImageNode(
         val points = bitmap.asAndroidBitmap().pointsPerPixel
         // Only the shape of a template counts.
         val colorFilter = if (node.isTemplateImage) ColorFilter.tint(
-            node.foregroundColor?.resolve(colorScheme) ?: node.tintColor?.resolve(colorScheme) ?: LocalContentColor.current,
+            node.foregroundColor?.resolve(colorScheme) ?: LocalContentColor.current,
         ) else null
         val hasSize = node.imagePointWidthDp != null && node.imagePointHeightDp != null && node.imagePointWidthDp > 0f && node.imagePointHeightDp > 0f
         val ownSize = Modifier.sizeUpTo(
@@ -3752,13 +3787,20 @@ private fun TepImageNode(
         // As large as the text beside it.
         val shownSizeDp = if (textIconSizeDp == null || isFixedSize) textIconSizeDp else with(LocalDensity.current) { textIconSizeDp.sp.toDp().value }
         val iconSizeDp = if (node.imageScale == 1f) shownSizeDp else (shownSizeDp ?: 24f) * node.imageScale
-        val iconTint = node.foregroundColor?.resolve(colorScheme)
-            ?: node.tintColor?.resolve(colorScheme)
-            ?: LocalContentColor.current
+        // The tint is that of controls: in one of its color a symbol couldn't be seen.
+        val iconTint = node.foregroundColor?.resolve(colorScheme) ?: LocalContentColor.current
         val iconVector = resolveMaterialIcon(node.materialIcon ?: "help_outline")
         val paint = tepForegroundBrush(node, colorScheme)
         val iconDesc = node.accessibilityLabel ?: node.title
-        if (hasFixedFrame) {
+        if (node.imageResizable) {
+            Image(
+                painter = androidx.compose.ui.graphics.vector.rememberVectorPainter(iconVector),
+                contentDescription = iconDesc,
+                colorFilter = ColorFilter.tint(iconTint),
+                contentScale = resizableScale(node),
+                modifier = modifier.paintedOver(paint),
+            )
+        } else if (hasFixedFrame) {
             Box(
                 modifier = modifier,
                 contentAlignment = resolveFrameAlignment(node.frameHorizontalAlignment, node.frameVerticalAlignment),
@@ -3844,7 +3886,10 @@ private fun TepButtonContent(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (node.children.isNotEmpty()) {
-                    node.children.forEachKeyed { child -> TepRenderNode(child, store, bridge) }
+                    // A badge is at the end of the row.
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        node.children.forEachKeyed { child -> TepRenderNode(child, store, bridge) }
+                    }
                 } else {
                     node.materialIcon?.takeIf { it.isNotEmpty() }?.let { iconName ->
                         Icon(resolveMaterialIcon(iconName), contentDescription = node.title)
@@ -3942,7 +3987,10 @@ private fun TepButtonContent(
     }
     val content: @Composable RowScope.() -> Unit = {
         if (node.children.isNotEmpty()) {
-            node.children.forEachKeyed { child -> TepRenderNode(child, store, bridge) }
+            // In the font of a button's own title.
+            CompositionLocalProvider(LocalTepTextStyle provides LocalTextStyle.current) {
+                node.children.forEachKeyed { child -> TepRenderNode(child, store, bridge) }
+            }
         } else {
             node.materialIcon?.let { iconName ->
                 Icon(resolveMaterialIcon(iconName), contentDescription = node.title)
@@ -6133,7 +6181,7 @@ internal fun resolveMaterialTypography(textStyle: String?, typography: Typograph
     "title2" -> typography.headlineSmall
     "title3" -> typography.titleLarge
     "headline" -> typography.titleMedium
-    "subheadline" -> typography.titleSmall
+    "subheadline" -> typography.bodyMedium
     "body" -> typography.bodyLarge
     "callout" -> typography.bodyMedium
     "footnote" -> typography.bodySmall

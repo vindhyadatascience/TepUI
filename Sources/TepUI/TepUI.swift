@@ -4,7 +4,7 @@
 // - Apple (iOS, iPadOS, macOS): Zero-overhead re-export of Apple's real SwiftUI
 //   plus native Apple implementations of TepUI's adaptive primitives (AppleAdaptive.swift).
 // - Android: Re-exports TepCore + TepAdaptive + TepAndroid (or SkipFuseUI interop).
-// - Windows: Re-exports TepCore + TepAdaptive + TepWinUI (WinUI 3 via swift-winrt).
+// - Windows: Re-exports TepCore + TepAdaptive + TepWinUI (WinUI 3).
 // - Linux: Re-exports TepCore + TepAdaptive + TepGTK (GTK4 + libadwaita).
 //
 // To test the desktop SwiftUI engine directly on macOS, import `TepCore`

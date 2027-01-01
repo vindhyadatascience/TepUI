@@ -1,11 +1,7 @@
 import Foundation
 import TepCore
 
-/// WinUI 3 backend (`Microsoft.UI.Xaml.*`) supporting two complementary native Windows paths:
-/// 1. **Pure Swift via curated `swift-winrt` projections** (`#if os(Windows) && canImport(WinUI)`),
-///    generated with `Tools/winui-projections/generate-winrt.ps1`.
-/// 2. **Single-hop C-ABI / P/Invoke bridge** driving `Sources/TepWinUI/WinUIHost` (Windows App SDK
-///    `Microsoft.UI.Xaml` controls + `MicaBackdrop` + `DispatcherQueue`, zero .NET engine duplication).
+/// Collects the changes for WinUI 3. `Sources/TepWinUI/WinUIHost`, in C#, applies them to `Microsoft.UI.Xaml` controls.
 @MainActor
 package final class WinUI3Backend: TepBackend {
     public let backendName = "WinUI3"

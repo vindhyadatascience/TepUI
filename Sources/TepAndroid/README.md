@@ -2,17 +2,19 @@
 
 `TepAndroid` implements `TepCore.TepBackend` on Android (API 28+) by compiling your Swift 6.4 app natively via the official **Swift SDK for Android** and streaming batched widget diffs across a single-hop C-ABI / JNI bridge to a lightweight reactive Kotlin **Jetpack Compose Material 3** host.
 
+To make an app, use `tepui init`, or `tepui add android` in a package that you have: see [Getting Started](../../docs/GettingStarted.md) and [Packaging](../../docs/Packaging.md). This page is about the backend itself.
+
 ## Architecture & Material 3 Highlights
 
 - **Zero Transpiler:** Full Swift 6.4 (`@Observable`, parameter packs, macros, structured concurrency, `TepAdaptive`, unmodified `import SwiftUI` + non-Apple ecosystem shims) compiles natively to `arm64-v8a` and `x86_64` via the Swift SDK for Android.
 - **Single-Hop JNI Cycle:** Every Compose interaction calls `nativeDispatchEvent(sessionId, eventJson)` once; Swift mutates `@State`/`@Observable`, reconciles the minimal diff, and returns the resulting JSON mutation batch in the same call. Async Swift `.task` / `Task { @MainActor }` continuations wake Android's Main `Looper` automatically via `startAsyncWakeups()`.
-- **Fine-Grained Compose Recomposition:** `TepStore` stores widget nodes in a Compose `SnapshotStateMap<Long, TepWidgetNode>`, so mutating one widget recomposes only that widget.
-- **Material 3 Harmony (Waves 3 & 4):**
+- **Fine-Grained Compose Recomposition:** `TepStore` keeps each widget in a state of its own, so a change recomposes only that widget.
+- **Material 3:**
   - Full M3 `Typography` scale (`displayLarge` through `labelSmall`), `tnum` monospaced digits, dynamic Light/Dark `ColorScheme` sync, and edge-to-edge system bar insets.
   - Hoisted `TopAppBar` and `BottomAppBar` (no stacked duplicate headers), M3 `AlertDialog` and `ModalBottomSheet` (bounded on wide viewports), and desktop Tier-1 tonal panes.
-  - Adaptive navigation across Phone, Tablet, Landscape, and Android Desktop: `TabView` morphs automatically between `NavigationBar` (`< 600dp`), `NavigationRail` (`600–839dp` or landscape), and `PermanentNavigationDrawer` (`>= 840dp`); `NavigationSplitView` renders 2-column and 3-column layouts on wide viewports and collapses cleanly on compact phones.
+  - Adaptive navigation across Phone, Tablet, Landscape, and Android Desktop: `TabView` morphs automatically between `NavigationBar` (`< 600dp`), `NavigationRail` (from `600dp`), and `PermanentNavigationDrawer` (from `1360dp`, or `840dp` with `.sidebarAdaptable`); `NavigationSplitView` renders 2-column and 3-column layouts on wide viewports and collapses cleanly on compact phones.
   - Live `BoxWithConstraints` viewport sync (`tepui_android_set_viewport_size`) driving `GeometryReader`, `.containerRelativeFrame`, and `ViewThatFits` on rotation and split-screen resize.
-  - Full `Canvas` / `TepCharts` vector renderer (`roundedRect`, `ellipse`, `quadCurve`, `curve`, `arc`, linear/radial/angular/mesh gradients, `drawText`, `.clipToBounds()`), `SwipeToDismissBox`, `DatePickerDialog` + `TimePicker`, `ColorPicker`, `SingleChoiceSegmentedButtonRow`, and `>= 48dp` TalkBack-accessible controls.
+  - Full `Canvas` / `TepCharts` vector renderer (`roundedRect`, `ellipse`, `quadCurve`, `curve`, `arc`, linear/radial/angular/mesh gradients, `drawText`, `.clipToBounds()`), swipe actions, `DatePickerDialog` + `TimePicker`, `ColorPicker`, `SingleChoiceSegmentedButtonRow`, and controls that a touch within `48dp` reaches.
 - **Incremental Skip / Compose Embedding:** `TepComposeHost(store, bridge)` is a standard `@Composable` function that can be mounted inside any existing Skip or Kotlin/Compose `Activity` or `NavHost` screen-by-screen.
 
 ## Testing & Verification
@@ -28,11 +30,11 @@
 - `TepAndroidRuntime.swift` — multi-session registry + `@_cdecl` C-ABI entry points (`tepui_android_*`, including `tepui_android_set_viewport_size`)
 - `include/tepui_android.h` — C header consumed by `tepui_jni.c`
 - `Android/src/main/cpp/tepui_jni.c` — leak-free Android NDK JNI bridge
-- `Android/src/main/kotlin/dev/tepui/android/` — `TepStore.kt`, `TepNativeBridge.kt`, `TepComposeHost.kt`
+- `Android/src/main/kotlin/dev/tepui/android/` — `TepActivity.kt`, which apps extend, `TepComposeHost.kt`, `TepStore.kt`, `TepNativeBridge.kt` and others
 - `Android/src/test/kotlin/dev/tepui/android/` — `TepStoreTest.kt`, `TepComposeConformanceTest.kt`
 - `Android/build.gradle.kts` — Android Compose Material 3 library module
 
-See [docs/RFC-0002-Android-Compose.md](../../docs/RFC-0002-Android-Compose.md) for full architectural rationale.
+See [docs/RFC-0002-Android-Compose.md](../../docs/RFC-0002-Android-Compose.md) for the design.
 
 ## Testing on a device
 

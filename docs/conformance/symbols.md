@@ -1,7 +1,7 @@
 # SF Symbols (`symbols.*`)
 
 `Image(systemName:)`, `Label(_:systemImage:)` and tab icons resolve SF Symbol names through
-`SemanticSymbol` (`Sources/TepCore/Symbols/SemanticSymbol.swift`): 823 common symbols, each with
+`SemanticSymbol` (`Sources/TepCore/Symbols/SemanticSymbol.swift`): more than 800 common symbols, each with
 a Fluent UI System Icons glyph, a Segoe Fluent Icons glyph, a Freedesktop symbolic icon and a
 Material icon name. A variant without its own entry resolves to its base symbol (`trash.fill` →
 `trash`, `bell.badge` → `bell`); `.fill` selects the filled form where the platform has one.

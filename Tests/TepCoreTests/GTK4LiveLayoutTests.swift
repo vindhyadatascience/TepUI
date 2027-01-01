@@ -1241,6 +1241,155 @@ extension GTK4LiveBackendTests {
         try expect("gbb", at: [5, 12, 30], down: 12, side: 60, gradient.padding(10).background(green).cornerRadius(16))
     }
 
+    @Test("A progress bar is in the middle of its row, and a header has the same room whichever way it is given")
+    func liveFormRows() throws {
+        let session = GTK4HarnessSession(title: "Form", width: 400, height: 600)
+        defer { session.close() }
+        let backend = session.backend
+        guard backend.isLiveDisplayActive else { return }
+        #expect(session.mountAndPresent(Form {
+            Section("A string") { Text("first") }
+            Section { Text("second") } header: { Text("A view").accessibilityIdentifier("header") }
+            Section { ProgressView(value: 0.5).accessibilityIdentifier("bar") }
+            Section("A string") { Text("last") }
+        }))
+        session.pump(ticks: 10)
+        func place(_ isIt: (WidgetProperties) -> Bool) throws -> CGRect {
+            backend.livePlace(of: try #require(backend.liveWidgets.first { isIt($0.value.properties) }?.key))
+        }
+        func text(_ text: String) throws -> CGRect { try place { $0.text == text } }
+        let header = try place { $0.accessibilityIdentifier == "header" }
+        #expect(header.height == 34)
+        // From one section's row to that of the next.
+        let bar = try place { $0.accessibilityIdentifier == "bar" }
+        let one = try text("second").midY - text("first").midY
+        #expect(try abs(text("last").midY - bar.midY - one) <= 1)
+    }
+
+    @Test("A spacer in a page of a navigation or a tab takes the height that is left, but none in what scrolls")
+    func liveSpacerInPages() throws {
+        func places(_ view: some View) throws -> [CGFloat] {
+            let session = GTK4HarnessSession(title: "Pages", width: 400, height: 500)
+            defer { session.close() }
+            let backend = session.backend
+            guard backend.isLiveDisplayActive else { return [] }
+            #expect(session.mountAndPresent(view))
+            session.pump(ticks: 10)
+            return try ["Top", "Bottom"].map { text in
+                backend.livePlace(of: try #require(backend.liveWidgets.first { $0.value.properties.text == text }?.key)).minY
+            }
+        }
+        let page = VStack { Text("Top"); Spacer(); Text("Bottom") }
+        let pushed = NavigationStack(path: .constant([1])) { Text("root").navigationDestination(for: Int.self) { _ in page.navigationTitle("Page") } }
+        let pages = [
+            try places(NavigationStack { page }), try places(pushed),
+            try places(TabView { page.tabItem { Text("A") }; Text("two").tabItem { Text("B") } }),
+        ]
+        for place in pages where !place.isEmpty { #expect(place[0] < 60 && place[1] > 450, "\(pages)") }
+        let scrolled = try places(NavigationStack { ScrollView { page } })
+        if !scrolled.isEmpty { #expect(scrolled[0] < 60 && scrolled[1] < 100, "\(scrolled)") }
+    }
+
+    @Test("The text below a headline is smaller than the text of the page")
+    func liveSubheadline() throws {
+        let session = GTK4HarnessSession(title: "Styles", width: 300, height: 200)
+        defer { session.close() }
+        let backend = session.backend
+        guard backend.isLiveDisplayActive else { return }
+        #expect(session.mountAndPresent(VStack {
+            Text("Words").font(.body)
+            Text("Words").font(.subheadline)
+        }))
+        session.pump(ticks: 10)
+        func width(_ font: Font) throws -> CGFloat {
+            backend.livePlace(of: try #require(backend.liveWidgets.first { $0.value.properties.font == font }?.key)).width
+        }
+        #expect(try width(.subheadline) < width(.body))
+    }
+
+    @Test("A text editor is as low as its frame, and a link starts where the text above it does")
+    func liveLowTextEditor() throws {
+        let session = GTK4HarnessSession(title: "Editor", width: 300, height: 400)
+        defer { session.close() }
+        let backend = session.backend
+        guard backend.isLiveDisplayActive else { return }
+        #expect(session.mountAndPresent(VStack(alignment: .leading) {
+            TextEditor(text: .constant("one")).frame(height: 40).accessibilityIdentifier("low")
+            TextEditor(text: .constant("two")).frame(height: 70).accessibilityIdentifier("middle")
+            TextEditor(text: .constant("three")).frame(maxHeight: 50).accessibilityIdentifier("most")
+            TextEditor(text: .constant("four")).border(.gray).padding(5).frame(height: 50).accessibilityIdentifier("bordered")
+            Text("text").accessibilityIdentifier("text")
+            Link("link", destination: URL(string: "https://example.com")!).accessibilityIdentifier("link")
+        }))
+        session.pump(ticks: 10)
+        func handle(_ name: String) throws -> WidgetHandle {
+            try #require(backend.liveWidgets.first { $0.value.properties.accessibilityIdentifier == name }?.key)
+        }
+        let heights = try ["low", "middle", "most"].map { try backend.livePlace(of: handle($0)).height }
+        // A limit is without the editor's own border.
+        #expect(heights == [40, 70, 52])
+        #expect(try backend.livePlace(of: handle("bordered")).height <= 50)
+        #expect(try backend.livePlace(of: handle("link")).minX == backend.livePlace(of: handle("text")).minX)
+        #expect(try backend.livePlace(of: handle("link")).width < 40)
+    }
+
+    /// As iOS 27 places the same views.
+    @Test("Rows stand on their text, lines of a text start together, and a symbol is as large as its frame")
+    func liveTextInRowsAndFrames() throws {
+        let session = GTK4HarnessSession(title: "Texts", width: 400, height: 400)
+        defer { session.close() }
+        let backend = session.backend
+        guard backend.isLiveDisplayActive else { return }
+        func show(_ view: some View) {
+            #expect(session.mountAndPresent(ZStack { view }.frame(width: 300, height: 300)))
+            session.pump(ticks: 10)
+        }
+        func place(_ name: String) throws -> CGRect {
+            backend.livePlace(of: try #require(backend.liveWidgets.first { $0.value.properties.accessibilityIdentifier == name }?.key))
+        }
+        func row(_ alignment: VerticalAlignment) -> some View {
+            HStack(alignment: alignment) {
+                Text("Two\nlines").font(.title).accessibilityIdentifier("large")
+                Text("small").accessibilityIdentifier("small")
+                Text("small").padding(8).background(.yellow).accessibilityIdentifier("padded")
+                VStack { Text("small").accessibilityIdentifier("first"); Text("small").accessibilityIdentifier("last") }
+                Color.red.frame(width: 10, height: 10).accessibilityIdentifier("square")
+                Divider().accessibilityIdentifier("line")
+            }
+            .accessibilityIdentifier("row")
+        }
+        show(row(.firstTextBaseline))
+        let small = try place("small"), line = small.height
+        #expect(try abs(place("first").minY - small.minY) <= 1)
+        #expect(try abs(place("padded").minY + 8 - small.minY) <= 1)
+        #expect(try small.minY > place("large").minY + 3 && small.maxY < place("large").midY + 3)
+        #expect(try place("square").maxY > small.midY && place("square").maxY < small.maxY)
+        #expect(try place("line").height == place("row").height && place("line").width < 3)
+        #expect(try place("last").maxY <= place("row").maxY)
+        show(row(.lastTextBaseline))
+        #expect(try abs(place("last").minY - place("small").minY) <= 1)
+        #expect(try abs(place("padded").minY + 8 - place("small").minY) <= 1)
+        #expect(try place("small").minY > place("large").midY && place("small").maxY < place("large").maxY)
+        show(Grid {
+            GridRow(alignment: .firstTextBaseline) {
+                Text("Large").font(.largeTitle).accessibilityIdentifier("large")
+                Text("small").accessibilityIdentifier("small")
+            }
+        })
+        #expect(try place("small").minY > place("large").minY + 5)
+
+        // In a frame of a fixed height a text loses what doesn't fit.
+        show(Text("one two three four").frame(width: 50, height: line).accessibilityIdentifier("cut"))
+        #expect(try place("cut").size == CGSize(width: 50, height: line))
+
+        // The symbol fills its frame, and not only the middle of it.
+        show(Image(systemName: "star.fill").resizable().foregroundStyle(Color(red: 1, green: 0, blue: 0))
+            .frame(width: 100, height: 60).accessibilityIdentifier("symbol"))
+        let symbol = try #require(backend.liveWidgets.first { $0.value.properties.accessibilityIdentifier == "symbol" }?.key)
+        #expect(backend.livePlace(of: symbol).size == CGSize(width: 100, height: 60))
+        #expect([0.2, 0.5, 0.8].map { backend.liveColor(of: symbol, x: $0, y: 0.42) } == [0xFF0000, 0xFF0000, 0xFF0000])
+    }
+
     @Test("A shadow has the shape of what is drawn, not that of the box around it")
     func liveShadowsOfContent() throws {
         let session = GTK4HarnessSession(title: "Shadows", width: 300, height: 400)

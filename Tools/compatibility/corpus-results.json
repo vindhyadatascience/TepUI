@@ -1,6 +1,6 @@
 {
- "date": "2026-12-29",
- "commit": "b7cd9da",
+ "date": "2027-01-01",
+ "commit": "6e51c4d",
  "apps": [
   {
    "name": "ComposingCustomLayouts (Apple)",
@@ -158,7 +158,7 @@
    "tried": 38,
    "clean": 24,
    "blocked": 3,
-   "errors": 49,
+   "errors": 47,
    "absent": [
     "RealityKit",
     "GroupActivities",
@@ -175,19 +175,15 @@
      11
     ],
     [
-     "cannot find type 'CustomHoverEffect' in scope",
-     4
-    ],
-    [
      "cannot find type 'AVPlayerViewController' in scope",
      3
     ],
     [
-     "cannot find type 'Content' in scope",
+     "type '(_, Bool, _) -> _' cannot conform to 'CustomHoverEffect' [#ProtocolTypeNonConformance]",
      2
     ],
     [
-     "cannot convert value of type 'FadeEffect' to expected argument type 'HoverEffect'",
+     "cannot infer type of closure parameter 'effect' without a type annotation",
      2
     ],
     [
@@ -208,6 +204,10 @@
     ],
     [
      "cannot find 'UIAction' in scope",
+     1
+    ],
+    [
+     "generic parameter 'Value' could not be inferred",
      1
     ],
     [
@@ -319,7 +319,7 @@
    "tried": 31,
    "clean": 13,
    "blocked": 6,
-   "errors": 138,
+   "errors": 136,
    "absent": [
     "FirebaseFirestore",
     "FirebaseAuth",
@@ -353,10 +353,6 @@
      3
     ],
     [
-     "instance method 'tag' requires that 'Binding<Subject>' conform to 'Hashable'",
-     2
-    ],
-    [
      "trailing closure passed to parameter of type 'FormStyleConfiguration' that does not accept a closure",
      2
     ],
@@ -378,6 +374,10 @@
     ],
     [
      "trailing closure passed to parameter of type 'Visibility' that does not accept a closure",
+     1
+    ],
+    [
+     "cannot infer contextual base in reference to member 'init'",
      1
     ]
    ]
@@ -420,9 +420,9 @@
    "found": true,
    "files": 630,
    "tried": 513,
-   "clean": 305,
-   "blocked": 68,
-   "errors": 1206,
+   "clean": 307,
+   "blocked": 69,
+   "errors": 1188,
    "absent": [
     "LanguageServerProtocol",
     "CodeEditSourceEditor",
@@ -440,8 +440,8 @@
     "UserNotifications",
     "LogStream",
     "Security",
-    "OrderedCollections",
     "DequeModule",
+    "OrderedCollections",
     "GRDB",
     "ExtensionKit",
     "JSONRPC",
@@ -459,7 +459,7 @@
    "messages": [
     [
      "from a file left out",
-     373
+     363
     ],
     [
      "'#selector' can only be used with the Objective-C runtime",
@@ -537,8 +537,8 @@
     "Accelerate",
     "CoreImage",
     "MetalPerformanceShadersGraph",
-    "Metal",
     "MetalPerformanceShaders",
+    "Metal",
     "AVFoundation",
     "MessageUI"
    ],
@@ -563,16 +563,16 @@
    "found": true,
    "files": 20,
    "tried": 15,
-   "clean": 9,
+   "clean": 10,
    "blocked": 1,
-   "errors": 19,
+   "errors": 14,
    "absent": [
-    "AppTrackingTransparency",
     "GoogleMobileAds",
+    "AppTrackingTransparency",
     "UserMessagingPlatform",
     "Introspect",
-    "WebKit",
     "Ink",
+    "WebKit",
     "SafariServices"
    ],
    "messages": []
@@ -615,7 +615,7 @@
    "tried": 40,
    "clean": 14,
    "blocked": 9,
-   "errors": 166,
+   "errors": 160,
    "absent": [
     "CoreData",
     "AttributedText",
@@ -642,7 +642,7 @@
    "tried": 65,
    "clean": 34,
    "blocked": 16,
-   "errors": 94,
+   "errors": 91,
    "absent": [
     "PortainerKit",
     "CommonHaptics",
@@ -684,10 +684,6 @@
      2
     ],
     [
-     "cannot find 'NSUnderlineStyle' in scope",
-     2
-    ],
-    [
      "type 'ShapeStyle' has no member 'accent'",
      2
     ],
@@ -710,6 +706,10 @@
     [
      "cannot infer key path type from context; consider explicitly specifying a root type",
      2
+    ],
+    [
+     "cannot find 'UNUserNotificationCenter' in scope",
+     1
     ]
    ]
   },
@@ -740,7 +740,7 @@
    "tried": 37,
    "clean": 1,
    "blocked": 0,
-   "errors": 1677,
+   "errors": 1654,
    "absent": [
     "LegadoCore",
     "AVFoundation",
@@ -749,9 +749,9 @@
     "CryptoKit",
     "MediaPlayer",
     "Photos",
-    "ReadiumStreamer",
-    "ReadiumNavigator",
     "ReadiumShared",
+    "ReadiumNavigator",
+    "ReadiumStreamer",
     "JavaScriptCore",
     "SherpaOnnxC",
     "FoundationModels",
@@ -761,8 +761,8 @@
     "MetalKit",
     "Network",
     "AVFAudio",
-    "VisionKit",
     "Vision",
+    "VisionKit",
     "MetricKit",
     "Security",
     "SafariServices"
@@ -770,7 +770,7 @@
    "messages": [
     [
      "from a file left out",
-     596
+     590
     ],
     [
      "cannot find type 'BookSource' in scope",
@@ -824,9 +824,9 @@
    "found": true,
    "files": 21,
    "tried": 16,
-   "clean": 7,
+   "clean": 10,
    "blocked": 2,
-   "errors": 39,
+   "errors": 26,
    "absent": [
     "Sparkle",
     "WebKit",
@@ -840,9 +840,9 @@
    "found": true,
    "files": 427,
    "tried": 384,
-   "clean": 230,
-   "blocked": 16,
-   "errors": 618,
+   "clean": 231,
+   "blocked": 17,
+   "errors": 613,
    "absent": [
     "AppIntents",
     "Vision",
@@ -860,8 +860,8 @@
     "UserNotifications",
     "Speech",
     "BackgroundTasks",
-    "Security",
     "CryptoKit",
+    "Security",
     "WatchConnectivity",
     "PDFKit",
     "QuickLook",
@@ -871,7 +871,7 @@
    "messages": [
     [
      "from a file left out",
-     341
+     342
     ],
     [
      "failed to produce diagnostic for expression; please submit a bug report (https://swift.org/contributing/#reporting-bugs)",
@@ -906,15 +906,15 @@
      4
     ],
     [
-     "cannot assign to property: 'locale' is a 'let' constant",
-     3
-    ],
-    [
      "The evaluate(_:) function is not supported in this predicate (from macro '_TepFoundationPredicate')",
      3
     ],
     [
      "extra argument 'previewState' in call",
+     3
+    ],
+    [
+     "cannot convert value of type '_' to expected argument type 'Bool'",
      3
     ]
    ]

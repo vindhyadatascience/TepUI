@@ -465,6 +465,11 @@ static inline void tepui_label_set_alignment(GtkWidget *w, int align_code) {
     }
 }
 
+/// Where the lines are as a whole in a wider label: 0 leading, 1 centered, 2 trailing.
+static inline void tepui_label_set_place(GtkWidget *w, int code) {
+    if (w) gtk_label_set_xalign(GTK_LABEL(w), code == 1 ? 0.5f : code == 2 ? 1.0f : 0.0f);
+}
+
 /** Where the text is in a label that is higher: 0 at the top, 1 at the bottom. */
 static inline void tepui_label_set_yalign(GtkWidget *w, float y) {
     if (w) gtk_label_set_yalign(GTK_LABEL(w), y);
@@ -978,6 +983,7 @@ static inline GtkAlign tepui_align_from_code(int code) {
     case 1: return GTK_ALIGN_START;
     case 2: return GTK_ALIGN_CENTER;
     case 3: return GTK_ALIGN_END;
+    case 4: return GTK_ALIGN_BASELINE_CENTER; // only in a grid
     default: return GTK_ALIGN_FILL;
     }
 }
@@ -1683,6 +1689,79 @@ static inline GtkRequestedSize *tepui_stack_lengths(GtkWidget *w, int across, in
     return sizes;
 }
 
+/// How far down the first (or last) line of text in a view stands when the view is this wide and has the `height` it
+/// wants, or -1 if there is no text in it. GTK's own boxes don't tell.
+static inline int tepui_text_baseline(GtkWidget *w, int width, gboolean last, int *low, int *height) {
+    int base = -1;
+    gtk_widget_measure(w, GTK_ORIENTATION_VERTICAL, width, low, height, NULL, &base);
+    GtkBorder padding = { 0, 0, 0, 0 }, border = { 0, 0, 0, 0 };
+    G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+    gtk_style_context_get_padding(gtk_widget_get_style_context(w), &padding);
+    gtk_style_context_get_border(gtk_widget_get_style_context(w), &border);
+    G_GNUC_END_IGNORE_DEPRECATIONS
+    int above = gtk_widget_get_margin_top(w) + padding.top + border.top;
+    int below = gtk_widget_get_margin_bottom(w) + padding.bottom + border.bottom;
+    if (GTK_IS_LABEL(w) && base >= 0 && last) {
+        PangoLayout *text = gtk_label_get_layout(GTK_LABEL(w));
+        PangoRectangle line;
+        pango_layout_line_get_pixel_extents(pango_layout_get_line_readonly(text, 0), NULL, &line);
+        return *height - below - (line.height - pango_layout_get_baseline(text) / PANGO_SCALE);
+    }
+    // A symbol stands a little below the line.
+    if (GTK_IS_IMAGE(w)) return above + (*height - above - below) * 5 / 6;
+    if (!GTK_IS_BOX(w)) return base;
+    gboolean across = gtk_orientable_get_orientation(GTK_ORIENTABLE(w)) == GTK_ORIENTATION_HORIZONTAL;
+    int inside = *height - above - below, found = -1;
+    if (width >= 0) width = MAX(width - padding.left - padding.right - border.left - border.right, 0);
+    for (GtkWidget *c = last ? gtk_widget_get_last_child(w) : gtk_widget_get_first_child(w); c; c = last ? gtk_widget_get_prev_sibling(c) : gtk_widget_get_next_sibling(c)) {
+        if (!gtk_widget_should_layout(c)) continue;
+        int wanted = 0, least = 0, own = 0;
+        gtk_widget_measure(c, GTK_ORIENTATION_HORIZONTAL, -1, NULL, &wanted, NULL, NULL);
+        int its = tepui_text_baseline(c, width >= 0 && (!across || wanted > width) ? width : -1, last, &least, &own);
+        gboolean alone = !across && !gtk_widget_get_prev_sibling(c) && !gtk_widget_get_next_sibling(c);
+        if (its >= 0 && (across || alone)) {
+            GtkAlign place = gtk_widget_get_valign(c);
+            its += place == GTK_ALIGN_START ? 0 : place == GTK_ALIGN_END ? inside - own : MAX(inside - own, 0) / 2;
+        } else if (its >= 0 && last) {
+            its += inside - own;
+        }
+        if (its >= 0 && (found < 0 || (last ? its > found : its < found))) found = its;
+        if (!across) break;
+    }
+    return found < 0 ? -1 : above + found;
+}
+
+/// 1 if the views of a row stand on the first lines of their texts, 2 if on the last.
+static inline int tepui_stack_baseline(GtkWidget *w) {
+    return GPOINTER_TO_INT(g_object_get_data(G_OBJECT(w), "tepui-stack-baseline"));
+}
+
+/// Where a view of such a row stands: what has no text stands on the line.
+static inline int tepui_stack_stands(GtkWidget *row, GtkWidget *child, int width, int *low, int *height) {
+    int base = tepui_text_baseline(child, width, tepui_stack_baseline(row) == 2, low, height);
+    return base < 0 ? *height : base;
+}
+
+/// The heights of such a row above and below the line.
+static inline void tepui_stack_measure_baseline(GtkWidget *w, GtkRequestedSize *sizes, int n, gboolean is_offered, int *above, int *below, int *minimum, int *natural) {
+    int gives = 0, filling = 0;
+    *above = *below = *minimum = 0;
+    for (int i = 0; i < n; i++) {
+        GtkWidget *child = GTK_WIDGET(sizes[i].data);
+        int low = 0, high = 0, base = tepui_stack_stands(w, child, is_offered ? sizes[i].minimum_size : -1, &low, &high);
+        *minimum = MAX(*minimum, low);
+        if (gtk_widget_get_valign(child) == GTK_ALIGN_FILL) {
+            filling = MAX(filling, high);
+            continue;
+        }
+        gives = MAX(gives, high - low);
+        *above = MAX(*above, base);
+        *below = MAX(*below, high - base);
+    }
+    *minimum = MAX(*minimum, *above + *below - gives);
+    *natural = MAX(MAX(*above + *below, filling), *minimum);
+}
+
 static inline GtkSizeRequestMode tepui_stack_mode(GtkWidget *w) {
     (void)w;
     return GTK_SIZE_REQUEST_HEIGHT_FOR_WIDTH;
@@ -1703,7 +1782,10 @@ static inline void tepui_stack_measure(
     GtkRequestedSize *sizes = tepui_stack_lengths(w, -1, for_size, &n, &least, &wanted);
     *minimum = 0;
     *natural = 0;
-    for (int i = 0; i < n; i++) {
+    int above = 0, below = 0;
+    gboolean on_line = tepui_stack_baseline(w) > 0;
+    if (on_line) tepui_stack_measure_baseline(w, sizes, n, for_size >= 0, &above, &below, minimum, natural);
+    for (int i = 0; i < n && !on_line; i++) {
         int low = 0, high = 0;
         gtk_widget_measure(GTK_WIDGET(sizes[i].data), orientation, for_size < 0 ? -1 : sizes[i].minimum_size, &low, &high, NULL, NULL);
         *minimum = MAX(*minimum, low);
@@ -1788,8 +1870,23 @@ static inline void tepui_stack_allocate(GtkWidget *w, int width, int height, int
         g_free(sizes);
         return;
     }
+    int above = 0, below = 0, line = 0;
+    gboolean on_line = tepui_stack_baseline(w) > 0;
+    if (on_line) {
+        tepui_stack_measure_baseline(w, sizes, n, TRUE, &above, &below, &least, &wanted);
+        line = above + MAX(height - above - below, 0) / 2;
+    }
     for (int i = 0; i < n; i++) {
         int length = sizes[i].minimum_size;
+        GtkWidget *child = GTK_WIDGET(sizes[i].data);
+        if (on_line && gtk_widget_get_valign(child) != GTK_ALIGN_FILL) {
+            int low = 0, high = 0, base = tepui_stack_stands(w, child, length, &low, &high);
+            int own = MAX(MIN(high, height), low);
+            GtkAllocation place_on_line = { mirrored ? width - place - length : place, CLAMP(line - base, 0, MAX(height - own, 0)), length, own };
+            gtk_widget_size_allocate(child, &place_on_line, -1);
+            place += length + spacing;
+            continue;
+        }
         GtkAllocation frame = across ? (GtkAllocation){ mirrored ? width - place - length : place, 0, length, height } : (GtkAllocation){ 0, place, width, length };
         gtk_widget_size_allocate(GTK_WIDGET(sizes[i].data), &frame, -1);
         place += length + spacing;
@@ -1801,7 +1898,7 @@ static inline void tepui_stack_allocate(GtkWidget *w, int width, int height, int
 static inline void tepui_stack_update_layout(GtkWidget *box) {
     int spacing = tepui_stack_spacing(box);
     gboolean own = spacing < 0 || g_object_get_data(G_OBJECT(box), "tepui-stack-shares") || g_object_get_data(G_OBJECT(box), "tepui-section")
-        || g_object_get_data(G_OBJECT(box), "tepui-stack-priorities");
+        || g_object_get_data(G_OBJECT(box), "tepui-stack-priorities") || tepui_stack_baseline(box) > 0;
     gboolean had = tepui_stack_has_own_layout(box);
     if (own && !had) {
         g_object_set_data(G_OBJECT(box), "tepui-stack-axis", GINT_TO_POINTER(gtk_orientable_get_orientation(GTK_ORIENTABLE(box))));
@@ -1841,6 +1938,12 @@ static inline void tepui_stack_set_shares(GtkWidget *box, gboolean shares) {
 }
 
 /// Whether views in the box have a `.layoutPriority`.
+static inline void tepui_stack_set_baseline(GtkWidget *box, int baseline) {
+    if (!box || tepui_stack_baseline(box) == baseline) return;
+    g_object_set_data(G_OBJECT(box), "tepui-stack-baseline", GINT_TO_POINTER(baseline));
+    tepui_stack_update_layout(box);
+}
+
 static inline void tepui_stack_set_priorities(GtkWidget *box, gboolean has_some) {
     if (!has_some && !g_object_get_data(G_OBJECT(box), "tepui-stack-priorities")) return;
     g_object_set_data(G_OBJECT(box), "tepui-stack-priorities", GINT_TO_POINTER(has_some));
@@ -5438,6 +5541,7 @@ static inline int tepui_align_to_code(GtkAlign align) {
     case GTK_ALIGN_START: return 1;
     case GTK_ALIGN_CENTER: return 2;
     case GTK_ALIGN_END: return 3;
+    case GTK_ALIGN_BASELINE_CENTER: return 4;
     default: return 0;
     }
 }
@@ -5536,6 +5640,9 @@ static inline void tepui_label_scaling_measure(
             PangoRectangle line;
             pango_layout_line_get_pixel_extents(pango_layout_get_line_readonly(gtk_label_get_layout(GTK_LABEL(w)), 0), NULL, &line);
             *minimum = MIN(*minimum, line.height);
+            int framed = -1;
+            gtk_widget_get_size_request(w, NULL, &framed);
+            if (framed > 0) *natural = MAX(*minimum, MIN(*natural, framed));
         }
         tepui_label_cut_to(w, cut_to);
     }
@@ -6400,6 +6507,67 @@ static inline gboolean tepui_picture_set_resized(
     gtk_picture_set_paintable(GTK_PICTURE(pic), GDK_PAINTABLE(image));
     g_object_unref(image);
     return TRUE;
+}
+
+/// A symbol as large as its place, in the color of its picture.
+typedef struct { GObject parent; GtkWidget *picture; char *name; int side; } TepuiSymbolImage;
+
+static inline void tepui_symbol_image_snapshot(GdkPaintable *paintable, GdkSnapshot *gdk_snapshot, double width, double height) {
+    TepuiSymbolImage *image = (TepuiSymbolImage *)paintable;
+    GtkWidget *w = image->picture;
+    double side = MAX(width, height);
+    if (!w || side <= 0) return;
+    GtkIconPaintable *icon = gtk_icon_theme_lookup_icon(
+        gtk_icon_theme_get_for_display(gtk_widget_get_display(w)), image->name, NULL, (int)ceil(side), gtk_widget_get_scale_factor(w),
+        gtk_widget_get_direction(w), (GtkIconLookupFlags)0
+    );
+    GdkRGBA color;
+    gtk_widget_get_color(w, &color);
+    GtkSnapshot *snapshot = GTK_SNAPSHOT(gdk_snapshot);
+    gtk_snapshot_save(snapshot);
+    gtk_snapshot_scale(snapshot, (float)(width / side), (float)(height / side));
+    gtk_symbolic_paintable_snapshot_symbolic(GTK_SYMBOLIC_PAINTABLE(icon), snapshot, side, side, &color, 1);
+    gtk_snapshot_restore(snapshot);
+    g_object_unref(icon);
+}
+
+static inline int tepui_symbol_image_side(GdkPaintable *paintable) { return ((TepuiSymbolImage *)paintable)->side; }
+
+static inline void tepui_symbol_image_interface_init(gpointer interface, gpointer data) {
+    (void)data;
+    GdkPaintableInterface *paintable = (GdkPaintableInterface *)interface;
+    paintable->snapshot = tepui_symbol_image_snapshot;
+    paintable->get_intrinsic_width = tepui_symbol_image_side;
+    paintable->get_intrinsic_height = tepui_symbol_image_side;
+}
+
+static inline void tepui_symbol_image_finalize(GObject *object) {
+    g_clear_weak_pointer(&((TepuiSymbolImage *)object)->picture);
+    g_free(((TepuiSymbolImage *)object)->name);
+    ((GObjectClass *)g_type_class_peek(G_TYPE_OBJECT))->finalize(object);
+}
+
+static inline void tepui_symbol_image_class_init(gpointer klass, gpointer data) {
+    (void)data;
+    G_OBJECT_CLASS(klass)->finalize = tepui_symbol_image_finalize;
+}
+
+static inline void tepui_picture_set_symbol(GtkWidget *pic, const char *name, int side) {
+    if (!pic || !GTK_IS_PICTURE(pic) || !name) return;
+    GType type = g_type_from_name("TepuiSymbolImage");
+    if (!type) {
+        type = g_type_register_static_simple(
+            G_TYPE_OBJECT, "TepuiSymbolImage", sizeof(GObjectClass), tepui_symbol_image_class_init, sizeof(TepuiSymbolImage), NULL, (GTypeFlags)0
+        );
+        const GInterfaceInfo info = { tepui_symbol_image_interface_init, NULL, NULL };
+        g_type_add_interface_static(type, GDK_TYPE_PAINTABLE, &info);
+    }
+    TepuiSymbolImage *image = (TepuiSymbolImage *)g_object_new(type, NULL);
+    image->name = g_strdup(name);
+    image->side = side > 0 ? side : 16;
+    g_set_weak_pointer(&image->picture, pic);
+    gtk_picture_set_paintable(GTK_PICTURE(pic), GDK_PAINTABLE(image));
+    g_object_unref(image);
 }
 
 /// Draws an image in its own size around the middle of the place it is given, which can be smaller.
@@ -10394,6 +10562,14 @@ static inline GtkWidget *tepui_text_editor_new(void) {
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw), tv);
     g_object_set_data(G_OBJECT(sw), "tepui-text-view", tv);
     return sw;
+}
+
+/// It has room for a few lines, unless its frame is lower. 0 without one.
+static inline void tepui_text_editor_set_most(GtkWidget *sw, int height) {
+    if (!sw || !GTK_IS_SCROLLED_WINDOW(sw)) return;
+    gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(sw), height > 0 && height < 96 ? 1 : 96);
+    // GTK makes room for a bar of its least length, which is higher than one line.
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER, height > 0 && height < 60 ? GTK_POLICY_EXTERNAL : GTK_POLICY_AUTOMATIC);
 }
 
 /// A field that wraps, as high as its text from `least` to `most` lines (0: without a limit). It scrolls beyond them.

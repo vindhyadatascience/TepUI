@@ -6003,6 +6003,114 @@ class TepComposeConformanceTest {
         assertEquals("sun.big", tepSpokenName("sun.big"))
     }
 
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h800dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aViewOfHigherPriorityGetsItsWidthFirst() {
+        show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "hStack", "spacing": 8, "width": 120 } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "text", "text": "the first", "lineLimit": 1, "layoutPriority": 1 } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "text", "text": "the second", "lineLimit": 1 } }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 3] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        fun isCut(text: String): Boolean {
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            composeRule.onNodeWithText(text).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            return results.single().isLineEllipsized(0)
+        }
+        assertEquals(listOf(false, true), listOf(isCut("the first"), isCut("the second")))
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h800dp-mdpi")
+    fun theBadgeOfALinkIsAtTheEndOfItsRow() {
+        show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "navigationLink", "badgeText": "Home", "width": 300 } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "text", "text": "Wi-Fi" } }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        val title = composeRule.onNodeWithText("Wi-Fi", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val badge = composeRule.onNodeWithText("Home", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("$title $badge", badge.right.value > title.left.value + 270)
+    }
+
+    /** What is in an open group of a list is in rows below it, and a line is where a section without a header begins. */
+    @Test
+    fun groupsAndSectionsOfAListAreRows() {
+        val (_, bridge) = show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "list" } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "section" } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "section" } }""",
+            """{ "op": "create", "handle": 4, "widget": { "kind": "text", "text": "Above" } }""",
+            """{ "op": "create", "handle": 5, "widget": { "kind": "disclosureGroup", "title": "Group", "isExpanded": true } }""",
+            """{ "op": "create", "handle": 6, "widget": { "kind": "text", "text": "One" } }""",
+            """{ "op": "create", "handle": 7, "widget": { "kind": "text", "text": "Two" } }""",
+            """{ "op": "create", "handle": 8, "widget": { "kind": "text", "text": "Below" } }""",
+            """{ "op": "setChildren", "handle": 5, "children": [6, 7] }""",
+            """{ "op": "setChildren", "handle": 2, "children": [4, 8] }""",
+            """{ "op": "setChildren", "handle": 3, "children": [5] }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 3] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        fun top(text: String) = composeRule.onNodeWithText(text).getUnclippedBoundsInRoot().top.value
+        fun left(text: String) = composeRule.onNodeWithText(text).getUnclippedBoundsInRoot().left.value
+        assertEquals(48f, top("Two") - top("One"), 1f)
+        assertEquals(left("Group") + 16, left("One"), 1f)
+        assertTrue("${top("Group") - top("Below")}", top("Group") - top("Below") > top("Below") - top("Above") + 10)
+        composeRule.onNodeWithText("Group").performClick()
+        composeRule.runOnIdle { assertEquals("[(5, false)]", bridge.boolChanges.toString()) }
+    }
+
+    /** A menu in a row is as wide as what it shows, and a symbol in a button of its tint can be seen. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h800dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun controlsInARowLeaveRoomForEachOther() {
+        val tint = """{ "r": 0, "g": 0, "b": 1, "a": 1 }"""
+        val (store, bridge) = show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "hStack", "spacing": 8, "width": 400 } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "picker", "title": "Size", "options": ["Small", "Large"], "selectedIndex": 0 } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "button", "title": "Next" } }""",
+            """{ "op": "create", "handle": 4, "widget": { "kind": "button", "buttonStyle": "borderedProminent", "tint": $tint } }""",
+            """{ "op": "create", "handle": 5, "widget": { "kind": "image", "materialIcon": "star", "tint": $tint } }""",
+            """{ "op": "setChildren", "handle": 4, "children": [5] }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 3, 4] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        val next = composeRule.onNodeWithText("Next").getUnclippedBoundsInRoot()
+        assertTrue("$next", next.left.value < 200 && next.right.value - next.left.value > 30)
+        composeRule.onNodeWithText("Small").performClick()
+        composeRule.onNodeWithText("Large").performClick()
+        composeRule.runOnIdle { assertEquals("[(2, 1)]", bridge.selectionChanges.toString()) }
+        val picture = composeRule.runOnIdle { TepPictures.draw(TepPictures.activity!!.get()!!, store, RecordingBridge(), -1.0, -1.0, 1.0) }!!
+        val y = picture.height / 2
+        val blue = (0 until picture.width).filter { picture.getPixel(it, y) == 0xFF0000FF.toInt() }
+        val inside = (blue.first()..blue.last()).count { picture.getPixel(it, y) == 0xFFFFFFFF.toInt() }
+        assertTrue("$inside", inside > 5)
+    }
+
+    /** As iOS: the symbol is as large as its frame, and a text is shortened where it says. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h800dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aResizableSymbolFillsItsFrame() {
+        val (store, _) = show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "vStack", "width": 200, "height": 200, "background": { "r": 1, "g": 1, "b": 1, "a": 1 } } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "image", "systemImage": "star.fill", "materialIcon": "star", "imageResizable": true, "width": 200, "height": 100, "foreground": { "r": 1, "g": 0, "b": 0, "a": 1 } } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "text", "text": "a text that is much longer than its frame", "width": 100, "lineLimit": 1, "truncationMode": "middle" } }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 3] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        composeRule.onNodeWithText("a text", substring = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        assertEquals(androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis, results.single().layoutInput.overflow)
+        val picture = composeRule.runOnIdle { TepPictures.draw(TepPictures.activity!!.get()!!, store, RecordingBridge(), -1.0, -1.0, 1.0) }!!
+        val red = (0 until picture.width).filter { x -> (0 until picture.height).any { y -> picture.getPixel(x, y) == 0xFFFF0000.toInt() } }
+        assertTrue("${red.minOrNull()} to ${red.maxOrNull()}", red.isNotEmpty() && red.last() - red.first() > 140)
+    }
+
     /** Two rows, whose swipe actions are Pin, and Delete and Flag. */
     private fun showSwipedRows(allowsFullSwipe: Boolean): RecordingBridge {
         fun row(at: Int, name: String) = arrayOf(

@@ -7,8 +7,8 @@ only [`Program.cs`](Program.cs): it names the Swift session export and opens a w
 
 ## Run it
 
-Requirements: the Swift 6.4 toolchain for Windows, the .NET 10 SDK, and Windows 10 1809 or later.
-Nothing else needs installing: the app is unpackaged and bundles the Windows App SDK runtime.
+Requirements: the Swift 6.4 toolchain for Windows with the Visual Studio 2022 Build Tools (C++ and the Windows SDK), the .NET
+10 SDK, and Windows 10 1809 or later. The app brings the Windows App SDK with it. On an ARM64 PC, add `-p:Platform=ARM64` to `dotnet run`.
 
 ```powershell
 ./Examples/WinUIDemo/stage-swift-libs.ps1
@@ -23,6 +23,9 @@ imports, into `native/win-<arch>/`; the build copies them next to the `.exe`, so
 folder runs on a PC without Swift. Pass `-Configuration release` for an optimized build.
 
 ## Building your own Tep app for Windows
+
+Start with `tepui init` or `tepui adopt`, and `tepui run --target windows`; see
+[Getting Started](../../docs/GettingStarted.md). The rest of this section is for a host of your own.
 
 Derive from `TepWinUIApplication` (in `TepWinUI.Host`) as `DemoApp` does. It supplies the
 WinUI control metadata and Fluent styles a code-only app needs, and loads `TepApp.dll` on the

@@ -21,6 +21,9 @@ rectangle.split.3x1 shippingbox sparkle sparkles square.stack.3d.up stethoscope 
 textformat thermometer.medium timer tram tray tray.full trophy waveform.path waveform.path.ecg wrench wrench.and.screwdriver
 """.split()
 
+# Of these GNOME has only the filled form, or a faint one.
+OUTLINES = ["star"]
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 FONTS = os.path.join(ROOT, "Sources/TepWinUI/WinUIHost/TepWinUI.Host/Assets/Fonts")
 FOLDER = "/com/tepui/icons/scalable/actions"
@@ -35,11 +38,17 @@ for name in NAMES:
     code = int(entries[name], 16)
     icons[f"tepui-{code:x}-symbolic"] = code
 
+with open(os.path.join(ROOT, "Sources/TepCore/Symbols/SemanticSymbol.swift")) as file:
+    outlines = dict(re.findall(r'"([^"]+)",[^\n]*fluent: (0x\w+)', file.read()))
+outlined = {f"tepui-{int(outlines[name], 16):x}-symbolic": int(outlines[name], 16) for name in OUTLINES}
+
 # The filled ones are as heavy as GNOME's icons. Theirs have less room around them, too.
-font = TTFont(os.path.join(FONTS, "FluentSystemIcons-Filled.ttf"))
+filled_font = TTFont(os.path.join(FONTS, "FluentSystemIcons-Filled.ttf"))
+outline_font = TTFont(os.path.join(FONTS, "FluentSystemIcons-Regular.ttf"))
 SIZE = 18
 with tempfile.TemporaryDirectory() as folder:
-    for icon, code in icons.items():
+    for icon, code in (icons | outlined).items():
+        font = outline_font if icon in outlined else filled_font
         scale = SIZE / font["head"].unitsPerEm
         glyphs, name = font.getGlyphSet(), font.getBestCmap()[code]
         pen = SVGPathPen(glyphs, lambda value: f"{value:.2f}".rstrip("0").rstrip("."))
@@ -47,7 +56,7 @@ with tempfile.TemporaryDirectory() as folder:
         with open(os.path.join(folder, icon + ".svg"), "w") as file:
             file.write(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="{pen.getCommands()}"/></svg>')
     with open(os.path.join(folder, "icons.xml"), "w") as file:
-        listed = "".join(f"<file>{icon}.svg</file>" for icon in sorted(icons))
+        listed = "".join(f"<file>{icon}.svg</file>" for icon in sorted(icons | outlined))
         file.write(f'<gresources><gresource prefix="{FOLDER}">{listed}</gresource></gresources>')
     subprocess.run(["glib-compile-resources", "icons.xml", "--target=icons.gresource"], cwd=folder, check=True)
     # Compressed as a whole, which is half the size of compressed files.
@@ -66,4 +75,4 @@ let symbolIcons = """
 {lines}
     """
 ''')
-print(len(icons), "icons,", len(data), "bytes")
+print(len(icons | outlined), "icons,", len(data), "bytes")

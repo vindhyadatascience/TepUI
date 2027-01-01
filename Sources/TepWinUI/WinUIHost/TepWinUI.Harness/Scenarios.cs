@@ -9353,6 +9353,7 @@ public static class Scenarios
             ctx.Expect(without == 0, $"canvas.pictures: '{names[i]}' was missing in {without} of {frames.Count} frames");
         }
         await Task.Delay(300);
+        for (var i = 0; i < 30 && Images() != atRest; i++) await Task.Delay(100); // longer where frames take longer
         ctx.Expect(Images() == atRest, $"canvas.pictures: what stood in for a picture should be gone, {atRest} images and not {Images()}");
         await ctx.CaptureAsync("resized");
     }
@@ -9564,9 +9565,17 @@ public static class Scenarios
             var standIns = images.Count(i => i.Source is Microsoft.UI.Xaml.Media.Imaging.SvgImageSource svg && double.IsFinite(svg.RasterizePixelWidth));
             return $"{standIns} stand-ins and {images.Count - standIns} pictures";
         }
-        var size = (Microsoft.UI.Xaml.Automation.Provider.IInvokeProvider)Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer
-            .CreatePeerForElement(ctx.All().OfType<Button>().First(b => VisualTreeDump.TextOf(b) == "Size"))
-            .GetPattern(Microsoft.UI.Xaml.Automation.Peers.PatternInterface.Invoke);
+        Microsoft.UI.Xaml.Automation.Provider.IInvokeProvider Press(string name) =>
+            (Microsoft.UI.Xaml.Automation.Provider.IInvokeProvider)Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer
+                .CreatePeerForElement(ctx.All().OfType<Button>().First(b => VisualTreeDump.TextOf(b) == name))
+                .GetPattern(Microsoft.UI.Xaml.Automation.Peers.PatternInterface.Invoke);
+        var (size, other) = (Press("Size"), Press("Other"));
+        // The same pictures at another place, again and again, some of them while they are being replaced.
+        for (var quick = 0; quick < 30; quick++)
+        {
+            (random.Next(4) == 0 ? size : other).Invoke();
+            await Task.Delay(random.Next(5) == 0 ? 700 : random.Next(40, 260));
+        }
         var passing = new List<string>();
         for (var quick = 0; quick < 13; quick++)
         {

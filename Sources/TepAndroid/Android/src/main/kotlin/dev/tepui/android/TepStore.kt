@@ -1045,6 +1045,7 @@ class TepStore {
         var fontSizeIsFixed = false
         var takesFocusOnClick = false
         var isDrawnAsOne = false
+        var truncationMode: String? = null
         var hidesSheetHandle = false
 
         val keys = obj.keys()
@@ -1366,6 +1367,7 @@ class TepStore {
                 "fontSizeIsFixed" -> fontSizeIsFixed = obj.optBoolean(key, false)
                 "takesFocusOnClick" -> takesFocusOnClick = obj.optBoolean(key, false)
                 "isDrawnAsOne" -> isDrawnAsOne = obj.optBoolean(key, false)
+                "truncationMode" -> truncationMode = obj.optString(key)
                 "hidesSheetHandle" -> hidesSheetHandle = obj.optBoolean(key, false)
             }
         }
@@ -1385,6 +1387,7 @@ class TepStore {
             takesFocusOnClick = takesFocusOnClick,
             hidesSheetHandle = hidesSheetHandle,
             isDrawnAsOne = isDrawnAsOne,
+            truncationMode = truncationMode,
         )
         if (own != DEFAULT_OWN_TRAITS) bars = bars.copy(own = own)
         if (!hidesWindowToolbar) menuBarHiders.remove(handle) else if (handle !in menuBarHiders) menuBarHiders[handle] = Unit
@@ -1754,6 +1757,8 @@ data class TepOwnTraits(
     val hidesSheetHandle: Boolean = false,
     /** It fades as one, and not each of its parts. */
     val isDrawnAsOne: Boolean = false,
+    /** Of a text: "head" or "middle", where it isn't shortened at its end. */
+    val truncationMode: String? = null,
 )
 
 /** What a tab view, the bar of a page and a search field are told about how they look. */

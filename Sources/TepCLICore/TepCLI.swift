@@ -216,7 +216,7 @@ public struct TepCLI {
             }
             arch = parsed
         } else {
-            arch = targetOS.defaultArch
+            arch = defaultArch(for: targetOS)
         }
 
         let options = TepBuildOptions(
@@ -234,7 +234,18 @@ public struct TepCLI {
 
         let commands: [TepPlannedCommand]
         do {
-            commands = try TepBuildPlanner.plan(options: options, host: host)
+            let toolchain = swiftToolchain(for: targetOS, in: arguments)
+            var settings: [String: String] = [:]
+            if targetOS == .android, runner.environmentValue(for: "ANDROID_NDK_HOME") == nil {
+                settings["ANDROID_NDK_HOME"] = TepDoctor.discoverAndroidNDK(runner: runner)
+            }
+            commands = try TepBuildPlanner.plan(options: options, host: host).map {
+                TepPlannedCommand(
+                    executable: toolchain == nil ? $0.executable : "swiftly",
+                    arguments: (toolchain.map { ["run", "+\($0)", "swift"] } ?? []) + $0.arguments,
+                    environment: $0.environment.merging(settings) { own, _ in own }, description: $0.description
+                )
+            }
         } catch {
             writeErr("error: \(error)")
             return 2
@@ -273,7 +284,7 @@ public struct TepCLI {
             }
             arch = parsed
         } else {
-            arch = targetOS.defaultArch
+            arch = defaultArch(for: targetOS)
         }
         let format: TepPackageFormat
         if let fmtRaw = value(forFlag: "--format", in: arguments) {
@@ -304,7 +315,13 @@ public struct TepCLI {
             writeErr("error: \(error)")
             return 2
         }
-        let product = givenProduct ?? androidProject?.product ?? windowsProject?.library ?? "TepApp"
+        let xcodeProject = targetOS == .ios || targetOS == .iosSimulator ? TepAppleProject.find(packagePath: packagePath, given: givenProject) : nil
+        if xcodeProject == nil, targetOS == .ios || targetOS == .iosSimulator {
+            writeErr("error: an app for iOS needs an Xcode project, and there is none in \(packagePath) or \(packagePath)/iOS (name one with --project)")
+            return 2
+        }
+        let scheme = xcodeProject.map { (($0 as NSString).lastPathComponent as NSString).deletingPathExtension }
+        let product = givenProduct ?? androidProject?.product ?? windowsProject?.library ?? scheme ?? "TepApp"
         let appName = value(forFlag: "--app-name", in: arguments) ?? windowsProject?.name ?? androidProject?.fileName ?? product
         let givenBuildNumber = value(forFlag: "--build-number", in: arguments)
         let buildNumber = givenBuildNumber.flatMap { Int($0) }
@@ -324,7 +341,7 @@ public struct TepCLI {
             bundleID: value(forFlag: "--bundle-id", in: arguments) ?? "dev.tepui.\(appName.lowercased())",
             version: value(forFlag: "--version", in: arguments) ?? "1.0.0",
             outputDir: value(forFlag: "--out", in: arguments) ?? "dist",
-            projectDir: androidProject?.directory ?? givenProject,
+            projectDir: androidProject?.directory ?? xcodeProject ?? givenProject,
             packagePath: packagePath,
             swiftToolchain: swiftToolchain(for: targetOS, in: arguments),
             signingIdentity: value(forFlag: "--sign", in: arguments),
@@ -332,7 +349,7 @@ public struct TepCLI {
             windowsHostPack: value(forFlag: "--host-pack", in: arguments),
             windowsTepUIPath: windowsProject?.tepuiPath,
             windowsEntrySymbol: value(forFlag: "--entry-symbol", in: arguments) ?? TepWindowsRuntimePack.defaultEntrySymbol,
-            windowsPublisher: value(forFlag: "--publisher", in: arguments) ?? "TepUI",
+            windowsPublisher: value(forFlag: "--publisher", in: arguments) ?? appName,
             windowsIconPath: value(forFlag: "--icon", in: arguments),
             windowsSignCertPath: value(forFlag: "--sign-cert", in: arguments),
             windowsSignPassword: value(forFlag: "--sign-password", in: arguments),
@@ -507,6 +524,11 @@ public struct TepCLI {
         return kinds
     }
 
+    /// This computer's processor for its own system.
+    private func defaultArch(for target: TepTargetOS) -> TepArch {
+        target == host.os ? host.arch : target.defaultArch
+    }
+
     private func swiftToolchain(for target: TepTargetOS, in arguments: [String]) -> String? {
         value(forFlag: "--swift-toolchain", in: arguments)
             ?? (target == .android ? TepAndroidProject.matchingToolchain(host: host, runner: runner) : nil)
@@ -563,7 +585,7 @@ public struct TepCLI {
             }
             arch = parsed
         } else {
-            arch = targetOS.defaultArch
+            arch = defaultArch(for: targetOS)
         }
 
         let options = TepRunOptions(
@@ -676,13 +698,13 @@ public struct TepCLI {
                                Flags: --arch <arm64|x86_64|universal>
                                       --product <name> | --target-name <name>
                                       -c, --configuration <debug|release>
-                                      --swift-sdk <id> --scratch-path <dir>
+                                      --swift-sdk <id> --scratch-path <dir> --swift-toolchain <6.4.4>
                                       --module-alias-swiftui --swiftui-shim --dry-run
       package --target <os>    Package standalone app artifact (macOS .app/.dmg universal,
                                iOS/Simulator via xcodebuild, Android arm64-v8a/x86_64 APK/AAB,
                                Linux .deb/AppImage, Windows x64/arm64 NSIS Setup.exe or ZIP)
                                Flags: --arch <arm64|x86_64|universal>
-                                      --format <app|dmg|ipa|apk|aab|deb|appimage|flatpak|nsis|zip>
+                                      --format <app|dmg|apk|aab|deb|appimage|flatpak|nsis|zip>
                                       --product <name> --app-name <Name> --bundle-id <id>
                                       --version <1.0.0> --build-number <n>
                                       --url-scheme <name> (links that open the app; macOS, Linux, Windows nsis)
@@ -692,8 +714,10 @@ public struct TepCLI {
                                       TEPUI_KEYSTORE_PASSWORD and TEPUI_KEY_PASSWORD)
                                       -c <debug|release> --swift-toolchain <6.4.4>
                                       --host-pack <dir-or-zip> --entry-symbol <cdecl>
-                                      --swift-dll <path> --publisher <Name> --icon <app.ico>
-                                      --sign-cert <cert.pfx> --sign-password <pass>
+                                      --swift-dll <path> --icon <app.ico | app.icns | icon.png>
+                                      --publisher <Name> (Windows, .deb; without it the app's name)
+                                      --sign <identity> (a certificate for Apple's systems)
+                                      --sign-cert <cert.pfx> --sign-password <pass> --timestamp-url <url> (Windows nsis)
                                       --container <docker-image> --dry-run
     """
 }

@@ -21,8 +21,7 @@ public enum _ViewPictures {
     public static var draw: ((AnyView, _ proposedSize: ProposedViewSize, _ scale: Double) -> _ViewPicture?)?
 }
 
-/// Draws a view into an image. The images are nil on platforms that can't draw off screen yet,
-/// and for a view without a size.
+/// Draws a view into an image. The images are nil for a view without a size.
 @MainActor
 public final class ImageRenderer<Content: View>: ObservableObject {
     public var content: Content
