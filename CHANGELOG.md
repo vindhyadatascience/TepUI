@@ -20,3 +20,6 @@ The first release.
   [`TepWebGPU`](Packages/TepWebGPU/README.md) for drawing on the GPU.
 
 Not in this release: 3D charts, shader effects (`.colorEffect` and its like), and the web.
+
+If you used TepUI from its main branch before this release: `TepPlatformURLOpener` is no longer public (use `openURL` or
+`NSWorkspace.shared.open`), nor is `installMultiWindowHooks()`, which a Windows host of your own no longer has to call.
