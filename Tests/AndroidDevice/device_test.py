@@ -137,7 +137,7 @@ def drag(x, y, to_x, to_y, duration=1500):
         return shell(f"input draganddrop {x} {y} {to_x} {to_y} {duration}")
     # draganddrop moves the moment that a hold begins to count, and one drag in ten then doesn't begin.
     moves = "; ".join(f"input motionevent MOVE {x + (to_x - x) * i // 4} {y + (to_y - y) * i // 4}" for i in range(1, 5))
-    shell(f"input motionevent DOWN {x} {y}; sleep 0.8; {moves}; input motionevent UP {to_x} {to_y}")
+    shell(f"input motionevent DOWN {x} {y}; sleep 1.5; {moves}; input motionevent UP {to_x} {to_y}")
 
 
 def carry(item, target, x=None):
@@ -455,10 +455,12 @@ def many_rows(kind):
     width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
     x, low, high = width * 3 // 4, height * 8 // 10, height * 4 // 10
     check(f"a {kind} of 25,000 rows shows its first", is_whole(rows()), rows())
-    for _ in range(12):
-        shell(f"input swipe {x} {low} {x} {high} 150")
-    stands_still()
-    after = rows()
+    for _ in range(3):  # How far a quick one goes depends on the device.
+        for _ in range(12):
+            shell(f"input swipe {x} {low} {x} {high} 150")
+        stands_still()
+        after = rows()
+        if after and min(after) > 40: break
     check(f"a {kind} builds rows as it scrolls", is_whole(after) and min(after) > 40, after)
     tap("Middle")
     time.sleep(1)
@@ -603,9 +605,10 @@ def screens_of_the_first_half():
     check("and again", find("Copy it", seconds=1) is None)
     _, top, _, bottom = bounds(find("Swipe me"))
     y = (top + bottom) // 2
-    shell(f"input swipe 900 {y} 60 {y} 300")
+    # Slowly: while a frame takes long, `input` sends no steps, and then lifts the finger far from the last one.
+    shell(f"input swipe 900 {y} 60 {y} 900")
     expect("a row that is swiped away does its action", "action tossed")
-    shell(f"input swipe 200 {y} 1020 {y} 300")
+    shell(f"input swipe 200 {y} 1020 {y} 900")
     expect("and the one of its other side", "action pinned")
     _, top, _, bottom = bounds(find("Swipe a bit"))
     shell(f"input swipe 900 {(top + bottom) // 2} 60 {(top + bottom) // 2} 300")
