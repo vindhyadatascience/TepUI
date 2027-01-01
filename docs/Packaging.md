@@ -166,16 +166,32 @@ packing or signing, to try it. An installed app can't write to its own folder.
 ### 3.3 Signing With a Cloud Service
 
 Many certificates today are kept by a service and can't be had as a file. Package without `--sign-cert`, and sign what comes out with the
-service's own tool. With Microsoft's Artifact Signing (formerly Trusted Signing), once
-[its client tools and `metadata.json`](https://learn.microsoft.com/azure/artifact-signing/how-to-signing-integrations) are there:
+service's own tool. With Microsoft's Artifact Signing (formerly Trusted Signing), install
+[its client tools](https://learn.microsoft.com/azure/artifact-signing/how-to-signing-integrations), and say in a file `metadata.json` what
+to sign with:
+
+```json
+{
+  "Endpoint": "https://<region>.codesigning.azure.net",
+  "CodeSigningAccountName": "<account>",
+  "CertificateProfileName": "<profile>",
+  "ExcludeCredentials": ["InteractiveBrowserCredential", "ManagedIdentityCredential"]
+}
+```
+
+It signs as whoever is signed in to Azure, for instance with `az login`. The last line lets it fail instead of opening a browser,
+which suits scripts.
 
 ```powershell
 SignTool.exe sign /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 `
-  /dlib <folder>\x64\Azure.CodeSigning.Dlib.dll /dmdf metadata.json dist\MyApp-win-x64-Setup.exe
+  /dlib <folder of the client tools>\Azure.CodeSigning.Dlib.dll /dmdf metadata.json dist\MyApp-win-x64-Setup.exe
 ```
 
 An `.msix` is signed in the same way; its manifest's `Publisher` has to be the certificate's whole subject. Keep the time stamp (`/tr`):
 these certificates are valid for three days, and the signature lasts longer only with it.
+
+Like `--sign-cert`, this signs the installer alone. The installed program and `Uninstall.exe` have no signature, so Windows names no
+publisher when someone removes the app. In an MSIX package the signature covers everything.
 
 ---
 
