@@ -886,12 +886,16 @@ struct TepCLITests {
 
     @Test("tepui doctor on Windows asks for a .NET SDK that builds the launcher")
     func doctorChecksDotNet() {
-        func status(_ sdks: String) -> TepCheckStatus? {
-            let runner = MockRunner(outputs: ["dotnet": TepCommandResult(exitCode: 0, stdout: sdks)], files: [], env: [:])
+        func status(_ sdks: String, used: String = "") -> TepCheckStatus? {
+            let runner = MockRunner(outputs: [
+                "dotnet --list-sdks": TepCommandResult(exitCode: 0, stdout: sdks), "dotnet --version": TepCommandResult(exitCode: 0, stdout: used),
+            ], files: [], env: [:])
             return TepDoctor.run(host: TepHostPlatform(os: .windows, arch: .x86_64), runner: runner).checks.first { $0.id == "dotnet" }?.status
         }
-        #expect(status("8.0.428 [C:\\sdk]\r\n10.0.405 [C:\\sdk]\r\n") == .ok)
-        #expect(status("8.0.428 [C:\\sdk]\r\n") == .missing && status("") == .missing)
+        let both = "8.0.428 [C:\\sdk]\r\n10.0.405 [C:\\sdk]\r\n"
+        #expect(status(both, used: "10.0.405\r\n") == .ok)
+        #expect(status(both, used: "8.0.428\r\n") == .missing, "a global.json asks for the older one")
+        #expect(status("8.0.428 [C:\\sdk]\r\n", used: "8.0.428\r\n") == .missing && status("") == .missing)
     }
 
     @Test("tepui run on Windows builds the package's library and TepUI's launcher, and opens it")

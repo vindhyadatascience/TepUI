@@ -64,8 +64,8 @@ struct TepWindowsProject: Equatable {
             icons: try icon.map(TepWindowsProgram.icons(inFile:)) ?? TepWindowsProgram.icons(ofPackageAt: options.packagePath)
         )
         try own.applied(to: program).write(to: URL(fileURLWithPath: "\(stage)/\(options.appName).exe"))
-        // WinUI finds its own resources by the program's name.
-        let resources = "\(stage)/TepWinUI.Launcher.pri", renamed = "\(stage)/\(options.appName).pri"
+        // WinUI finds its own resources in a file of this name or of the program's. In an installed MSIX only this one counts.
+        let resources = "\(stage)/TepWinUI.Launcher.pri", renamed = "\(stage)/resources.pri"
         if fm.fileExists(atPath: resources) {
             if fm.fileExists(atPath: renamed) { try fm.removeItem(atPath: renamed) }
             try fm.moveItem(atPath: resources, toPath: renamed)

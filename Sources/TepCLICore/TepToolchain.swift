@@ -323,13 +323,18 @@ public enum TepDoctor {
         if host.os == .windows {
             let sdks = runner.run(executable: "dotnet", arguments: ["--list-sdks"], environment: [:]).stdout
                 .split(whereSeparator: \.isNewline).compactMap { $0.split(separator: " ").first }
-            let isRecent = sdks.contains { $0.split(separator: ".").first.flatMap { Int($0) } ?? 0 >= 10 }
+            func isRecent(_ sdk: some StringProtocol) -> Bool { sdk.split(separator: ".").first.flatMap { Int($0) } ?? 0 >= 10 }
+            // A global.json in this folder or above it can ask for an older one.
+            let isUsed = isRecent(runner.run(executable: "dotnet", arguments: ["--version"], environment: [:]).stdout)
+            let isPinned = !isUsed && sdks.contains(where: isRecent)
             checks.append(TepDoctorCheck(
                 id: "dotnet",
                 title: ".NET SDK",
-                status: isRecent ? .ok : .missing,
+                status: isUsed ? .ok : .missing,
                 detail: sdks.isEmpty ? "none installed" : sdks.joined(separator: ", "),
-                hint: "Install .NET 10's SDK (`winget install Microsoft.DotNet.SDK.10`)"
+                hint: isPinned
+                    ? "A global.json here or in a folder above asks for another version. TepUI needs .NET 10"
+                    : "Install .NET 10's SDK (`winget install Microsoft.DotNet.SDK.10`)"
             ))
         }
 

@@ -1,4 +1,5 @@
-# Makes a new app and its installer, installs it, opens it without Swift on the PATH, and removes it again.
+# Makes a new app and its installer, installs it, opens it without Swift on the PATH, and removes it again. Opens it as an MSIX
+# package too, made of the same folder as docs/Packaging.md says, without packing and signing.
 # Needs Swift, the .NET SDK and NSIS, and the rights of an administrator.
 #
 #   Tests/WindowsPackages/test.ps1 <empty folder with a short path>
@@ -104,6 +105,35 @@ if ($running.HasExited) { throw "a file ends the copy that runs" }
 $running.CloseMainWindow() | Out-Null
 if (-not $running.WaitForExit(30000)) { $running.Kill(); throw "the app doesn't end after a link and a file" }
 "ok    Windows opens it for links and offers it for files"
+
+# As an MSIX package Windows starts it differently, and it looks for its resources elsewhere.
+Import-Module Appx -UseWindowsPowerShell -WarningAction Ignore
+$msix = "$Work\msix"
+Copy-Item $folder $msix -Recurse
+Remove-Item "$msix\Uninstall.exe"
+$manifest = (Get-Content "$repo\Packaging\windows\Package.appxmanifest.template" -Raw).Replace("MyApp.exe", "$name.exe")
+Set-Content "$msix\AppxManifest.xml" $manifest
+New-Item -ItemType Directory -Force "$msix\Assets" | Out-Null
+foreach ($logo in @("StoreLogo", 50, 50), @("Square44x44Logo", 44, 44), @("Square150x150Logo", 150, 150), @("Wide310x150Logo", 310, 150)) {
+    [Drawing.Bitmap]::new($logo[1], $logo[2]).Save("$msix\Assets\$($logo[0]).png")
+}
+$developer = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock"
+if (-not (Test-Path $developer)) { New-Item $developer | Out-Null }
+Set-ItemProperty $developer AllowDevelopmentWithoutDevLicense 1
+Add-AppxPackage -Register "$msix\AppxManifest.xml"
+$package = Get-AppxPackage dev.tepui.demo
+Start-Process explorer.exe "shell:AppsFolder\$($package.PackageFamilyName)!App"
+$own = { Get-Process $name -ErrorAction Ignore | Where-Object Path -eq "$msix\$name.exe" }
+for ($i = 0; $i -lt 60 -and -not (& $own | Where-Object MainWindowHandle -ne 0); $i++) { Start-Sleep 1 }
+$running = & $own | Where-Object MainWindowHandle -ne 0
+if (-not $running) { throw "the MSIX package shows no window" }
+Start-Sleep 3
+if ($running.HasExited) { throw "the app of the MSIX package ended with $($running.ExitCode)" }
+$running.CloseMainWindow() | Out-Null
+if (-not $running.WaitForExit(30000)) { $running.Kill(); throw "the app of the MSIX package doesn't end with its window" }
+Remove-AppxPackage $package.PackageFullName
+if (Get-AppxPackage dev.tepui.demo) { throw "the MSIX package is left after it was removed" }
+"ok    it opens as an MSIX package, and that is removed"
 
 # The uninstaller goes on in a copy of itself, so waiting for it isn't enough.
 Start-Process "$folder\Uninstall.exe" -ArgumentList "/S" -Wait

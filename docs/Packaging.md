@@ -99,7 +99,8 @@ On Windows this needs Swift, the .NET 10 SDK, and for an installer [NSIS](https:
 ### 3.1 Installer and ZIP
 
 `tepui package --target windows --format zip` makes one on Windows, for the package in the current folder. It builds the app's
-library and TepUI's launcher, and adds Swift's runtime and the resources of the package. With `--format nsis` and
+library and TepUI's launcher, and adds Swift's runtime and the resources of the package. The first time takes long, 15 minutes or more
+on some PCs, and says little meanwhile: all of TepUI is compiled for release. With `--format nsis` and
 [NSIS](https://nsis.sourceforge.io) 3.06 or newer on the PATH it makes an installer from that, which also adds the app to the Start menu and
 Windows' list of apps. CI makes one for a new app, installs it, opens the app and removes it
 ([test](../Tests/WindowsPackages/test.ps1)). The program is called after the app (`--app-name`) and says its version. Its icon is
@@ -136,7 +137,7 @@ The Microsoft Store takes MSIX packages and signs them itself. One is made of th
 2. Copy [Package.appxmanifest.template](../Packaging/windows/Package.appxmanifest.template) to the folder that has `MyApp.exe`, as
    `AppxManifest.xml`. Fill in the names, the publisher, the version (four numbers, of which the Store wants the last to be 0) and
    the program. For the Store, Partner Center shows the identity's name and publisher.
-3. Put the logos into `Assets` beside it: `StoreLogo.png` (50 × 50 pixels), `Square44x44Logo.png`, `Square150x150Logo.png` and
+3. Put the logos into the folder's `Assets`: `StoreLogo.png` (50 × 50 pixels), `Square44x44Logo.png`, `Square150x150Logo.png` and
    `Wide310x150Logo.png` (310 × 150).
 4. Pack it, and sign it unless it is for the Store. The certificate's subject has to be the manifest's `Publisher`:
 
@@ -144,6 +145,17 @@ The Microsoft Store takes MSIX packages and signs them itself. One is made of th
    MakeAppx.exe pack /d <that folder> /p dist\MyApp.msix /o
    SignTool.exe sign /fd SHA256 /f MyCertificate.pfx /p $env:CERT_PASSWORD dist\MyApp.msix
    ```
+
+Windows only installs a package whose certificate it trusts, and says `0x800B0109` otherwise. Packages from the Store are trusted. To
+try one of your own on your PC, make a certificate for it:
+
+```powershell
+$certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=YourOrganization" -CertStoreLocation Cert:\CurrentUser\My
+Export-PfxCertificate $certificate MyCertificate.pfx -Password (ConvertTo-SecureString $env:CERT_PASSWORD -AsPlainText -Force)
+Export-Certificate $certificate -FilePath MyCertificate.cer
+# In a PowerShell that runs as administrator. Take it out again when you are done.
+Import-Certificate MyCertificate.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+```
 
 With Windows' developer mode on, `Add-AppxPackage -Register <that folder>\AppxManifest.xml` installs the app from the folder, without
 packing or signing, to try it. An installed app can't write to its own folder.
