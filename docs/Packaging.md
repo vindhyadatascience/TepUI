@@ -150,12 +150,14 @@ Windows only installs a package whose certificate it trusts, and says `0x800B010
 try one of your own on your PC, make a certificate for it:
 
 ```powershell
-$certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=YourOrganization" -CertStoreLocation Cert:\CurrentUser\My
+$certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=YourOrganization" -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(7)
 Export-PfxCertificate $certificate MyCertificate.pfx -Password (ConvertTo-SecureString $env:CERT_PASSWORD -AsPlainText -Force)
-Export-Certificate $certificate -FilePath MyCertificate.cer
-# In a PowerShell that runs as administrator. Take it out again when you are done.
+Export-Certificate -Cert $certificate -FilePath MyCertificate.cer
+# In a PowerShell that runs as administrator:
 Import-Certificate MyCertificate.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 ```
+
+Remove it when you are done, from `Cert:\LocalMachine\TrustedPeople` and from `My` and `CA` in `Cert:\CurrentUser`.
 
 With Windows' developer mode on, `Add-AppxPackage -Register <that folder>\AppxManifest.xml` installs the app from the folder, without
 packing or signing, to try it. An installed app can't write to its own folder.

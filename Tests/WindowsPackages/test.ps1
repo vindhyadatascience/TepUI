@@ -119,10 +119,12 @@ foreach ($logo in @("StoreLogo", 50, 50), @("Square44x44Logo", 44, 44), @("Squar
 }
 $developer = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock"
 if (-not (Test-Path $developer)) { New-Item $developer | Out-Null }
+$before = (Get-ItemProperty $developer).AllowDevelopmentWithoutDevLicense
 Set-ItemProperty $developer AllowDevelopmentWithoutDevLicense 1
+try {
 Add-AppxPackage -Register "$msix\AppxManifest.xml"
 $package = Get-AppxPackage dev.tepui.demo
-Start-Process explorer.exe "shell:AppsFolder\$($package.PackageFamilyName)!App"
+Start-Process "shell:AppsFolder\$($package.PackageFamilyName)!App"
 $own = { Get-Process $name -ErrorAction Ignore | Where-Object Path -eq "$msix\$name.exe" }
 for ($i = 0; $i -lt 60 -and -not (& $own | Where-Object MainWindowHandle -ne 0); $i++) { Start-Sleep 1 }
 $running = & $own | Where-Object MainWindowHandle -ne 0
@@ -131,7 +133,12 @@ Start-Sleep 3
 if ($running.HasExited) { throw "the app of the MSIX package ended with $($running.ExitCode)" }
 $running.CloseMainWindow() | Out-Null
 if (-not $running.WaitForExit(30000)) { $running.Kill(); throw "the app of the MSIX package doesn't end with its window" }
-Remove-AppxPackage $package.PackageFullName
+} finally {
+    $package = Get-AppxPackage dev.tepui.demo
+    if ($package) { Remove-AppxPackage $package.PackageFullName }
+    if ($null -eq $before) { Remove-ItemProperty $developer AllowDevelopmentWithoutDevLicense }
+    else { Set-ItemProperty $developer AllowDevelopmentWithoutDevLicense $before }
+}
 if (Get-AppxPackage dev.tepui.demo) { throw "the MSIX package is left after it was removed" }
 "ok    it opens as an MSIX package, and that is removed"
 
