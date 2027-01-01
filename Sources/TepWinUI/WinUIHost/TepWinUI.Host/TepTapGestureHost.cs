@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
@@ -26,6 +27,14 @@ public sealed class TepTapGestureHost : Grid
     public int Count { get; set; } = 1;
 
     public void Activate() => _onTap();
+
+    /// <summary>Whether a view between the clicked one and <paramref name="outer"/> takes one click.</summary>
+    internal static bool TakesClick(object clicked, TepTapGestureHost outer)
+    {
+        for (var view = clicked as DependencyObject; view is not null && !ReferenceEquals(view, outer); view = VisualTreeHelper.GetParent(view))
+            if (view is TepTapGestureHost { Count: 1 }) return true;
+        return false;
+    }
 
     /// <summary>
     /// Whether this click is the one that the gesture waits for. WinUI reports the second of two

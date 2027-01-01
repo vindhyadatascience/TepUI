@@ -26,12 +26,9 @@ public sealed partial class TepWinUIRenderer
     private Grid CreateDragHost(ulong handle, double amount)
     {
         var scrolls = amount <= NoDrag;
-        var host = new Grid
-        {
-            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            // A manipulation would keep a finger from scrolling the page.
-            ManipulationMode = scrolls ? ManipulationModes.System : ManipulationModes.TranslateX | ManipulationModes.TranslateY,
-        };
+        var host = new Grid { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+        // A manipulation would keep a finger from scrolling the page.
+        TepManipulations.Hear(host, scrolls ? ManipulationModes.System : ManipulationModes.TranslateX | ManipulationModes.TranslateY);
         var start = new Point();
         uint? pressed = null; // until it moves
         var isDragging = false;
@@ -83,13 +80,18 @@ public sealed partial class TepWinUIRenderer
         };
         host.ManipulationStarted += (_, e) =>
         {
+            if (scrolls) return; // a pinch inside it
             (isDragging, pressed) = (true, null);
-            start = host.FromLeft(e.Position);
+            start = host.FromLeft(TepManipulations.Start(host, e));
         };
         // WinUI counts it to the right also from right to left, unlike a place in the view.
-        host.ManipulationDelta += (_, e) => Report("changed", e.Cumulative.Translation);
+        host.ManipulationDelta += (_, e) =>
+        {
+            if (isDragging) Report("changed", e.Cumulative.Translation);
+        };
         host.ManipulationCompleted += (_, e) =>
         {
+            if (!isDragging) return;
             isDragging = false;
             Report("ended", e.Cumulative.Translation);
         };
@@ -125,8 +127,8 @@ public sealed partial class TepWinUIRenderer
                     if (!_isApplyingProperties) _events.SendDrag(handle, phase, from.X, from.Y, to.X, to.Y);
                 };
                 // Else WinUI would begin a manipulation as well. Without a drag among the gestures a finger still scrolls.
-                host.ManipulationMode = node.DoubleValue <= NoDrag ? ManipulationModes.System
-                    : first.IsOn ? ManipulationModes.None : ManipulationModes.TranslateX | ManipulationModes.TranslateY;
+                TepManipulations.Hear(host, node.DoubleValue <= NoDrag ? ManipulationModes.System
+                    : first.IsOn ? ManipulationModes.None : ManipulationModes.TranslateX | ManipulationModes.TranslateY);
                 break;
         }
     }

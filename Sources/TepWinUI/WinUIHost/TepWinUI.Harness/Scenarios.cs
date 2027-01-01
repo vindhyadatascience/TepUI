@@ -10826,9 +10826,15 @@ public static class Scenarios
         ctx.Expect(Math.Abs(title.Left + title.Width / 2 - map.Left - 150) <= 3, $"maps: the title should be below the marker in the middle ({title} in {map})");
 
         using var mouse = ctx.TakeMouse();
+        if (mouse is null)
+        {
+            ctx.Expect(false, "maps: the harness window is not in the foreground, so the mouse was not used");
+            return;
+        }
+        // Past the marker, the buttons and the credit.
         static bool IsCyan(Windows.UI.Color c) => c.R < 60 && c.G > 200 && c.B > 200;
         for (var step = 1; step < 24; step++)
-            foreach (var (x, y) in new[] { (0.03, step / 25.0), (step / 25.0, 0.2), (step / 25.0, 0.8) })
+            foreach (var (x, y) in new[] { (0.03, step / 25.0), (step / 25.0, 0.32), (step / 25.0, 0.8) })
             {
                 var color = mouse.ColorNow(new(map.Left + 300 * x, map.Top + 300 * y));
                 ctx.Expect(IsCyan(color), $"maps: no gap should be between the tiles, but {color} is at {x:F2}, {y:F2}");
@@ -10848,9 +10854,11 @@ public static class Scenarios
         for (var i = 1; i <= 8; i++) await mouse.MoveAsync(new(start.X - 15 * i, start.Y));
         await mouse.LeftAsync(down: false);
         await ctx.ExpectSoonAsync("marker falls, moved, far", "maps: dragging should move the map");
+        ctx.Expect(ctx.Find<ButtonBase>(b => Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(b) == "Zoom in") is not null, "maps: the button should have its name");
         if (ctx.Find<ButtonBase>(b => Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(b) == "Zoom in") is { } nearer)
         {
             var box = ctx.BoundsOf(nearer);
+            ctx.Expect(!IsCyan(mouse.ColorNow(new(box.Left + 6, box.Top + box.Height / 2))), "maps: the map shouldn't show through its buttons");
             await ClickAsync(new(box.Left + box.Width / 2, box.Top + box.Height / 2));
         }
         await ctx.ExpectSoonAsync("marker falls, moved, near", "maps: the button should show less of the world");
@@ -11228,6 +11236,18 @@ public static class Scenarios
             await dialog.AcceptAsync(saved);
             await ctx.ExpectSoonAsync("Saved Saved.txt", "files.save: the app should learn the name");
             ctx.Expect(File.Exists(saved + ".txt") && File.ReadAllText(saved + ".txt") == "Saved text", "files.save: the file should hold the text");
+
+            // files.move: into the folder that is chosen, and nowhere if none is.
+            var target = Directory.CreateDirectory(Path.Combine(folder, "Target")).FullName;
+            dialog = await OpenAsync("Move");
+            await dialog.CancelAsync();
+            await ctx.ExpectSoonAsync("Not moved", "files.move: the app should hear that no folder was chosen");
+            ctx.Expect(File.Exists(one), "files.move: the file should stay without a folder");
+            dialog = await OpenAsync("Move");
+            await dialog.AcceptAsync(target);
+            await ctx.ExpectSoonAsync("Moved One.txt to Target", "files.move: the app should learn the new place");
+            ctx.Expect(!File.Exists(one) && File.Exists(Path.Combine(target, "One.txt")) && File.ReadAllText(Path.Combine(target, "One.txt")) == "first text",
+                "files.move: the file should be in the folder, and not where it was");
         }
         finally
         {
