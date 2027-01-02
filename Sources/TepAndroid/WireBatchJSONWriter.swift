@@ -165,6 +165,10 @@ struct WireBatchJSONWriter {
             appendRaw("\"op\":\"notification\"")
             try appendEncodableField("notification", command)
 
+        case .location(let command):
+            appendRaw("\"op\":\"location\"")
+            try appendEncodableField("location", command)
+
         case .announce(let text):
             appendRaw("\"op\":\"announce\",\"text\":")
             appendQuotedString(text)

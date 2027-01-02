@@ -9,6 +9,7 @@ TepUI's own, and says so here; a patch version (0.1.1) doesn't. The names and si
 - New: `import UserNotifications` works on Android and Linux for [local notifications](docs/AppleFrameworks.md#notifications).
 - New: `import Security` keeps [passwords and tokens](docs/AppleFrameworks.md#secrets) in the vault of Android, Windows or the Linux desktop.
 - New: `import AuthenticationServices` for [sign-in through the browser](docs/AppleFrameworks.md#signing-in), with `ASWebAuthenticationSession` and `webAuthenticationSession`.
+- New: `CLLocationManager` and `CLLocationUpdate` find [the device](docs/AppleFrameworks.md#location) on Android and Linux.
 - Fixed: on Android, a `NavigationSplitView` with three columns never showed the third in windows between 600 and 840 dp wide.
 - Android: menus close with Escape at once, files dropped from other apps are copied without stopping the app, and an app can have an activity class of its own for its other windows (`secondaryWindowActivityClass`).
 

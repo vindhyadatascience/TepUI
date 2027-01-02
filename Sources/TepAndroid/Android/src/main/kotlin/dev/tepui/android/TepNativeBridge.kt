@@ -8,6 +8,7 @@ import android.app.Activity
 import android.view.Surface
 import android.content.ClipboardManager
 import android.content.Context
+import android.location.Location
 import android.os.Handler
 import android.os.Looper
 import android.view.Choreographer
@@ -76,6 +77,10 @@ interface TepEventBridge {
     fun onNotificationAccess(access: String, isAppActive: Boolean) {}
     fun onNotificationDue(id: String) {}
     fun onNotificationAnswer(answer: TepNotificationAnswer) {}
+    /** [access] as in `TepLocationAccess`. */
+    fun onLocationAccess(access: String) {}
+    /** `null`: not to be found now. */
+    fun onLocation(location: Location?) {}
     /** There is a window now to draw the pictures in that Swift wanted before. */
     fun onPicturesPossible() {}
     /** Sends a message from a view of [TepNativeViewRegistry] to `nativeViewSent` of the Swift view. */
@@ -273,6 +278,7 @@ class TepJniBridge(
                 val languages = appCtx.resources.configuration.locales.toLanguageTags()
                 set("LANGUAGE", languages.replace(',', ':'))
                 set("TEPUI_NOTIFICATIONS", TepNotifications.access(appCtx))
+                set("TEPUI_LOCATION", TepLocation.access(appCtx))
             }
             return resourcesDir
         }
@@ -653,6 +659,23 @@ class TepJniBridge(
 
     override fun onSoundFinished(id: Long, isWhole: Boolean) {
         sendEvent(JSONObject().put("type", "soundFinished").put("handle", id).put("boolValue", isWhole))
+    }
+
+    override fun onLocationAccess(access: String) =
+        sendEvent(JSONObject().put("type", "locationAccess").put("handle", 0L).put("textValue", access))
+
+    override fun onLocation(location: Location?) {
+        val event = JSONObject().put("type", "location").put("handle", 0L)
+        // In the order of `AndroidLocation.place`; -1 for what isn't known.
+        location?.let {
+            fun known(has: Boolean, value: Float) = if (has) value.toDouble() else -1.0
+            event.put("places", JSONArray(listOf(
+                it.latitude, it.longitude, known(it.hasAccuracy(), it.accuracy), it.time.toDouble(),
+                if (it.hasAltitude()) it.altitude else 0.0, if (it.hasAltitude()) known(it.hasVerticalAccuracy(), it.verticalAccuracyMeters) else -1.0,
+                known(it.hasBearing(), it.bearing), known(it.hasSpeed(), it.speed),
+            )))
+        }
+        sendEvent(event)
     }
 
     override fun onNotificationAccess(access: String, isAppActive: Boolean) =

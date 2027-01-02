@@ -739,6 +739,7 @@ class TepStore {
                         "haptic" -> enqueueCommand(TepHostCommand.Vibrate(item.getString("text")))
                         "sound" -> enqueueCommand(TepHostCommand.Sound(TepSoundRequest(item.getJSONObject("sound"))))
                         "notification" -> enqueueCommand(TepHostCommand.Notify(item.getJSONObject("notification")))
+                        "location" -> enqueueCommand(TepHostCommand.Locate(item.getJSONObject("location")))
                         "finish" -> enqueueCommand(TepHostCommand.Finish)
                         "present" -> enqueueCommand(TepHostCommand.Present)
                         "setFullscreen" -> enqueueCommand(TepHostCommand.SetFullscreen(item.optBoolean("boolValue", false)))

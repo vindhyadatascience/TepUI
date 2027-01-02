@@ -15,31 +15,6 @@ struct LocationAndTimeTests {
         #expect(!CLLocationCoordinate2DIsValid(kCLLocationCoordinate2DInvalid))
     }
 
-    @MainActor
-    private final class Finder: NSObject, @preconcurrency CLLocationManagerDelegate {
-        var events: [String] = []
-        func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-            events.append("denied \(manager.authorizationStatus == .denied)")
-            manager.startUpdatingLocation()
-        }
-        func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {
-            events.append("failed \((error as? CLError)?.code == .denied)")
-        }
-    }
-
-    @Test("A location manager says that access was denied")
-    @MainActor
-    func denied() async throws {
-        let finder = Finder(), manager = CLLocationManager()
-        manager.delegate = finder
-        #expect(finder.events.isEmpty)
-        for _ in 0..<200 where finder.events.count < 2 { try await Task.sleep(for: .milliseconds(5)) }
-        #expect(finder.events == ["denied true", "failed true"])
-        var updates: [Bool] = []
-        for try await update in CLLocationUpdate.liveUpdates() { updates.append(update.authorizationDenied) }
-        #expect(updates == [true])
-    }
-
     @Test("Times add up without rounding, and compare across scales")
     func times() {
         let third = CMTime(value: 1, timescale: 3), quarter = CMTime(value: 1, timescale: 4)

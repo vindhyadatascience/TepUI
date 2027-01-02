@@ -178,7 +178,7 @@ public struct TepAndroidProject: Equatable, Sendable {
     /// The project's files, for an app that loads `product`.
     static func files(
         name: String, product: String, bundleID: String, root: String, tepuiPath: String?, hasIcon: Bool = false,
-        urlScheme: String? = nil, opens: [String] = [], notifies: Bool = false
+        urlScheme: String? = nil, opens: [String] = [], notifies: Bool = false, locates: Bool = false
     ) -> [TepPackageFileWrite] {
         let id = applicationID(from: bundleID)
         let local = tepuiPath.map { URL(fileURLWithPath: $0).standardizedFileURL.path }
@@ -305,6 +305,11 @@ public struct TepAndroidProject: Equatable, Sendable {
             <!-- To show notifications, and to keep planned ones when the device restarts. -->
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
             <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+        """ : "")\(locates ? """
+
+            <!-- To know where the device is. Without the second the person can't allow the exact place. -->
+            <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+            <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
         """ : "")
             <application
                 android:label="\(label)"\(hasIcon ? "\n        android:icon=\"@mipmap/ic_launcher\"" : "")
@@ -473,9 +478,11 @@ public struct TepAndroidProject: Equatable, Sendable {
         let icon = icon ?? appIcon(in: path)
         let name = name ?? package.name
         let id = bundleID ?? "dev.tepui.\(TepInitOptions.sanitizeIdentifier(name).lowercased())"
+        let sources = all(".swift", in: path)
         let files = files(
             name: name, product: product, bundleID: id, root: path, tepuiPath: package.tepuiPath, hasIcon: icon != nil,
-            urlScheme: urlScheme, opens: opens, notifies: TepAdoption.Imports(all(".swift", in: path)).all.contains("UserNotifications")
+            urlScheme: urlScheme, opens: opens, notifies: TepAdoption.Imports(sources).all.contains("UserNotifications"),
+            locates: locates(sources)
         )
         for file in files {
             let url = URL(fileURLWithPath: file.path)
@@ -497,7 +504,15 @@ public struct TepAndroidProject: Equatable, Sendable {
     }
 
     /// The files and folders with this ending, without what builds have made.
-    private static func all(_ ending: String, in path: String) -> [String] {
+    /// Whether they ask for the device's location. Many import CoreLocation for its coordinates only.
+    static func locates(_ sources: [String]) -> Bool {
+        sources.contains { file in
+            guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { return false }
+            return text.contains("CLLocationManager(") || text.contains("CLLocationUpdate.")
+        }
+    }
+
+    static func all(_ ending: String, in path: String) -> [String] {
         guard let files = FileManager.default.enumerator(atPath: path) else { return [] }
         var found: [String] = []
         for case let file as String in files {

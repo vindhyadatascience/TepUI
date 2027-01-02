@@ -199,7 +199,7 @@ TepUI provides SwiftUI, not the rest of Apple's SDK. For each framework, take th
 
 | Framework | Path |
 | --- | --- |
-| CoreLocation | 4, and own `Coordinate` type in models. Android `LocationManager`, Windows `Windows.Devices.Geolocation`, Linux GeoClue |
+| CoreLocation | the `CoreLocation` product: coordinates everywhere, `CLLocationManager` and `CLLocationUpdate` on Android (with permissions in the manifest) and Linux. Windows says denied so far. Geocoding, regions, headings: 4 |
 | MapKit | the `MapKit` product: `import MapKit` stays. Tiles come from OpenStreetMap unless `.mapTileSource` names another server. Ask the developer which provider they want; TepUI favors none. No `MKLocalSearch`, `MKDirections` or `MKMapView` |
 | AuthenticationServices | the `AuthenticationServices` product for `ASWebAuthenticationSession` and `webAuthenticationSession`: the import stays. Passkeys and Sign in with Apple: 4. The link back has to be registered: `--url-scheme` for `tepui init`, `add android` and `package`; on Windows, `linkSchemes` in `tepui-app.json` and a scheme that the installer registers |
 | Security | the `Security` product for passwords and tokens (`SecItemAdd` and its siblings): `import Security` stays. Certificates, keys and access control by fingerprint: 4 |

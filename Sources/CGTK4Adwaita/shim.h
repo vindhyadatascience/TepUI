@@ -4008,6 +4008,139 @@ static inline void tepui_notification_withdraw(const char *id) {
     if (app) g_application_withdraw_notification(app, id);
 }
 
+// MARK: Location, from GeoClue. One client at a time.
+
+/// In degrees, meters, seconds since 1970 and meters per second, as GeoClue has them: below 0 is unknown, but for the altitude,
+/// which is then the lowest number there is.
+typedef struct { double latitude, longitude, accuracy, altitude, speed, heading, time; } TepUIPlace;
+/// `NULL`: denied (TRUE), or not to be found (FALSE).
+typedef void (*TepUIPlaceHandler)(const TepUIPlace *place, gboolean denied);
+
+typedef struct {
+    GCancellable *cancellable; // For what hasn't been answered.
+    GDBusConnection *bus;
+    char *client;
+    guint signal;
+    guint level;
+    TepUIPlaceHandler handler;
+} TepUILocation;
+/// In a function: the linker doesn't find a plain variable without a value, as Swift leaves it out.
+static inline TepUILocation *tepui_location_state(void) {
+    static TepUILocation it;
+    return &it;
+}
+
+#define TEPUI_GEOCLUE "org.freedesktop.GeoClue2"
+
+static inline void tepui_location_call(const char *path, const char *interface, const char *method, GVariant *arguments, const char *reply, GAsyncReadyCallback done) {
+    g_dbus_connection_call(tepui_location_state()->bus, TEPUI_GEOCLUE, path, interface, method, arguments, reply ? G_VARIANT_TYPE(reply) : NULL,
+        G_DBUS_CALL_FLAGS_NONE, -1, tepui_location_state()->cancellable, done, NULL);
+}
+
+static inline void tepui_location_set(const char *name, GVariant *value) {
+    tepui_location_call(tepui_location_state()->client, "org.freedesktop.DBus.Properties", "Set",
+        g_variant_new("(ssv)", TEPUI_GEOCLUE ".Client", name, value), NULL, NULL);
+}
+
+/// The answer, or `NULL` after telling the app what went wrong. Nothing for a client that was stopped: then the rest is gone.
+static inline GVariant *tepui_location_answer(GObject *bus, GAsyncResult *result) {
+    GError *error = NULL;
+    GVariant *answer = g_dbus_connection_call_finish(G_DBUS_CONNECTION(bus), result, &error);
+    if (answer) return answer;
+    if (!g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+        gboolean missing = g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN);
+        gboolean denied = missing || g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_ACCESS_DENIED);
+        g_message("No location from GeoClue: %s", error->message);
+        tepui_location_state()->handler(NULL, denied);
+    }
+    g_error_free(error);
+    return NULL;
+}
+
+static inline double tepui_location_number(GVariant *all, const char *name, double other) {
+    g_variant_lookup(all, name, "d", &other);
+    return other;
+}
+
+static inline void tepui_on_location_read(GObject *bus, GAsyncResult *result, gpointer data) {
+    (void)data;
+    GVariant *answer = tepui_location_answer(bus, result);
+    if (!answer) return;
+    GVariant *all = g_variant_get_child_value(answer, 0);
+    guint64 seconds = 0, micros = 0;
+    g_variant_lookup(all, "Timestamp", "(tt)", &seconds, &micros);
+    TepUIPlace place = {
+        tepui_location_number(all, "Latitude", 0), tepui_location_number(all, "Longitude", 0), tepui_location_number(all, "Accuracy", -1),
+        tepui_location_number(all, "Altitude", -G_MAXDOUBLE), tepui_location_number(all, "Speed", -1), tepui_location_number(all, "Heading", -1),
+        seconds ? seconds + micros / 1e6 : g_get_real_time() / 1e6,
+    };
+    g_variant_unref(all);
+    g_variant_unref(answer);
+    tepui_location_state()->handler(&place, FALSE);
+}
+
+static inline void tepui_on_location_updated(GDBusConnection *bus, const char *sender, const char *path, const char *interface, const char *name, GVariant *arguments, gpointer data) {
+    (void)bus; (void)sender; (void)path; (void)interface; (void)name; (void)data;
+    const char *before = NULL, *now = NULL;
+    g_variant_get(arguments, "(&o&o)", &before, &now);
+    tepui_location_call(now, "org.freedesktop.DBus.Properties", "GetAll", g_variant_new("(s)", TEPUI_GEOCLUE ".Location"), "(a{sv})", tepui_on_location_read);
+}
+
+static inline void tepui_on_location_started(GObject *bus, GAsyncResult *result, gpointer data) {
+    (void)data;
+    GVariant *answer = tepui_location_answer(bus, result);
+    if (answer) g_variant_unref(answer);
+}
+
+static inline void tepui_on_location_client(GObject *bus, GAsyncResult *result, gpointer data) {
+    (void)data;
+    GVariant *answer = tepui_location_answer(bus, result);
+    if (!answer) return;
+    g_variant_get(answer, "(o)", &tepui_location_state()->client);
+    g_variant_unref(answer);
+    tepui_location_state()->signal = g_dbus_connection_signal_subscribe(tepui_location_state()->bus, TEPUI_GEOCLUE, TEPUI_GEOCLUE ".Client", "LocationUpdated",
+        tepui_location_state()->client, NULL, G_DBUS_SIGNAL_FLAGS_NONE, tepui_on_location_updated, NULL, NULL);
+    GApplication *app = g_application_get_default();
+    const char *id = app ? g_application_get_application_id(app) : NULL;
+    tepui_location_set("DesktopId", g_variant_new_string(id ? id : g_get_prgname()));
+    tepui_location_set("RequestedAccuracyLevel", g_variant_new_uint32(tepui_location_state()->level));
+    tepui_location_call(tepui_location_state()->client, TEPUI_GEOCLUE ".Client", "Start", NULL, NULL, tepui_on_location_started);
+}
+
+static inline void tepui_on_location_bus(GObject *source, GAsyncResult *result, gpointer data) {
+    (void)source; (void)data;
+    GError *error = NULL;
+    GDBusConnection *bus = g_bus_get_finish(result, &error);
+    if (bus) {
+        tepui_location_state()->bus = bus;
+        tepui_location_call("/org/freedesktop/GeoClue2/Manager", TEPUI_GEOCLUE ".Manager", "CreateClient", NULL, "(o)", tepui_on_location_client);
+        return;
+    }
+    if (!g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) tepui_location_state()->handler(NULL, TRUE);
+    g_error_free(error);
+}
+
+static inline void tepui_location_stop(void) {
+    if (tepui_location_state()->cancellable) g_cancellable_cancel(tepui_location_state()->cancellable);
+    g_clear_object(&tepui_location_state()->cancellable);
+    if (tepui_location_state()->signal) g_dbus_connection_signal_unsubscribe(tepui_location_state()->bus, tepui_location_state()->signal);
+    tepui_location_state()->signal = 0;
+    if (tepui_location_state()->client) {
+        tepui_location_call("/org/freedesktop/GeoClue2/Manager", TEPUI_GEOCLUE ".Manager", "DeleteClient", g_variant_new("(o)", tepui_location_state()->client), NULL, NULL);
+    }
+    g_clear_pointer(&tepui_location_state()->client, g_free);
+    g_clear_object(&tepui_location_state()->bus);
+}
+
+/// `level`: GeoClue's, from 4, the city, to 8, as exact as possible.
+static inline void tepui_location_start(guint level, TepUIPlaceHandler handler) {
+    tepui_location_stop();
+    tepui_location_state()->cancellable = g_cancellable_new();
+    tepui_location_state()->level = level;
+    tepui_location_state()->handler = handler;
+    g_bus_get(G_BUS_TYPE_SYSTEM, tepui_location_state()->cancellable, tepui_on_location_bus, NULL);
+}
+
 static inline gboolean tepui_app_is_active(void) {
     GApplication *app = g_application_get_default();
     GtkWindow *window = GTK_IS_APPLICATION(app) ? gtk_application_get_active_window(GTK_APPLICATION(app)) : NULL;

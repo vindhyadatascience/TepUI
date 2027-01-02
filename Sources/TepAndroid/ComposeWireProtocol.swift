@@ -466,6 +466,7 @@ package struct WireMutationOp: Codable, Equatable, Sendable {
     public var shared: [String]?
     public var sound: WireSound?
     public var notification: WireNotificationCommand?
+    public var location: WireLocationCommand?
     /// For `dragBegins`; absent for a picture of the view itself.
     public var dragPicture: WireDragPicture?
 }
@@ -527,6 +528,10 @@ package struct WireInboundEvent: Codable, Equatable, Sendable {
         case notificationDue
         /// `textValues`: its id, then what was typed, if anything; `button`: the action. `boolValue`: it was closed.
         case notificationAnswer
+        /// `textValue`: whether the app may know where the device is.
+        case locationAccess
+        /// Where it is, in `places`, in the order of `AndroidLocation.place`. Without them: not to be found now.
+        case location
         /// Foldable display hinge update (`textValue` = posture, `startX` = hingeStartDp, `x` = hingeEndDp).
         case foldingFeature
         /// The angle of the device's hinge in degrees, in `doubleValue`.
@@ -656,6 +661,10 @@ package extension ComposeBackend {
             (TepPlatformNotifications.host as? AndroidNotifications)?.hostTells(
                 access: event.textValue.flatMap(TepNotificationAccess.init(rawValue:)) ?? .denied, isActive: event.boolValue ?? true
             )
+        case .locationAccess:
+            TepPlatformLocation.send(.access(event.textValue.flatMap(TepLocationAccess.init(rawValue:)) ?? .denied))
+        case .location:
+            TepPlatformLocation.send(event.places.flatMap(AndroidLocation.place).map { .place($0) } ?? .failed)
         case .notificationDue:
             if let id = event.textValue { TepPlatformNotifications.send(.due(id)) }
         case .notificationAnswer:

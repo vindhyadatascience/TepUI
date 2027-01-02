@@ -160,11 +160,30 @@ adapter; TepUI doesn't wrap them.
 
 | Apple | Shared code | Android | Windows | Linux |
 | --- | --- | --- | --- | --- |
-| **CoreLocation** | own `Coordinate` type and a service (above) | `LocationManager`, or Google's fused provider | `Windows.Devices.Geolocation` | GeoClue; the location portal in Flatpak |
+| **CoreLocation** | TepUI's stand-in for the device's place on Android and Linux ([below](#location)); a service on Windows for now | `LocationManager`, or Google's fused provider | `Windows.Devices.Geolocation` | GeoClue; the location portal in Flatpak |
 | **MapKit** | TepUI's stand-in with OpenStreetMap or a server you choose ([below](#maps)) | same, or a provider's control | same, or a provider's control | same |
 | **CoreBluetooth** | service | `BluetoothLeScanner` | `Windows.Devices.Bluetooth` | BlueZ over D-Bus |
 | **CoreMotion** | service | `SensorManager` | `Windows.Devices.Sensors` | leave out |
 | **HealthKit** | service | Health Connect | leave out | leave out |
+
+#### Location
+
+`import CoreLocation` finds the device with `CLLocationManager` and `CLLocationUpdate.liveUpdates()`, while the app is in
+use. Regions, headings, visits, beacons, `CLGeocoder` and locations in the background are missing.
+
+- **Android** asks the person when your app does. `tepui add android` writes the permissions if your code uses one of the
+  two; in a project you already have, add them to `AndroidManifest.xml`:
+
+  ```xml
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+  ```
+
+- **Linux** asks GeoClue. An app counts as allowed until GeoClue says no, which it does when the app starts looking; then
+  the delegate hears of both the change and the failure. Without GeoClue it is denied.
+- **Windows** always says denied so far.
+
+Where the location isn't to be had, the delegate gets `CLError.denied`, so show what your app shows on an iPhone then.
 
 ### Signing in and keeping secrets
 
@@ -548,7 +567,7 @@ device, so your code has a condition around them already. Put `#if os(iOS)` or t
 
 These products let the import stay as it is: `SwiftUI`, `Combine`, `Charts`, `PhotosUI`, `AVKit`,
 `UniformTypeIdentifiers`, `OSLog`, `os`, `CoreGraphics`, `CoreTransferable`, `Accessibility`, `StoreKit` (`requestReview`
-only), `CoreLocation` (coordinates and distances), `CoreMedia` (`CMTime`), `TipKit`, `MapKit` (maps, not search), `CryptoKit`, `UserNotifications` (local ones), `Security` (passwords), `AuthenticationServices` (sign-in through the browser) and `SwiftData`. `TepWebKit`, `TepUIKit` and `TepAppKit` have names of their own.
+only), `CoreLocation` (coordinates, and the device's place), `CoreMedia` (`CMTime`), `TipKit`, `MapKit` (maps, not search), `CryptoKit`, `UserNotifications` (local ones), `Security` (passwords), `AuthenticationServices` (sign-in through the browser) and `SwiftData`. `TepWebKit`, `TepUIKit` and `TepAppKit` have names of their own.
 [Getting Started](GettingStarted.md#3-choosing-your-import-strategy) shows how to add them.
 
 The `Charts` stand-in draws bars, lines, areas, points, rules, rectangles and sectors, with stacks, axis marks, scales,

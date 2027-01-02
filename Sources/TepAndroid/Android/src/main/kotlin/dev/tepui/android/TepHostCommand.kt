@@ -32,6 +32,7 @@ sealed interface TepHostCommand {
     data class Announce(val text: String) : TepHostCommand
     data class Sound(val request: TepSoundRequest) : TepHostCommand
     data class Notify(val command: JSONObject) : TepHostCommand
+    data class Locate(val command: JSONObject) : TepHostCommand
     data object Finish : TepHostCommand
     data object Present : TepHostCommand
 }
@@ -113,7 +114,7 @@ internal fun TepHostCommand.run(context: Context) {
             if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(chooser)
         }
-        is TepHostCommand.RequestFiles, is TepHostCommand.Sound, is TepHostCommand.Notify -> Unit // The host does these, as they have an answer.
+        is TepHostCommand.RequestFiles, is TepHostCommand.Sound, is TepHostCommand.Notify, is TepHostCommand.Locate -> Unit // The host does these, as they have an answer.
         is TepHostCommand.OpenWindow -> (context.findActivity() as? TepActivity)?.openWindow(sceneId, payload, isNew)
         // Android would rather have regions that say what changes in them, but an app that posts a text has none.
         is TepHostCommand.Announce -> @Suppress("DEPRECATION") context.findActivity()?.window?.decorView?.announceForAccessibility(text)

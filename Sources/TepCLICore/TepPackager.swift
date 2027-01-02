@@ -623,6 +623,7 @@ public enum TepPackagePlanner {
         Terminal=false
         """
 
+        let locates = TepAndroidProject.locates(TepAndroidProject.all(".swift", in: options.packagePath))
         let artifactPath: String
         if options.format == .deb {
             let stageDir = "\(options.outputDir)/\(pkgName)_\(options.version)_\(debArch)"
@@ -633,7 +634,7 @@ public enum TepPackagePlanner {
             Priority: optional
             Architecture: \(debArch)
             Depends: libc6, libgtk-4-1 (>= 4.10), libadwaita-1-0 (>= 1.5), ca-certificates
-            Recommends: libsecret-1-0
+            Recommends: libsecret-1-0\(locates ? ", geoclue-2.0" : "")
             Maintainer: \(options.windowsPublisher) <packager@localhost>
             Description: \(options.appName) built with TepUI (GTK4 + libadwaita)
             """
@@ -715,7 +716,7 @@ public enum TepPackagePlanner {
               - --socket=fallback-x11
               - --socket=wayland
               - --device=dri
-              - --env=TEPUI_APP_ID=\(appID)
+              - --env=TEPUI_APP_ID=\(appID)\(locates ? "\n  - --system-talk-name=org.freedesktop.GeoClue2" : "")
             modules:
               - name: \(pkgName)
                 buildsystem: simple

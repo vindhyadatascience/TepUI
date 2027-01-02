@@ -2355,6 +2355,22 @@ def screens_of_the_second_half():
     tap("Look")
     expect("then there is none", "secret none")
 
+    show("location", "access (0|4)")
+    # Only an emulator can be told where it is.
+    if (options.serial or "").startswith("emulator"):
+        if find("access 0", seconds=2) is not None:
+            tap("Where")
+            tap("While using the app")
+        else:
+            tap("Where")
+        adb("emu", "geo", "fix", "13.4", "52.5")
+        expect("the app learns where the device is", "at 52.5 13.4")
+        expect("and that it may", "access 4")
+        tap("Follow")
+        adb("emu", "geo", "fix", "13.4", "53.5")
+        expect("it hears when the device moves", "at 53.5 13.4")
+        tap("Stop")
+
     show("signIn", "signed out")
     in_front = lambda: PACKAGE in shell("dumpsys activity activities | grep topResumedActivity || true")  # None between two apps.
     tap("Sign in")

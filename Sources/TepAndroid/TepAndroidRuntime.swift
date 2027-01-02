@@ -212,6 +212,12 @@ public final class TepAndroidSessionRegistry {
                 _ = self?.send { $0.notification(command) }
             }
         }
+        if TepPlatformLocation.host == nil {
+            let access = ProcessInfo.processInfo.environment["TEPUI_LOCATION"].flatMap(TepLocationAccess.init(rawValue:))
+            TepPlatformLocation.setHost(AndroidLocation { [weak self] in
+                _ = self?.send { [command = $0] in $0.location(command) }
+            }, access: access ?? .denied)
+        }
         if TepPlatformScreen.onKeepsOnChanged == nil {
             TepPlatformScreen.onKeepsOnChanged = { [weak self] keepsOn in
                 guard let self else { return }

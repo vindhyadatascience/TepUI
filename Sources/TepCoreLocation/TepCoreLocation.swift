@@ -1,6 +1,4 @@
-// The parts of CoreLocation that models use, for platforms without it. Coordinates and distances
-// work. `CLLocationManager` doesn't reach the device: it says that access was denied, so an app shows
-// what it shows then. docs/AppleFrameworks.md has a way to get real locations.
+// The parts of CoreLocation that models use, for platforms without it. Manager.swift asks the device.
 
 import Foundation
 
@@ -115,67 +113,4 @@ public struct CLError: Error, Equatable, Sendable {
 
     public let code: Code
     public init(_ code: Code) { self.code = code }
-}
-
-public protocol CLLocationManagerDelegate: AnyObject {
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager)
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation])
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error)
-}
-
-public extension CLLocationManagerDelegate {
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {}
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {}
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {}
-}
-
-/// Always denied. Its delegate hears so soon after it is set, and after every request for a location.
-open class CLLocationManager: NSObject, @unchecked Sendable {
-    open weak var delegate: (any CLLocationManagerDelegate)? {
-        didSet {
-            if delegate != nil { tell { $0.locationManagerDidChangeAuthorization($1) } }
-        }
-    }
-
-    open var desiredAccuracy: CLLocationAccuracy = kCLLocationAccuracyBest
-    open var distanceFilter: CLLocationDistance = kCLDistanceFilterNone
-    open var activityType: CLActivityType = .other
-    open var pausesLocationUpdatesAutomatically = true
-    open var allowsBackgroundLocationUpdates = false
-
-    open var location: CLLocation? { nil }
-    open var authorizationStatus: CLAuthorizationStatus { .denied }
-    open var accuracyAuthorization: CLAccuracyAuthorization { .reducedAccuracy }
-
-    open class func locationServicesEnabled() -> Bool { false }
-    open class func authorizationStatus() -> CLAuthorizationStatus { .denied }
-
-    open func requestWhenInUseAuthorization() {}
-    open func requestAlwaysAuthorization() {}
-    open func requestLocation() { fail() }
-    open func startUpdatingLocation() { fail() }
-    open func stopUpdatingLocation() {}
-
-    private func fail() {
-        tell { $0.locationManager($1, didFailWithError: CLError(.denied)) }
-    }
-
-    private func tell(_ message: @escaping @Sendable (any CLLocationManagerDelegate, CLLocationManager) -> Void) {
-        Task { @MainActor [weak self] in
-            if let self, let delegate = self.delegate { message(delegate, self) }
-        }
-    }
-}
-
-/// One update, without a location, that says that access was denied.
-public struct CLLocationUpdate: Sendable {
-    public let location: CLLocation?
-    public let authorizationDenied: Bool
-
-    public static func liveUpdates() -> AsyncThrowingStream<CLLocationUpdate, any Error> {
-        AsyncThrowingStream {
-            $0.yield(CLLocationUpdate(location: nil, authorizationDenied: true))
-            $0.finish()
-        }
-    }
 }

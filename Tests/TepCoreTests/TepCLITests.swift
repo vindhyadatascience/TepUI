@@ -801,6 +801,22 @@ struct TepCLITests {
         try add(["Two"], force: true)
         let notifying = try String(contentsOf: main.appendingPathComponent("AndroidManifest.xml"), encoding: .utf8)
         #expect(notifying.contains("INTERNET\" />\n    <!-- To show") && notifying.contains("RECEIVE_BOOT_COMPLETED\" />\n    <application"))
+
+        // Coordinates alone need no permission.
+        let map = root.appendingPathComponent("Sources/NotesUI/Map.swift")
+        func linux(_ format: TepPackageFormat) throws -> String {
+            try TepPackagePlanner.plan(options: TepPackageOptions(
+                targetOS: .linux, arch: .x86_64, format: format, product: "App", appName: "App", outputDir: "dist", packagePath: root.path, dryRun: true
+            ), host: TepHostPlatform(os: .linux, arch: .x86_64)).generatedFiles.map(\.contents).joined(separator: "\n")
+        }
+        for (code, locates) in [("let place = CLLocationCoordinate2D()", false), ("let manager = CLLocationManager()", true)] {
+            try Data("import CoreLocation\n\(code)\n".utf8).write(to: map)
+            try add(["Two"], force: true)
+            let text = try String(contentsOf: main.appendingPathComponent("AndroidManifest.xml"), encoding: .utf8)
+            #expect(text.contains("ACCESS_FINE_LOCATION") == locates)
+            #expect(try linux(.deb).contains("libsecret-1-0, geoclue-2.0\n") == locates)
+            #expect(try linux(.flatpak).contains("\n  - --system-talk-name=org.freedesktop.GeoClue2\nmodules:") == locates)
+        }
     }
 
     @Test("A release build for Android is signed with the key given, whose password is in no command")

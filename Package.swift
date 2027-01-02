@@ -149,7 +149,7 @@ var packageTargets: [Target] = [
         path: "Sources/TepPhotosUI"
     ),
     // Coordinates and distances, and a location manager that says access was denied.
-    .target(name: "TepCoreLocation", path: "Sources/TepCoreLocation"),
+    .target(name: "TepCoreLocation", dependencies: ["TepCore"], path: "Sources/TepCoreLocation"),
     // MapKit's views, with tiles from OpenStreetMap or another server.
     .target(name: "TepMapKit", dependencies: ["TepCore", "TepCoreLocation"], path: "Sources/TepMapKit"),
     // UserNotifications; each host shows and plans them.
