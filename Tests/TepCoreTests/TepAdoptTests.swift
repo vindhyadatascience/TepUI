@@ -99,6 +99,22 @@ struct TepAdoptTests {
         }
     }
 
+    @Test("A file with branches for UIKit and AppKit only is named, and can import TepUIKit")
+    func halfway() throws {
+        try withCopy { root in
+            let file = "\(root)/Harvest/Crop.swift", before = try String(contentsOfFile: file, encoding: .utf8)
+            for (rest, isNamed) in [("", true), ("#else\nimport Foundation\n", false)] {
+                let code = "#if canImport(UIKit)\nimport UIKit\n#elseif canImport(AppKit)\nimport AppKit\n\(rest)#endif\n"
+                try (code + before).write(toFile: file, atomically: true, encoding: .utf8)
+                let adoption = try TepAdoption(project: "\(root)/Harvest.xcodeproj")
+                let manifest = try #require(adoption.files.first { $0.path.hasSuffix("Package.swift") }).contents
+                #expect(adoption.notes.contains { $0.hasPrefix("Harvest/Crop.swift has a branch for UIKit") } == isNamed)
+                #expect(manifest.contains(#".product(name: "TepUIKit", package: "TepUI", condition: elsewhere)"#) == isNamed)
+                #expect(!manifest.contains("UIKit=TepUIKit"))
+            }
+        }
+    }
+
     @Test("A package that is there is not replaced")
     func existing() throws {
         try withCopy { root in

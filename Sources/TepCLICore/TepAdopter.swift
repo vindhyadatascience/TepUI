@@ -137,6 +137,10 @@ struct TepAdoption {
                 if !modules.contains(name), !["UIKit", "AppKit"].contains(name) { apple[name, default: []] += files }
             }
             notes += layout.notes
+            if let first = imports.halfway.first, imports.unguarded["UIKit"] == nil {
+                let others = imports.halfway.count - 1
+                notes.append("\(Self.relative(first, to: root))\(others > 0 ? " and \(others) more" : "") has a branch for UIKit and one for AppKit, and none for other systems. Add `#else` with `import TepUIKit`, which has UIImage, UIColor and more.")
+            }
             // A target can't have two resources of one name, so another one has the second.
             var more: [String] = []
             for (index, resource) in layout.others.enumerated() {
@@ -370,16 +374,27 @@ extension TepAdoption {
         var all: Set<String> = []
         /// Those of every platform.
         var unguarded: [String: [String]] = [:]
+        /// Files that import UIKit in one branch and AppKit in the other, and have none for other systems.
+        var halfway: [String] = []
 
         init(_ files: [String]) {
             for file in files {
                 guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { continue }
-                var depth = 0, own: Set<String> = []
+                var depth = 0, own: Set<String> = [], branches: [Set<String>] = []
                 for line in text.split(whereSeparator: \.isNewline) {
                     let line = line.trimmingCharacters(in: .whitespaces)
-                    if line.hasPrefix("#if") { depth += 1 } else if line.hasPrefix("#endif") { depth = max(depth - 1, 0) }
+                    if line.hasPrefix("#if") {
+                        depth += 1
+                        branches.append([])
+                    } else if line.hasPrefix("#else"), !line.hasPrefix("#elseif"), !branches.isEmpty {
+                        branches[branches.count - 1].insert("#else")
+                    } else if line.hasPrefix("#endif") {
+                        depth = max(depth - 1, 0)
+                        if branches.popLast() == ["UIKit", "AppKit"], !halfway.contains(file) { halfway.append(file) }
+                    }
                     guard line.contains("import "), let name = Self.module(line) else { continue }
                     all.insert(name)
+                    if ["UIKit", "AppKit"].contains(name), !branches.isEmpty { branches[branches.count - 1].insert(name) }
                     if depth == 0 { own.insert(name) }
                 }
                 for name in own { unguarded[name, default: []].append(file) }
@@ -518,7 +533,8 @@ extension TepAdoption {
             let standIns = imports.all.intersection(TepAdoption.standIns).union(["SwiftUI", "Combine"]).sorted()
             dependencies += standIns.map { ".product(name: \"\($0)\", package: \"\(tepuiPackage)\", condition: elsewhere)" }
             let native = ["UIKit", "AppKit"].filter { imports.unguarded[$0] != nil }
-            dependencies += native.map { ".product(name: \"Tep\($0)\", package: \"\(tepuiPackage)\", condition: elsewhere)" }
+            let opened = imports.halfway.isEmpty || native.contains("UIKit") ? [] : ["UIKit"]
+            dependencies += (native + opened).map { ".product(name: \"Tep\($0)\", package: \"\(tepuiPackage)\", condition: elsewhere)" }
             if isApp {
                 dependencies += [
                     ".product(name: \"TepCore\", package: \"\(tepuiPackage)\", condition: elsewhere)",

@@ -9,4 +9,7 @@ let package = Package(name: "OptionAFixture", defaultLocalization: "en", platfor
     resources: [.process("Assets.xcassets"), .process("Localizable.xcstrings")],
     // As docs/GettingStarted.md says, for files that import only Foundation.
     swiftSettings: [.unsafeFlags(["Observation", "FoundationNetworking", "Combine", "SwiftUI"].flatMap { ["-Xfrontend", "-import-module", "-Xfrontend", $0] }, .when(platforms: [.linux, .windows, .android]))],
-    plugins: [.plugin(name: "TepResourceSymbols", package: "TepUI")])])
+    plugins: [.plugin(name: "TepResourceSymbols", package: "TepUI")]),
+    // As Xcode sets up a new app.
+    .target(name: "OnMain", dependencies: ["SwiftUI","SwiftData"].map { .product(name: $0, package: "TepUI", condition: other) },
+      swiftSettings: [.defaultIsolation(MainActor.self), .enableUpcomingFeature("InferIsolatedConformances"), .enableUpcomingFeature("NonisolatedNonsendingByDefault")])])

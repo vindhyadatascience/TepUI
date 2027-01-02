@@ -17,8 +17,9 @@ public struct PersistentIdentifier: Hashable, Identifiable, Comparable, Codable,
     }
 }
 
-/// Conformed to by `@Model` classes.
-public protocol PersistentModel: AnyObject, Observable, Hashable, Identifiable {
+/// Conformed to by `@Model` classes. `SendableMetatype` keeps those of a module that is on the main actor by default off it, as on
+/// Apple platforms: key paths to their properties go into a `SortDescriptor`.
+public protocol PersistentModel: AnyObject, Observable, Hashable, Identifiable, SendableMetatype {
     var _$swiftData: _$ModelState { get }
     init(_$faults: _$Faults)
     static var schemaMetadata: [Schema.PropertyMetadata] { get }
