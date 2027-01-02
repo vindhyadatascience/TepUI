@@ -230,7 +230,7 @@ An Android project that TepUI made before version 0.1.0 may need these changes:
 
 ### In an existing Kotlin app
 
-1. Add TepUI's Android library to the app's `settings.gradle.kts`: `includeBuild("<TepUI>/Sources/TepAndroid/Android")`, and to the app module: `implementation("dev.tepui:tepui-android:0.1.1")`. The app needs the versions of the Android plugin, Gradle and Kotlin above.
+1. Add TepUI's Android library to the app's `settings.gradle.kts`: `includeBuild("<TepUI>/Sources/TepAndroid/Android")`, and to the app module: `implementation("dev.tepui:tepui-android:0.1.2")`. The app needs the versions of the Android plugin, Gradle and Kotlin above.
 2. Build with `tepui package --target android --project <Gradle project> --product <library>`. It puts the Swift library, the Swift runtime libraries it needs and the resources into the `app` module, then runs Gradle.
 3. Start a screen that extends `TepActivity`, or show `TepComposeHost(store, bridge)` inside a screen of your own.
 

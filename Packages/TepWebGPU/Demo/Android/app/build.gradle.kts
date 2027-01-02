@@ -61,5 +61,5 @@ android {
 }
 
 dependencies {
-    implementation("dev.tepui:tepui-android:0.1.1")
+    implementation("dev.tepui:tepui-android:0.1.2")
 }

@@ -3,7 +3,7 @@
 TepUI follows [semantic versioning](https://semver.org). Until 1.0.0, a new minor version (0.2.0) can change names that are
 TepUI's own, and says so here; a patch version (0.1.1) doesn't. The names and signatures of SwiftUI stay those of SwiftUI.
 
-## Not released yet
+## 0.1.2 (2027-01-02)
 
 - Fixed: TepUI didn't compile with Swift 6.2, which the documentation says is enough. CI now builds with it.
 - Fixed: building the whole package for Android, or with Xcode 26.4 for the Mac, stopped at a demo and at the command line tool.
