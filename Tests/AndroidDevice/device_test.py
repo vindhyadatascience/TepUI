@@ -1227,11 +1227,11 @@ def screens_of_the_first_half():
         check(f"a slider shows its label {label}", find(label) is not None, seen_on_screen(label))
     left, top, right, bottom = bounds(find("steps"))
     y, width = (top + bottom) // 2, right - left
-    shell(f"input swipe {left + width // 5} {y} {left + width * 7 // 10} {y} 600")
+    pull(left + width // 5, y, left + width * 7 // 10, y)
     expect("a slider stops at its steps and tells when it is held", "steps 0.75 begin end ")
     left, top, right, bottom = picture.places["neutral"]
     y, width = (top + bottom) // 2, right - left
-    shell(f"input swipe {left + width * 8 // 10} {y} {left + width // 8} {y} 600")
+    pull(left + width * 8 // 10, y, left + width // 8, y)
     expect("a slider stays in what can be chosen", "level 2")
     tap("More")
     expect("a button that repeats answers a tap once", "count 1")
@@ -2329,7 +2329,10 @@ def screens_of_the_second_half():
     expect("and plans one", "planned 1")
     shell("input keyevent HOME")
     time.sleep(8)
-    shell("cmd statusbar expand-notifications")
+    for _ in range(3):  # The panel closes again if the notification just pops up.
+        shell("cmd statusbar expand-notifications")
+        if find("The plant, later", seconds=5) is not None:
+            break
     expect("it comes while the app is away", "The plant, later")
     if find("Watered", seconds=3) is None:
         touch(find("The plant, later"), hold=900)
