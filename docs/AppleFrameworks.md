@@ -170,7 +170,7 @@ adapter; TepUI doesn't wrap them.
 
 | Apple | Shared code | Android | Windows | Linux |
 | --- | --- | --- | --- | --- |
-| **AuthenticationServices** | service that returns your own session type ([below](#signing-in)) | browser sign-in; Credential Manager for passkeys | browser sign-in | browser sign-in |
+| **AuthenticationServices** | TepUI's stand-in for sign-in through the browser ([below](#signing-in)); a service for the rest | browser sign-in; Credential Manager for passkeys | browser sign-in | browser sign-in |
 | **LocalAuthentication** | service | `BiometricPrompt` | `UserConsentVerifier` | leave out |
 | **Security** (Keychain) | TepUI's stand-in for passwords and tokens ([below](#secrets)) | Android Keystore | data protection (DPAPI) | the keyring (Secret Service) |
 | **CryptoKit** | TepUI's stand-in, which is Apple's [`swift-crypto`](https://github.com/apple/swift-crypto) | same | same | same |
@@ -458,12 +458,17 @@ What is different:
 
 Signing in through the browser works on every platform, for your own accounts as well as Google's and Apple's:
 
-1. Open your sign-in page with `@Environment(\.openURL)`.
+1. Open your sign-in page with `ASWebAuthenticationSession` or `@Environment(\.webAuthenticationSession)`, as on Apple's
+   platforms.
 2. The page returns to the app through a link of its own, such as `myapp://signed-in?code=…`.
-3. Receive it in `.onOpenURL` and swap the code for a session on your server. Use PKCE, so a code caught by another app
-   is worthless.
+3. Swap the code for a session on your server. Use PKCE, so a code caught by another app is worthless.
 
-Tell each system which links are yours. For `myapp://…`:
+The page opens in the person's own browser, so a private session (`prefersEphemeralWebBrowserSession`) has no effect. On
+Android, coming back to the app without the link counts as canceled. On Windows and Linux nothing tells that the page was
+closed: show a button that cancels while you wait. If Android ends the app meanwhile, the link starts it and arrives in
+`.onOpenURL`. Passkeys and `SignInWithAppleButton` are missing.
+
+**Tell each system which links are yours**, even if the iPhone app never had to: without that the browser can't come back. For `myapp://…`:
 
 | Platform | How |
 | --- | --- |
@@ -543,7 +548,7 @@ device, so your code has a condition around them already. Put `#if os(iOS)` or t
 
 These products let the import stay as it is: `SwiftUI`, `Combine`, `Charts`, `PhotosUI`, `AVKit`,
 `UniformTypeIdentifiers`, `OSLog`, `os`, `CoreGraphics`, `CoreTransferable`, `Accessibility`, `StoreKit` (`requestReview`
-only), `CoreLocation` (coordinates and distances), `CoreMedia` (`CMTime`), `TipKit`, `MapKit` (maps, not search), `CryptoKit`, `UserNotifications` (local ones), `Security` (passwords) and `SwiftData`. `TepWebKit`, `TepUIKit` and `TepAppKit` have names of their own.
+only), `CoreLocation` (coordinates and distances), `CoreMedia` (`CMTime`), `TipKit`, `MapKit` (maps, not search), `CryptoKit`, `UserNotifications` (local ones), `Security` (passwords), `AuthenticationServices` (sign-in through the browser) and `SwiftData`. `TepWebKit`, `TepUIKit` and `TepAppKit` have names of their own.
 [Getting Started](GettingStarted.md#3-choosing-your-import-strategy) shows how to add them.
 
 The `Charts` stand-in draws bars, lines, areas, points, rules, rectangles and sectors, with stacks, axis marks, scales,

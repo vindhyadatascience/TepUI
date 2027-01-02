@@ -2355,6 +2355,19 @@ def screens_of_the_second_half():
     tap("Look")
     expect("then there is none", "secret none")
 
+    show("signIn", "signed out")
+    in_front = lambda: PACKAGE in shell("dumpsys activity activities | grep topResumedActivity || true")  # None between two apps.
+    tap("Sign in")
+    wait_until("sign-in opens the browser", lambda: not in_front())
+    time.sleep(6)  # Its welcome page comes a moment after it, and would lie on top of the app.
+    follow("tepuitest://in?code=7")
+    expect("and its link comes back to who waits", "signed in with tepuitest://in\\?code=7")
+    tap("Sign in")
+    wait_until("the browser opens again", lambda: not in_front())
+    time.sleep(6)
+    shell("input keyevent BACK")
+    expect("coming back without a link is giving up", "canceled")
+
     show("windowTabs", "shows Ape of Ape Bee Cat")
     carry("Ape", "Cat")
     expect("a window's tab is moved by holding it", "shows Ape of Bee Cat Ape")

@@ -49,7 +49,7 @@ struct TepAdoption {
     static let standIns: Set = [
         "SwiftUI", "Combine", "UniformTypeIdentifiers", "OSLog", "os", "CoreGraphics", "CoreTransferable", "Accessibility", "StoreKit",
         "Charts", "AVKit", "PhotosUI", "SwiftData", "CoreLocation", "CoreMedia", "TipKit", "MapKit",
-        "CryptoKit", "UserNotifications", "Security",
+        "CryptoKit", "UserNotifications", "Security", "AuthenticationServices",
     ]
     /// Imports that need nothing.
     static let everywhere: Set = [
@@ -349,7 +349,7 @@ struct TepAdoption {
 
     private static let appleModules: Set = [
         "ARKit", "AVFAudio", "AVFoundation", "Accelerate", "ActivityKit", "AdServices", "AlarmKit", "AppIntents", "AppTrackingTransparency", "AudioToolbox",
-        "AuthenticationServices", "BackgroundTasks", "CallKit", "Carbon", "CarPlay", "ClockKit", "CloudKit", "Cocoa", "CommonCrypto", "Contacts", "ContactsUI",
+        "BackgroundTasks", "CallKit", "Carbon", "CarPlay", "ClockKit", "CloudKit", "Cocoa", "CommonCrypto", "Contacts", "ContactsUI",
         "CoreAudio", "CoreBluetooth", "CoreData", "CoreFoundation", "CoreHaptics", "CoreImage", "CoreML", "CoreMotion", "CoreNFC", "CoreServices",
         "CoreSpotlight", "CoreTelephony", "CoreText", "CoreVideo", "DeviceActivity", "EventKit", "EventKitUI", "FamilyControls",
         "FileProvider", "FoundationModels", "GameController", "GameKit", "HealthKit", "HomeKit", "IOKit", "ImageIO", "ImagePlayground", "Intents",

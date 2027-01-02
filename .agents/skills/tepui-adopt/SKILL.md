@@ -20,7 +20,7 @@ Your goal as an agent adopting TepUI is to keep the **UI layer minimally branche
    - With TepUI's `SwiftUI` shim or `-module-alias SwiftUI=TepUI`, `canImport(SwiftUI)` is `true` on Android, Windows, and Linux!
    - Guard Apple-only imports/APIs with `#if canImport(UIKit)`, `#if canImport(AppKit)`, or `#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)`.
 3. **Separate UI from non-UI Apple frameworks via `@Environment` + `@Entry`.**
-   - Most of the work is usually not in SwiftUI views but in other Apple frameworks (`AuthenticationServices`, `LocalAuthentication`, `CoreData`, `CloudKit`, `StoreKit`, `FoundationModels`, Firebase, `AppKit`/`UIKit` host glue). Measure your app with `swift build` on Linux; TepUI's `docs/conformance/COMPATIBILITY_MATRIX.md` has numbers for other apps.
+   - Most of the work is usually not in SwiftUI views but in other Apple frameworks (`LocalAuthentication`, `CoreData`, `CloudKit`, `StoreKit`, `FoundationModels`, Firebase, `AppKit`/`UIKit` host glue). Measure your app with `swift build` on Linux; TepUI's `docs/conformance/COMPATIBILITY_MATRIX.md` has numbers for other apps.
    - Define small `Sendable` service protocols in a pure-Swift core/UI module, expose them via `@Entry` on `EnvironmentValues` (supported on all TepUI platforms via `TepPreviewMacros`), and inject platform implementations at the app entry point (`AppMain.swift` / `Bridge.swift`).
 4. **Never add ugly `#if` workarounds for missing standard SwiftUI APIs without checking first.**
    - Check TepUI's `docs/PlatformMappings.md` and `docs/conformance/README.md`.
@@ -201,7 +201,7 @@ TepUI provides SwiftUI, not the rest of Apple's SDK. For each framework, take th
 | --- | --- |
 | CoreLocation | 4, and own `Coordinate` type in models. Android `LocationManager`, Windows `Windows.Devices.Geolocation`, Linux GeoClue |
 | MapKit | the `MapKit` product: `import MapKit` stays. Tiles come from OpenStreetMap unless `.mapTileSource` names another server. Ask the developer which provider they want; TepUI favors none. No `MKLocalSearch`, `MKDirections` or `MKMapView` |
-| AuthenticationServices | 4. Browser sign-in through `openURL` and `.onOpenURL` with `--url-scheme` for `tepui init`, `add android` and `package`; on Windows, `linkSchemes` in `tepui-app.json` and a scheme that the installer registers |
+| AuthenticationServices | the `AuthenticationServices` product for `ASWebAuthenticationSession` and `webAuthenticationSession`: the import stays. Passkeys and Sign in with Apple: 4. The link back has to be registered: `--url-scheme` for `tepui init`, `add android` and `package`; on Windows, `linkSchemes` in `tepui-app.json` and a scheme that the installer registers |
 | Security | the `Security` product for passwords and tokens (`SecItemAdd` and its siblings): `import Security` stays. Certificates, keys and access control by fingerprint: 4 |
 | LocalAuthentication | 4 |
 | UserNotifications | the `UserNotifications` product for local ones: `import UserNotifications` stays. Not on Windows yet. Push: 4, and none on Linux |

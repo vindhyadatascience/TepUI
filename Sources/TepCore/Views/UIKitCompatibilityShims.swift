@@ -91,6 +91,8 @@ package final class TepPlatformIncomingURLCenter {
     private var handlers: [Key: Handler] = [:]
     private var orderedKeys: [Key] = []
     private var pendingURLs: [URL] = []
+    /// A sign-in that waits for its link. It says whether this is it; then nobody else hears of it.
+    public var signIn: (@MainActor (URL) -> Bool)?
     /// The windows of a `DocumentGroup`, by their session, from the oldest to the newest.
     private var documentWindows: [_DocumentWindow] = []
 
@@ -128,6 +130,7 @@ package final class TepPlatformIncomingURLCenter {
     /// Delivers a URL to the `.onOpenURL` handlers of one window, the one that was in front last, or keeps it
     /// until there is a handler.
     public func deliver(_ url: URL) {
+        if signIn?(url) == true { return }
         let isOpen = url.isFileURL && openDocument(at: url)
         if orderedKeys.isEmpty {
             if !isOpen { pendingURLs.append(url) }
@@ -169,6 +172,7 @@ package final class TepPlatformIncomingURLCenter {
 
     /// Clears all handlers and pending URLs (useful for test isolation and host teardown).
     public func reset() {
+        signIn = nil
         handlers.removeAll()
         orderedKeys.removeAll()
         pendingURLs.removeAll()
