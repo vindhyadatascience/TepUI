@@ -60,15 +60,18 @@ internal object TepNotifications {
         bridge?.onNotificationAccess(access(context), isAppActive)
     }
 
-    /** [ask] shows the system's question. */
+    /** The person has answered. Not when the question appears: it pauses the app, which tells the access. */
+    fun asked(context: Context) {
+        file(context).edit().putBoolean(ASKED, true).apply()
+        tellAccess(context)
+    }
+
+    /** [ask] shows the system's question, and calls [asked] after it. */
     fun perform(context: Context, command: JSONObject, ask: () -> Unit) {
         val app = context.applicationContext
         val ids = command.optJSONArray("ids")?.let { all -> List(all.length()) { all.getString(it) } }.orEmpty()
         when (command.getString("action")) {
-            "ask" -> if (access(app) == "notDetermined") {
-                file(app).edit().putBoolean(ASKED, true).apply()
-                ask()
-            } else {
+            "ask" -> if (access(app) == "notDetermined") ask() else {
                 if (!isDeclared(app)) {
                     Log.w("TepUI", "No notifications: AndroidManifest.xml needs <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />")
                 }
@@ -281,7 +284,7 @@ internal fun rememberTepNotifications(bridge: TepEventBridge): () -> Unit {
             TepNotifications.detach(bridge)
         }
     }
-    if (LocalActivityResultRegistryOwner.current == null) return { TepNotifications.tellAccess(context) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { TepNotifications.tellAccess(context) }
+    if (LocalActivityResultRegistryOwner.current == null) return { TepNotifications.asked(context) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { TepNotifications.asked(context) }
     return { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
 }

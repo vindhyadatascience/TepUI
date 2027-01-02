@@ -68,6 +68,7 @@ struct Screens: View {
         case "windowTabs": WindowTabsScreen()
         case "tabEditing": TabEditingScreen()
         case "drafts": DraftsScreen()
+        case "notifications": NotificationsScreen()
         case "symbolEffects": SymbolEffectsScreen()
         case "textChange": TextChangeScreen()
         case "chartTouch": ChartTouchScreen()

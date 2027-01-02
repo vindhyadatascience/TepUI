@@ -178,7 +178,7 @@ public struct TepAndroidProject: Equatable, Sendable {
     /// The project's files, for an app that loads `product`.
     static func files(
         name: String, product: String, bundleID: String, root: String, tepuiPath: String?, hasIcon: Bool = false,
-        urlScheme: String? = nil, opens: [String] = []
+        urlScheme: String? = nil, opens: [String] = [], notifies: Bool = false
     ) -> [TepPackageFileWrite] {
         let id = applicationID(from: bundleID)
         let local = tepuiPath.map { URL(fileURLWithPath: $0).standardizedFileURL.path }
@@ -300,7 +300,12 @@ public struct TepAndroidProject: Equatable, Sendable {
         """
         let manifest = """
         <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.INTERNET" />
+            <uses-permission android:name="android.permission.INTERNET" />\(notifies ? """
+
+            <!-- To show notifications, and to keep planned ones when the device restarts. -->
+            <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+            <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+        """ : "")
             <application
                 android:label="\(label)"\(hasIcon ? "\n        android:icon=\"@mipmap/ic_launcher\"" : "")
                 android:enableOnBackInvokedCallback="true"
@@ -470,7 +475,7 @@ public struct TepAndroidProject: Equatable, Sendable {
         let id = bundleID ?? "dev.tepui.\(TepInitOptions.sanitizeIdentifier(name).lowercased())"
         let files = files(
             name: name, product: product, bundleID: id, root: path, tepuiPath: package.tepuiPath, hasIcon: icon != nil,
-            urlScheme: urlScheme, opens: opens
+            urlScheme: urlScheme, opens: opens, notifies: TepAdoption.Imports(all(".swift", in: path)).all.contains("UserNotifications")
         )
         for file in files {
             let url = URL(fileURLWithPath: file.path)
@@ -491,15 +496,21 @@ public struct TepAndroidProject: Equatable, Sendable {
         return head.dropFirst(16).prefix(4).reduce(0) { $0 << 8 | Int($1) }
     }
 
-    /// The largest image of the first `AppIcon` in the package's asset catalogs.
-    static func appIcon(in path: String) -> String? {
-        guard let files = FileManager.default.enumerator(atPath: path) else { return nil }
-        var icons: [String] = []
+    /// The files and folders with this ending, without what builds have made.
+    private static func all(_ ending: String, in path: String) -> [String] {
+        guard let files = FileManager.default.enumerator(atPath: path) else { return [] }
+        var found: [String] = []
         for case let file as String in files {
             let name = URL(fileURLWithPath: file).lastPathComponent
             if name == ".build" || name == "node_modules" || name == "build" { files.skipDescendants() }
-            if file.hasSuffix(".appiconset") { icons.append("\(path)/\(file)") }
+            if file.hasSuffix(ending) { found.append("\(path)/\(file)") }
         }
+        return found
+    }
+
+    /// The largest image of the first `AppIcon` in the package's asset catalogs.
+    static func appIcon(in path: String) -> String? {
+        let icons = all(".appiconset", in: path)
         let set = icons.sorted().first { $0.hasSuffix("/AppIcon.appiconset") } ?? icons.sorted().first
         guard let set, let images = try? FileManager.default.contentsOfDirectory(atPath: set) else { return nil }
         return images.sorted().map { "\(set)/\($0)" }.compactMap { file in pngWidth(file).map { (file, $0) } }

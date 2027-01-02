@@ -12,13 +12,17 @@ if ! grep -q TepBlocks "$APP/Package.swift"; then # with the first target
     awk '/swiftSettings: \[/ && !done { print "            resources: [.process(\"TepBlocks.ttf\")],"; done = 1 } { print }' "$APP/Package.swift" > "$APP/Package.new"
     mv "$APP/Package.new" "$APP/Package.swift"
 fi
-# As docs/GettingStarted.md says, for TipKit, MapKit and Charts.
-for NAME in TipKit MapKit Charts; do
+# As docs/GettingStarted.md says.
+for NAME in TipKit MapKit Charts UserNotifications; do
     grep -q "Tep$NAME" "$APP/Package.swift" || sed -i.bak -e 's/^\( *\)\.product(name: "TepPhotosUI"\(.*\)$/&\
 \1.product(name: "Tep'$NAME'"\2/' -e 's/^\( *\)"-module-alias", "PhotosUI=TepPhotosUI",$/&\
 \1"-module-alias", "'$NAME'=Tep'$NAME'",/' "$APP/Package.swift"
     [ "$(grep -c "Tep$NAME" "$APP/Package.swift")" = 2 ]
 done
+MANIFEST=$APP/Android/app/src/main/AndroidManifest.xml
+grep -q POST_NOTIFICATIONS "$MANIFEST" || sed -i.bak 's/^\( *\)<uses-permission.*INTERNET.*$/&\
+\1<uses-permission android:name="android.permission.POST_NOTIFICATIONS" \/>/' "$MANIFEST"
+grep -q POST_NOTIFICATIONS "$MANIFEST"
 BRIDGE=$(find "$APP/Sources" -name Bridge.swift)
 sed -i.bak 's/createAppSession(DeviceTestApp())/createAppSession(DelegateApp())/' "$BRIDGE" && rm "$BRIDGE.bak"
 grep -rq "createAppSession(DelegateApp())" "$APP/Sources"

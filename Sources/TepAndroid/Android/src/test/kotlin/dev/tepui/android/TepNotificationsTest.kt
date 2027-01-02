@@ -134,8 +134,12 @@ class TepNotificationsTest {
         info.requestedPermissions = arrayOf(android.Manifest.permission.POST_NOTIFICATIONS)
         assertEquals("notDetermined", TepNotifications.access(context))
         perform("""{ "action": "ask" }""") { questions += 1 }
+        // The question pauses the app. That is no answer yet.
+        TepNotifications.tellAccess(context)
+        assertEquals(1 to listOf("denied", "notDetermined"), questions to accesses)
+        TepNotifications.asked(context)
         perform("""{ "action": "ask" }""") { questions += 1 }
-        assertEquals(1 to listOf("denied", "denied"), questions to accesses)
+        assertEquals(1 to listOf("denied", "notDetermined", "denied", "denied"), questions to accesses)
         perform("""{ "action": "show", "notification": ${content("a")} }""")
         assertNull(shown("a"))
     }

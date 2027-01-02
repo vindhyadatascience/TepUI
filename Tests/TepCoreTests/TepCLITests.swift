@@ -796,7 +796,11 @@ struct TepCLITests {
         #expect(project.name?.isEmpty == false)
 
         #expect(throws: TepAndroidProject.AddError.self) { try add(["Two"]) }
+        #expect(!manifest.contains("POST_NOTIFICATIONS"))
+        try Data("import UserNotifications\n".utf8).write(to: root.appendingPathComponent("Sources/NotesUI/Reminders.swift"))
         try add(["Two"], force: true)
+        let notifying = try String(contentsOf: main.appendingPathComponent("AndroidManifest.xml"), encoding: .utf8)
+        #expect(notifying.contains("INTERNET\" />\n    <!-- To show") && notifying.contains("RECEIVE_BOOT_COMPLETED\" />\n    <application"))
     }
 
     @Test("A release build for Android is signed with the key given, whose password is in no command")
