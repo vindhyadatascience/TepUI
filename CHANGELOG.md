@@ -6,6 +6,9 @@ TepUI's own, and says so here; a patch version (0.1.1) doesn't. The names and si
 ## Not released yet
 
 - New: `import CryptoKit` works off Apple platforms, with the product and the trait `CryptoKit`, which bring Apple's swift-crypto. Without the trait nothing is downloaded.
+- New: `import UserNotifications` works on Android and Linux for [local notifications](docs/AppleFrameworks.md#notifications).
+- Fixed: on Android, a `NavigationSplitView` with three columns never showed the third in windows between 600 and 840 dp wide.
+- Android: menus close with Escape at once, files dropped from other apps are copied without stopping the app, and an app can have an activity class of its own for its other windows (`secondaryWindowActivityClass`).
 
 ## 0.1.2 (2027-01-02)
 

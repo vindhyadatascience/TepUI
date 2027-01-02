@@ -190,13 +190,32 @@ for the Secure Enclave: `SecureEnclave.isAvailable` is `false`.
 
 | Apple | Shared code | Android | Windows | Linux |
 | --- | --- | --- | --- | --- |
-| **UserNotifications**, local | service with allow, schedule and cancel | `NotificationManager`; needs permission from Android 13 | `AppNotificationManager` | `GNotification` |
-| **UserNotifications**, push | the same service passes your server a token | Firebase Cloud Messaging | Windows Push Notification Services | leave out |
+| **UserNotifications**, local | TepUI's stand-in ([below](#notifications)) | same | not yet: the answer to the question is no | same |
+| **UserNotifications**, push | a service passes your server a token | Firebase Cloud Messaging | Windows Push Notification Services | leave out |
 | **WidgetKit**, **ActivityKit** | share the models only | Jetpack Glance, in Kotlin | leave out at first | leave out |
 | **AppIntents** | plain functions that the intent calls | app shortcuts | leave out | leave out |
 | **TipKit** | TepUI's stand-in ([below](#tips)) | same | same | same |
 | **BackgroundTasks** | service | WorkManager | leave out at first | leave out |
 | **CoreSpotlight**, **Handoff** | leave out | | | |
+
+#### Notifications
+
+`import UserNotifications` covers local notifications: asking, showing, planning by time or calendar, categories with buttons
+and text fields, and the delegate that hears of them. Triggers by place, attachments and push messages are missing.
+
+- **Android** needs two lines in the app's `AndroidManifest.xml`. `tepui adopt` and `tepui add android` write them for an app
+  that imports the module; without the first one the answer is no.
+
+  ```xml
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  ```
+
+  Planned ones come also without the app. Android may then be some minutes late to save power, unless the app has the right to
+  exact alarms. The app hears of a button pressed without it when it next starts. A drawable named `tepui_notification` in
+  the app replaces the icon in the status bar. Android has no numbers on app icons for `setBadgeCount` to set.
+- **Linux** has no service that plans, so they come while the app runs. Those missed meanwhile show when it starts. Desktops
+  offer no text field in a notification, and don't tell that one was closed.
 
 ### Data and servers
 
@@ -511,7 +530,7 @@ device, so your code has a condition around them already. Put `#if os(iOS)` or t
 
 These products let the import stay as it is: `SwiftUI`, `Combine`, `Charts`, `PhotosUI`, `AVKit`,
 `UniformTypeIdentifiers`, `OSLog`, `os`, `CoreGraphics`, `CoreTransferable`, `Accessibility`, `StoreKit` (`requestReview`
-only), `CoreLocation` (coordinates and distances), `CoreMedia` (`CMTime`), `TipKit`, `MapKit` (maps, not search), `CryptoKit` and `SwiftData`. `TepWebKit`, `TepUIKit` and `TepAppKit` have names of their own.
+only), `CoreLocation` (coordinates and distances), `CoreMedia` (`CMTime`), `TipKit`, `MapKit` (maps, not search), `CryptoKit`, `UserNotifications` (local ones) and `SwiftData`. `TepWebKit`, `TepUIKit` and `TepAppKit` have names of their own.
 [Getting Started](GettingStarted.md#3-choosing-your-import-strategy) shows how to add them.
 
 The `Charts` stand-in draws bars, lines, areas, points, rules, rectangles and sectors, with stacks, axis marks, scales,
