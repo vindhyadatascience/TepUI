@@ -84,6 +84,12 @@ typedef uint8_t *(*tepui_android_picture_drawer_t)(
     uint64_t session_id, double width, double height, double scale, int32_t *pixel_width, int32_t *pixel_height);
 void tepui_android_set_picture_drawer(tepui_android_picture_drawer_t drawer);
 
+/// Keeps one secret of the app, for the `Security` module. `writes`: keeps `secret`, or deletes the old one if it is NULL.
+/// Answers NULL if that failed, else a 1 and the secret, or a 0 if there is none, in memory that the caller frees with
+/// `free`. Called on any thread.
+typedef uint8_t *(*tepui_android_secret_keeper_t)(int32_t writes, const uint8_t *secret, int32_t length, int32_t *answer_length);
+void tepui_android_set_secret_keeper(tepui_android_secret_keeper_t keeper);
+
 /// Tears down the Swift reconciler session and frees associated native resources.
 void tepui_android_destroy_session(uint64_t session_id);
 

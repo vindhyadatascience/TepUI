@@ -6,6 +6,7 @@
     public static java.lang.String readClipboard(int);
     public static byte[] drawPicture(long, double, double, double);
     public static byte[] measureText(byte[]);
+    public static byte[] keepSecret(boolean, byte[]);
 }
 -keep class dev.tepui.android.TepJniBridge$Companion {
     native <methods>;

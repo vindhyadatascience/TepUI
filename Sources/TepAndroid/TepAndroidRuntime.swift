@@ -632,6 +632,11 @@ public func tepui_android_set_picture_drawer(_ drawer: TepAndroidPictureDrawer?)
     _ = TepUIThread.withUIThread { TepAndroidSessionRegistry.shared.pictureDrawer = drawer }
 }
 
+@_cdecl("tepui_android_set_secret_keeper")
+public func tepui_android_set_secret_keeper(_ keeper: TepAndroidSecretKeeper?) {
+    TepPlatformSecrets.store = keeper.map(AndroidSecrets.init)
+}
+
 @_cdecl("tepui_android_destroy_session")
 public func tepui_android_destroy_session(_ sessionID: UInt64) {
     _ = TepUIThread.withUIThread {

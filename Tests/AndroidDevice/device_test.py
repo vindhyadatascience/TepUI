@@ -2343,6 +2343,18 @@ def screens_of_the_second_half():
     tap("Forget")
     expect("a planned one can be taken back", "planned 0")
 
+    show("secrets", "secret none")
+    tap("Keep")
+    expect("a secret is kept from another thread", "secret status 0")
+    end_in_background()
+    start()
+    show("secrets", "secret .*")
+    expect("it is there after the app ended", "secret a token")
+    tap("Delete")
+    expect("and can be deleted", "secret status 0")
+    tap("Look")
+    expect("then there is none", "secret none")
+
     show("windowTabs", "shows Ape of Ape Bee Cat")
     carry("Ape", "Cat")
     expect("a window's tab is moved by holding it", "shows Ape of Bee Cat Ape")

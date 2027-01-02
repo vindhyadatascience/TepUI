@@ -13,7 +13,7 @@ if ! grep -q TepBlocks "$APP/Package.swift"; then # with the first target
     mv "$APP/Package.new" "$APP/Package.swift"
 fi
 # As docs/GettingStarted.md says.
-for NAME in TipKit MapKit Charts UserNotifications; do
+for NAME in TipKit MapKit Charts UserNotifications Security; do
     grep -q "Tep$NAME" "$APP/Package.swift" || sed -i.bak -e 's/^\( *\)\.product(name: "TepPhotosUI"\(.*\)$/&\
 \1.product(name: "Tep'$NAME'"\2/' -e 's/^\( *\)"-module-alias", "PhotosUI=TepPhotosUI",$/&\
 \1"-module-alias", "'$NAME'=Tep'$NAME'",/' "$APP/Package.swift"

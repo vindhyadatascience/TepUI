@@ -178,6 +178,7 @@ typedef void (*tepui_prepare_window_fn)(const char *, const char *, int32_t, dou
 typedef void (*tepui_set_clipboard_reader_fn)(tepui_android_clipboard_reader_t);
 typedef void (*tepui_set_text_measurer_fn)(tepui_android_text_measurer_t);
 typedef void (*tepui_set_picture_drawer_fn)(tepui_android_picture_drawer_t);
+typedef void (*tepui_set_secret_keeper_fn)(tepui_android_secret_keeper_t);
 typedef void (*tepui_destroy_session_fn)(uint64_t);
 typedef void (*tepui_set_wakeup_callback_fn)(tepui_android_wakeup_callback_t, void *);
 typedef char *(*tepui_deliver_open_url_fn)(uint64_t, const char *);
@@ -211,6 +212,7 @@ static jclass g_tepui_bridge_class = NULL;
 static jmethodID g_tepui_read_clipboard = NULL;
 static jmethodID g_tepui_draw_picture = NULL;
 static jmethodID g_tepui_measure_text = NULL;
+static jmethodID g_tepui_keep_secret = NULL;
 static pthread_mutex_t g_tepui_jni_open_url_mutex = PTHREAD_MUTEX_INITIALIZER;
 static jobject g_tepui_open_url_listener = NULL;
 static jmethodID g_tepui_open_url_method = NULL;
@@ -444,6 +446,62 @@ static void tepui_connect_text_measurer(JNIEnv *env, jclass bridge) {
     set_measurer(tepui_measure_text);
 }
 
+/* Apps call this from any thread. One that Java doesn't know has to leave it again. */
+static uint8_t *tepui_keep_secret(int32_t writes, const uint8_t *secret, int32_t length, int32_t *answer_length) {
+    JavaVM *vm = g_tepui_jvm;
+    JNIEnv *env = NULL;
+    if (!vm) {
+        return NULL;
+    }
+    int did_attach = 0;
+    if ((*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) {
+        if ((*vm)->AttachCurrentThread(vm, &env, NULL) != JNI_OK || !env) {
+            return NULL;
+        }
+        did_attach = 1;
+    }
+    uint8_t *result = NULL;
+    jbyteArray given = NULL;
+    if (secret && (given = (*env)->NewByteArray(env, length))) {
+        (*env)->SetByteArrayRegion(env, given, 0, length, (const jbyte *)secret);
+    }
+    if (given || !secret) {
+        jbyteArray answer = (jbyteArray)(*env)->CallStaticObjectMethod(
+            env, g_tepui_bridge_class, g_tepui_keep_secret, writes ? JNI_TRUE : JNI_FALSE, given);
+        if (answer && !(*env)->ExceptionCheck(env)) {
+            *answer_length = (*env)->GetArrayLength(env, answer);
+            if ((result = malloc((size_t)*answer_length))) {
+                (*env)->GetByteArrayRegion(env, answer, 0, *answer_length, (jbyte *)result);
+            }
+        }
+        if (answer) {
+            (*env)->DeleteLocalRef(env, answer);
+        }
+    }
+    (*env)->ExceptionClear(env);
+    if (given) {
+        (*env)->DeleteLocalRef(env, given);
+    }
+    if (did_attach) {
+        (*vm)->DetachCurrentThread(vm);
+    }
+    return result;
+}
+
+static void tepui_connect_secrets(JNIEnv *env, jclass bridge) {
+    tepui_set_secret_keeper_fn set_keeper =
+        (tepui_set_secret_keeper_fn)dlsym(g_app_lib_handle, "tepui_android_set_secret_keeper");
+    if (!set_keeper || !g_tepui_bridge_class) {
+        return;
+    }
+    g_tepui_keep_secret = (*env)->GetStaticMethodID(env, bridge, "keepSecret", "(Z[B)[B");
+    if (!g_tepui_keep_secret) {
+        (*env)->ExceptionClear(env);
+        return;
+    }
+    set_keeper(tepui_keep_secret);
+}
+
 /* The bytes are the width and the height, 4 bytes each with the lowest first, and then the pixels. */
 static uint8_t *tepui_draw_picture(
     uint64_t session_id, double width, double height, double scale, int32_t *pixel_width, int32_t *pixel_height
@@ -512,6 +570,7 @@ Java_dev_tepui_android_TepJniBridge_nativeBindAppLibrary(
         tepui_connect_clipboard(env, clazz);
         tepui_connect_pictures(env, clazz);
         tepui_connect_text_measurer(env, clazz);
+        tepui_connect_secrets(env, clazz);
     }
     return ok ? JNI_TRUE : JNI_FALSE;
 }

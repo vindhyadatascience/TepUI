@@ -181,6 +181,22 @@ class TepJniBridge(
         fun measureText(text: ByteArray): ByteArray? =
             appContext?.let { TepCanvasText.measure(it, String(text, Charsets.UTF_8)).toByteArray(Charsets.UTF_8) }
 
+        /**
+         * Called by `tepui_jni.c` on any thread. Answers `null` if it failed, else a 1 and the secret, or a 0 if there is none.
+         * [writes] keeps [secret], or deletes what was kept.
+         */
+        @JvmStatic
+        fun keepSecret(writes: Boolean, secret: ByteArray?): ByteArray? {
+            val context = appContext ?: return null
+            return try {
+                if (writes) TepSecrets.write(context, secret)
+                (if (writes) null else TepSecrets.read(context))?.let { byteArrayOf(1) + it } ?: byteArrayOf(0)
+            } catch (error: Exception) {
+                android.util.Log.e("TepUI", "The app's secrets can't be ${if (writes) "written" else "read"}", error)
+                null
+            }
+        }
+
         /** Called by `tepui_jni.c`, for `ImageRenderer`: the size and the pixels of what the session shows. */
         @JvmStatic
         fun drawPicture(sessionId: Long, width: Double, height: Double, scale: Double): ByteArray? {
