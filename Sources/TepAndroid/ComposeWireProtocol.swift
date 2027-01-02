@@ -465,6 +465,7 @@ package struct WireMutationOp: Codable, Equatable, Sendable {
     /// For `share`, the paths of the files.
     public var shared: [String]?
     public var sound: WireSound?
+    public var notification: WireNotificationCommand?
     /// For `dragBegins`; absent for a picture of the view itself.
     public var dragPicture: WireDragPicture?
 }
@@ -520,6 +521,12 @@ package struct WireInboundEvent: Codable, Equatable, Sendable {
         case filesChosen
         /// The sound whose id is in `handle` is over; `boolValue`: it could be played.
         case soundFinished
+        /// `textValue`: whether the app may show notifications; `boolValue`: whether the person looks at the app.
+        case notificationAccess
+        /// The notification whose id is in `textValue` is due while the app is active.
+        case notificationDue
+        /// `textValues`: its id, then what was typed, if anything; `button`: the action. `boolValue`: it was closed.
+        case notificationAnswer
         /// Foldable display hinge update (`textValue` = posture, `startX` = hingeStartDp, `x` = hingeEndDp).
         case foldingFeature
         /// The angle of the device's hinge in degrees, in `doubleValue`.
@@ -645,6 +652,16 @@ package extension ComposeBackend {
             fileDialogs?.answer(event.handle, files: event.files, error: event.textValue)
         case .soundFinished:
             TepPlatformSounds.finished(event.handle, isWhole: event.boolValue ?? true)
+        case .notificationAccess:
+            (TepPlatformNotifications.host as? AndroidNotifications)?.hostTells(
+                access: event.textValue.flatMap(TepNotificationAccess.init(rawValue:)) ?? .denied, isActive: event.boolValue ?? true
+            )
+        case .notificationDue:
+            if let id = event.textValue { TepPlatformNotifications.send(.due(id)) }
+        case .notificationAnswer:
+            guard let id = event.textValues?.first else { return }
+            let text = event.textValues?.dropFirst().first
+            TepPlatformNotifications.send(event.boolValue == true ? .dismissed(id) : .answered(id, action: event.button, text: text))
         case .click:
             dispatchClick(handle: handle)
         case .boolChanged:

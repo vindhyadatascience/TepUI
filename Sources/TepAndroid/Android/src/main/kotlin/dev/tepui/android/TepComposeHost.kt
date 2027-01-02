@@ -496,11 +496,13 @@ fun TepComposeHost(
         onDispose { }
     }
     val showFiles = rememberTepFileDialogs(store, bridge)
+    val askForNotifications = rememberTepNotifications(bridge)
     DisposableEffect(store, hostContext) {
         store.onHostCommand = {
             when (it) {
                 is TepHostCommand.RequestFiles -> showFiles(it.request)
                 is TepHostCommand.Sound -> TepSounds.perform(hostContext, it.request, bridge::onSoundFinished)
+                is TepHostCommand.Notify -> TepNotifications.perform(hostContext, it.command, askForNotifications)
                 else -> it.run(hostContext)
             }
         }

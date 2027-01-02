@@ -40,6 +40,7 @@ package enum ComposeMutation: Equatable, Sendable {
     /// For a screen reader to say.
     case announce(String)
     case sound(TepSoundRequest)
+    case notification(WireNotificationCommand)
     case finish
     /// Brings the window forward.
     case present
@@ -243,6 +244,8 @@ package final class ComposeBackend: TepBackend {
     func announce(_ text: String) { pendingMutations.append(.announce(text)) }
 
     func sound(_ request: TepSoundRequest) { pendingMutations.append(.sound(request)) }
+
+    func notification(_ command: WireNotificationCommand) { pendingMutations.append(.notification(command)) }
 
     /// Has the host close the app's window.
     func finish() { pendingMutations.append(.finish) }

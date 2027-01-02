@@ -206,6 +206,12 @@ public final class TepAndroidSessionRegistry {
             if notification == .announcement, let text = argument as? String { _ = self?.send { $0.announce(text) } }
         }
         TepPlatformSounds.perform = { [weak self] request in self?.send { $0.sound(request) } ?? false }
+        if TepPlatformNotifications.host == nil {
+            let access = ProcessInfo.processInfo.environment["TEPUI_NOTIFICATIONS"].flatMap(TepNotificationAccess.init(rawValue:))
+            TepPlatformNotifications.host = AndroidNotifications(access: access ?? .denied) { [weak self] command in
+                _ = self?.send { $0.notification(command) }
+            }
+        }
         if TepPlatformScreen.onKeepsOnChanged == nil {
             TepPlatformScreen.onKeepsOnChanged = { [weak self] keepsOn in
                 guard let self else { return }

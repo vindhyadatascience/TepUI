@@ -103,7 +103,7 @@ class TepComposeConformanceTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private open class RecordingBridge : TepEventBridge {
+    internal open class RecordingBridge : TepEventBridge {
         val clicks = mutableListOf<Long>()
         val boolChanges = mutableListOf<Pair<Long, Boolean>>()
         val textChanges = mutableListOf<Pair<Long, String>>()

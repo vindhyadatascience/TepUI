@@ -320,6 +320,7 @@ abstract class TepActivity : ComponentActivity() {
     }
 
     private fun openLink(intent: Intent) {
+        if (TepNotifications.open(intent)) return
         val link = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW } ?: return
         val bridge = session.bridge ?: return
         when (link.scheme) {

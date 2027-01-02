@@ -16,6 +16,7 @@ import android.provider.Settings
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.View
+import org.json.JSONObject
 
 /** Something the app asks of the system rather than of a widget. */
 sealed interface TepHostCommand {
@@ -30,6 +31,7 @@ sealed interface TepHostCommand {
     data class Vibrate(val kind: String) : TepHostCommand
     data class Announce(val text: String) : TepHostCommand
     data class Sound(val request: TepSoundRequest) : TepHostCommand
+    data class Notify(val command: JSONObject) : TepHostCommand
     data object Finish : TepHostCommand
     data object Present : TepHostCommand
 }
@@ -111,7 +113,7 @@ internal fun TepHostCommand.run(context: Context) {
             if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(chooser)
         }
-        is TepHostCommand.RequestFiles, is TepHostCommand.Sound -> Unit // The host does these, as they have an answer.
+        is TepHostCommand.RequestFiles, is TepHostCommand.Sound, is TepHostCommand.Notify -> Unit // The host does these, as they have an answer.
         is TepHostCommand.OpenWindow -> (context.findActivity() as? TepActivity)?.openWindow(sceneId, payload, isNew)
         // Android would rather have regions that say what changes in them, but an app that posts a text has none.
         is TepHostCommand.Announce -> @Suppress("DEPRECATION") context.findActivity()?.window?.decorView?.announceForAccessibility(text)

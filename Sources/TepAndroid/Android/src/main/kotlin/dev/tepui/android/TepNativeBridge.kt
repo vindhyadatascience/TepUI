@@ -72,6 +72,10 @@ interface TepEventBridge {
     /** The answer to a [TepFileRequest]; without files or an error, the person cancelled. */
     fun onFilesChosen(id: Long, files: List<TepChosenFile>, error: String? = null) {}
     fun onSoundFinished(id: Long, isWhole: Boolean) {}
+    /** [access] as in `TepNotificationAccess`. */
+    fun onNotificationAccess(access: String, isAppActive: Boolean) {}
+    fun onNotificationDue(id: String) {}
+    fun onNotificationAnswer(answer: TepNotificationAnswer) {}
     /** There is a window now to draw the pictures in that Swift wanted before. */
     fun onPicturesPossible() {}
     /** Sends a message from a view of [TepNativeViewRegistry] to `nativeViewSent` of the Swift view. */
@@ -252,6 +256,7 @@ class TepJniBridge(
                 // Best first; TepUI picks its translations by these.
                 val languages = appCtx.resources.configuration.locales.toLanguageTags()
                 set("LANGUAGE", languages.replace(',', ':'))
+                set("TEPUI_NOTIFICATIONS", TepNotifications.access(appCtx))
             }
             return resourcesDir
         }
@@ -633,6 +638,16 @@ class TepJniBridge(
     override fun onSoundFinished(id: Long, isWhole: Boolean) {
         sendEvent(JSONObject().put("type", "soundFinished").put("handle", id).put("boolValue", isWhole))
     }
+
+    override fun onNotificationAccess(access: String, isAppActive: Boolean) =
+        sendEvent(JSONObject().put("type", "notificationAccess").put("handle", 0L).put("textValue", access).put("boolValue", isAppActive))
+
+    override fun onNotificationDue(id: String) = sendEvent(JSONObject().put("type", "notificationDue").put("handle", 0L).put("textValue", id))
+
+    override fun onNotificationAnswer(answer: TepNotificationAnswer) = sendEvent(
+        JSONObject().put("type", "notificationAnswer").put("handle", 0L).put("textValues", JSONArray(listOfNotNull(answer.id, answer.text)))
+            .put("button", answer.action).put("boolValue", answer.isDismissed),
+    )
 
     override fun onPicturesPossible() = sendEvent(JSONObject().put("type", "picturesPossible").put("handle", 0L))
 
