@@ -275,7 +275,7 @@ public struct TepAndroidProject: Equatable, Sendable {
         }
 
         dependencies {
-            implementation("dev.tepui:tepui-android:0.1.0")
+            implementation("dev.tepui:tepui-android:0.1.1")
         }
         """
         let label = [("&", "&amp;"), ("<", "&lt;"), ("\"", "&quot;"), ("'", "\\'")]

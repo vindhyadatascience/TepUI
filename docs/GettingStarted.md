@@ -50,7 +50,7 @@ Add `TepUI` as a package dependency:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/vindhyadatascience/TepUI.git", .upToNextMinor(from: "0.1.0")),
+    .package(url: "https://github.com/vindhyadatascience/TepUI.git", .upToNextMinor(from: "0.1.1")),
 ]
 ```
 

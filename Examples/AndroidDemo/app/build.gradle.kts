@@ -67,7 +67,7 @@ android {
 }
 
 dependencies {
-    implementation("dev.tepui:tepui-android:0.1.0")
+    implementation("dev.tepui:tepui-android:0.1.1")
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
     implementation(platform("androidx.compose:compose-bom:2025.07.00"))
