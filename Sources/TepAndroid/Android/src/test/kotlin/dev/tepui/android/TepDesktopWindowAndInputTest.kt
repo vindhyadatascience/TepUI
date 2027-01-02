@@ -486,4 +486,66 @@ class TepDesktopWindowAndInputTest {
             searchNode.boundsInRoot.left >= formItemNode.boundsInRoot.left - 32f,
         )
     }
+
+    private class CustomSecondaryWindowActivity : TepWindowActivity()
+
+    @Test
+    fun multiWindowLauncherTargetsCustomSecondaryActivityClass() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val intent = TepMultiWindowLauncher.intent(
+            context = activity,
+            library = "DemoLib",
+            factory = "demo_create",
+            sceneId = "main",
+            value = null,
+            isNew = true,
+            activityClass = CustomSecondaryWindowActivity::class.java,
+        )
+        assertEquals(CustomSecondaryWindowActivity::class.java.name, intent.component?.className)
+        assertEquals("main" to null, TepMultiWindowLauncher.scene(intent))
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    @Config(qualifiers = "w1280dp-h800dp")
+    fun menuDropdownDismissesImmediatelyOnEscape() {
+        val store = TepStore()
+        val bridge = object : TepEventBridge {
+            override fun onClick(handle: Long) {}
+            override fun onBoolChanged(handle: Long, value: Boolean) {}
+            override fun onTextChanged(handle: Long, value: String) {}
+            override fun onDoubleChanged(handle: Long, value: Double) {}
+            override fun onSelectionChanged(handle: Long, index: Int) {}
+            override fun onFocusChanged(handle: Long, isFocused: Boolean) {}
+        }
+
+        store.applyMutationBatchJson(
+            """
+            {
+              "abiVersion": 1,
+              "mutations": [
+                { "op": "create", "handle": 1, "widget": { "kind": "menu", "title": "Actions" } },
+                { "op": "create", "handle": 2, "widget": { "kind": "button", "title": "Export CSV" } },
+                { "op": "setChildren", "handle": 1, "children": [2] },
+                { "op": "setRoot", "handle": 1 }
+              ]
+            }
+            """.trimIndent(),
+        )
+
+        composeRule.setContent {
+            TepComposeHost(store = store, bridge = bridge)
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Actions").performTouchInput { down(center); up() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Export CSV").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Export CSV").performKeyInput {
+            pressKey(androidx.compose.ui.input.key.Key.Escape)
+        }
+        composeRule.waitForIdle()
+        assertEquals(0, composeRule.onAllNodes(androidx.compose.ui.test.hasText("Export CSV")).fetchSemanticsNodes().size)
+    }
 }

@@ -1520,7 +1520,9 @@ internal fun TepRenderNode(
                                 TepTitle(node)
                                 TepSupporting { Text(currentLabel) }
                             }
-                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, content = options)
+                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                TepFocusableMenuContent(onDismiss = { expanded = false }, content = options)
+                            }
                         }
                     } else if (LocalTepInHorizontalRow.current && node.widthDp == null && node.maxWidthDp == null && !node.fillMaxWidth) {
                         // Beside other views a field would leave them no room.
@@ -1537,7 +1539,9 @@ internal fun TepRenderNode(
                                 Text(currentLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
                             }
-                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, content = options)
+                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                TepFocusableMenuContent(onDismiss = { expanded = false }, content = options)
+                            }
                         }
                     } else ExposedDropdownMenuBox(
                         expanded = expanded,
@@ -2018,13 +2022,15 @@ internal fun TepRenderNode(
                     expanded = expanded,
                     onDismissRequest = { expanded = false },
                 ) {
-                    CompositionLocalProvider(LocalTepTitleMenu provides null) {
-                        TepMenuItems(
-                            itemHandles = rawItems,
-                            store = store,
-                            bridge = bridge,
-                            onDismiss = { expanded = false },
-                        )
+                    TepFocusableMenuContent(onDismiss = { expanded = false }) {
+                        CompositionLocalProvider(LocalTepTitleMenu provides null) {
+                            TepMenuItems(
+                                itemHandles = rawItems,
+                                store = store,
+                                bridge = bridge,
+                                onDismiss = { expanded = false },
+                            )
+                        }
                     }
                 }
             }
@@ -4501,21 +4507,23 @@ private fun TepTableNode(
                         onDismissRequest = { showColumnsMenu = false },
                         offset = headerMenuOffset,
                     ) {
-                        node.tableColumnIDs.forEachIndexed { idx, colId ->
-                            val colTitle = node.tableColumnTitles.getOrNull(idx) ?: colId
-                            val isShown = node.tableColumnShown.getOrNull(idx) ?: true
-                            DropdownMenuItem(
-                                text = { Text(colTitle) },
-                                leadingIcon = {
-                                    if (isShown) {
-                                        Icon(Icons.Rounded.Check, contentDescription = "Visible")
-                                    }
-                                },
-                                onClick = {
-                                    showColumnsMenu = false
-                                    bridge.onTextChanged(handle, "column:$colId")
-                                },
-                            )
+                        TepFocusableMenuContent(onDismiss = { showColumnsMenu = false }) {
+                            node.tableColumnIDs.forEachIndexed { idx, colId ->
+                                val colTitle = node.tableColumnTitles.getOrNull(idx) ?: colId
+                                val isShown = node.tableColumnShown.getOrNull(idx) ?: true
+                                DropdownMenuItem(
+                                    text = { Text(colTitle) },
+                                    leadingIcon = {
+                                        if (isShown) {
+                                            Icon(Icons.Rounded.Check, contentDescription = "Visible")
+                                        }
+                                    },
+                                    onClick = {
+                                        showColumnsMenu = false
+                                        bridge.onTextChanged(handle, "column:$colId")
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -4853,21 +4861,7 @@ private fun TepWindowTabsHost(
                                     val items = menu?.let { store.nodes[it]?.children?.drop(1) }.orEmpty()
                                     if (menuShown == tab.key && windowTabs.menuOf == tab.key && items.isNotEmpty()) {
                                         DropdownMenu(expanded = true, onDismissRequest = { menuShown = null }) {
-                                            val menuFocus = remember(tab.key) { FocusRequester() }
-                                            LaunchedEffect(tab.key) { runCatching { menuFocus.requestFocus() } }
-                                            Column(
-                                                modifier = Modifier
-                                                    .focusRequester(menuFocus)
-                                                    .focusable()
-                                                    .onPreviewKeyEvent { keyEvent ->
-                                                        if (keyEvent.type == KeyEventType.KeyDown && keyEvent.key == Key.Escape) {
-                                                            menuShown = null
-                                                            true
-                                                        } else {
-                                                            false
-                                                        }
-                                                    },
-                                            ) {
+                                            TepFocusableMenuContent(key = tab.key, onDismiss = { menuShown = null }) {
                                                 TepMenuItems(itemHandles = items, store = store, bridge = bridge, onDismiss = { menuShown = null })
                                             }
                                         }
@@ -7337,14 +7331,40 @@ private fun TepCommandMenuBarItem(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            TepMenuItems(
-                itemHandles = node.children,
-                store = store,
-                bridge = bridge,
-                onDismiss = { expanded = false },
-            )
+            TepFocusableMenuContent(onDismiss = { expanded = false }) {
+                TepMenuItems(
+                    itemHandles = node.children,
+                    store = store,
+                    bridge = bridge,
+                    onDismiss = { expanded = false },
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun TepFocusableMenuContent(
+    key: Any = Unit,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val menuFocus = remember(key) { FocusRequester() }
+    LaunchedEffect(key) { runCatching { menuFocus.requestFocus() } }
+    Column(
+        modifier = Modifier
+            .focusRequester(menuFocus)
+            .focusable()
+            .onPreviewKeyEvent { keyEvent ->
+                if (keyEvent.type == KeyEventType.KeyDown && keyEvent.key == Key.Escape) {
+                    onDismiss()
+                    true
+                } else {
+                    false
+                }
+            },
+        content = content,
+    )
 }
 
 @Composable
@@ -8487,7 +8507,9 @@ private fun TepContextMenu(node: TepWidgetNode, store: TepStore, bridge: TepEven
     ) {
         content()
         DropdownMenu(expanded = expanded && hasMenu && menuItems.isNotEmpty(), onDismissRequest = { expanded = false }, offset = menuOffset) {
-            TepMenuItems(itemHandles = menuItems, store = store, bridge = bridge, onDismiss = { expanded = false })
+            TepFocusableMenuContent(onDismiss = { expanded = false }) {
+                TepMenuItems(itemHandles = menuItems, store = store, bridge = bridge, onDismiss = { expanded = false })
+            }
         }
     }
 }
@@ -8560,7 +8582,8 @@ internal fun tepDragAndDrop(node: TepWidgetNode, handle: Long, store: TepStore, 
             dropSize.value = it.size
         }
         val view = LocalView.current
-        val dropTarget = remember(handle, context) {
+        val dropScope = rememberCoroutineScope()
+        val dropTarget = remember(handle, context, dropScope) {
             object : DragAndDropTarget {
                 private var last = Offset.Unspecified
 
@@ -8591,16 +8614,14 @@ internal fun tepDragAndDrop(node: TepWidgetNode, handle: Long, store: TepStore, 
                 override fun onDrop(event: DragAndDropEvent) = store.dropRoot?.drop(event, view) { take(event) } ?: take(event)
 
                 private fun take(event: DragAndDropEvent): Boolean {
-                    val items = extractDroppedItems(context, event)
-                    if (items.isEmpty()) return false
                     val drop = event.toAndroidDragEvent()
                     val origin = dropOrigin.value
-                    bridge.onDropAt(
-                        handle, items,
-                        ((drop.x - origin.x) / dropDensity).toDouble(), ((drop.y - origin.y) / dropDensity).toDouble(),
-                    )
-                    bridge.onHoverChanged(handle, false)
-                    return true
+                    val dropX = ((drop.x - origin.x) / dropDensity).toDouble()
+                    val dropY = ((drop.y - origin.y) / dropDensity).toDouble()
+                    return deliverDroppedItems(context, dropScope, event) { items ->
+                        bridge.onDropAt(handle, items, dropX, dropY)
+                        bridge.onHoverChanged(handle, false)
+                    }
                 }
             }
         }

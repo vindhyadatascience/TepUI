@@ -951,9 +951,11 @@ class TepStoreTest {
         assertEquals(0, computeTableNextFocusIndex(998, 1000, "home"))
         assertEquals(-1, computeTableNextFocusIndex(0, 0, "down"))
 
-        // Adaptive TabView chrome breakpoints (phone <600, tablet 600..<1360, desktop >=1360)
+        // Adaptive TabView chrome breakpoints (phone <600, tablet 600..<1360, desktop >=1360, or >=840 with a sidebar)
         assertEquals(TepTabChromeMode.BottomBar, resolveTabChromeMode(360f, "automatic"))
         assertEquals(TepTabChromeMode.NavigationRail, resolveTabChromeMode(860f, "automatic"))
+        assertEquals(TepTabChromeMode.NavigationRail, resolveTabChromeMode(839f, "automatic", prefersSidebar = true))
+        assertEquals(TepTabChromeMode.PermanentDrawer, resolveTabChromeMode(840f, "automatic", prefersSidebar = true))
         assertEquals(TepTabChromeMode.PermanentDrawer, resolveTabChromeMode(1360f, "automatic"))
         assertEquals(TepTabChromeMode.BottomBar, resolveTabChromeMode(1440f, "tabBarOnly"))
     }

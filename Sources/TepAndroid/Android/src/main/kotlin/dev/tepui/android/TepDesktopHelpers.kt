@@ -76,7 +76,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -932,6 +935,69 @@ internal class TepDropRoot(private val store: TepStore, target: DragAndDropTarge
     }
 }
 
+private sealed interface TepPendingDropEntry {
+    data class Plain(val value: String) : TepPendingDropEntry
+    data class ContentUri(val uri: Uri) : TepPendingDropEntry
+}
+
+/**
+ * Extracts dropped payloads without blocking the main thread on `content://` I/O.
+ * Plain-text and non-content drops complete synchronously; cross-window `content://` drops acquire
+ * `DragAndDropPermissions` synchronously on the main thread, stream into the app cache on
+ * `Dispatchers.IO`, release permissions in `finally`, and invoke [onReady] on `Dispatchers.Main`.
+ */
+internal fun deliverDroppedItems(
+    context: Context,
+    scope: CoroutineScope,
+    event: DragAndDropEvent,
+    onReady: (List<String>) -> Unit,
+): Boolean {
+    val androidEvent = event.toAndroidDragEvent()
+    val clipData = androidEvent.clipData ?: return false
+    var hasContentUri = false
+    val entries = buildList<TepPendingDropEntry>(clipData.itemCount) {
+        for (i in 0 until clipData.itemCount) {
+            val item = clipData.getItemAt(i)
+            val uri = item.uri
+            if (uri != null && uri.scheme == "content") {
+                hasContentUri = true
+                add(TepPendingDropEntry.ContentUri(uri))
+            } else {
+                val value = item.text?.toString() ?: uri?.toString()
+                // Another app could name a private file of this one in a text.
+                if (!value.isNullOrEmpty() && !value.trim().startsWith("file:", ignoreCase = true)) {
+                    add(TepPendingDropEntry.Plain(value))
+                }
+            }
+        }
+    }
+    if (entries.isEmpty()) return false
+    if (!hasContentUri) {
+        onReady(entries.mapNotNull { (it as? TepPendingDropEntry.Plain)?.value })
+        return true
+    }
+    val appContext = context.applicationContext
+    val permissions = context.findActivity()?.requestDragAndDropPermissions(androidEvent)
+    scope.launch(Dispatchers.IO) {
+        val resolved = try {
+            entries.map { entry ->
+                when (entry) {
+                    is TepPendingDropEntry.Plain -> entry.value
+                    is TepPendingDropEntry.ContentUri -> copyContentUriToCache(appContext, entry.uri) ?: entry.uri.toString()
+                }
+            }
+        } finally {
+            permissions?.release()
+        }
+        if (resolved.isNotEmpty()) {
+            withContext(Dispatchers.Main) {
+                onReady(resolved)
+            }
+        }
+    }
+    return true
+}
+
 /**
  * Extracts dropped plain text and cross-window `content://` URI payloads, requesting temporary
  * `DragAndDropPermissions` from the host [Activity] and streaming any `content://` URI into a
@@ -967,19 +1033,29 @@ internal fun extractDroppedItems(
 private var hasCleanedDrops = false
 
 internal fun copyContentUriToCache(context: Context, uri: Uri): String? {
+    var outDir: File? = null
     return runCatching {
         // A folder for each, so that the file keeps its name. The first drop after a start deletes those of earlier times.
         val drops = File(context.cacheDir, "tepui-drops")
         if (!hasCleanedDrops) drops.deleteRecursively()
         hasCleanedDrops = true
         val name = queryDisplayName(context, uri)?.replace(Regex("[/\\p{Cntrl}]"), "_")?.takeIf { it.isNotBlank() && it.trim('.').isNotEmpty() }
-        val outFile = File(File(drops, java.util.UUID.randomUUID().toString()).apply { mkdirs() }, name ?: "drop")
-        context.contentResolver.openInputStream(uri)?.use { input ->
+        val targetDir = File(drops, java.util.UUID.randomUUID().toString()).apply { mkdirs() }
+        outDir = targetDir
+        val outFile = File(targetDir, name ?: "drop")
+        val stream = context.contentResolver.openInputStream(uri)
+        if (stream == null) {
+            targetDir.deleteRecursively()
+            return null
+        }
+        stream.use { input ->
             outFile.outputStream().use { output ->
                 input.copyTo(output)
             }
-        } ?: return null
+        }
         Uri.fromFile(outFile).toString()
+    }.onFailure {
+        outDir?.deleteRecursively()
     }.getOrNull()
 }
 
