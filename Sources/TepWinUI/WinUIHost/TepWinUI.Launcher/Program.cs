@@ -124,7 +124,7 @@ public sealed class GenericTepApp : TepWinUIApplication
         var height = Math.Clamp(_manifest.Height, 240, 2160);
         _window.ResizeClient(width, height);
         _window.TakeScenePlacement();
-        _window.Activate();
+        if (!StartsInBackground) _window.Activate();
     }
 
     private ulong CreateSwiftSession()

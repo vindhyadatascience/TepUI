@@ -53,6 +53,27 @@ final class TepSecurityTests {
         #expect(store.secret == nil)
     }
 
+    #if os(Windows)
+    @Test("On Windows a secret of any size comes back from the disk, where it can't be read")
+    func dataProtection() throws {
+        let store = DataProtectionStore()
+        try store.write(nil)
+        defer { try? store.write(nil) }
+        #expect(try store.read() == nil)
+        for secret in [Data("a token".utf8), Data((0..<200_000).map { UInt8($0 % 251) }), Data()] {
+            try store.write(secret)
+            #expect(try DataProtectionStore().read() == secret)
+        }
+        try store.write(Data("a token".utf8))
+        let kept = try Data(contentsOf: store.file)
+        #expect(kept.range(of: Data("a token".utf8)) == nil)
+        try Data(kept.dropLast(8)).write(to: store.file)
+        #expect(throws: (any Error).self) { try store.read() }
+        try store.write(nil)
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+    }
+    #endif
+
     @Test("All items of a service, with what is known of them")
     func all() throws {
         for name in ["a", "b"] { #expect(SecItemAdd(query(name, [kSecValueData: Data(name.utf8), kSecAttrLabel: "label"]), nil) == errSecSuccess) }

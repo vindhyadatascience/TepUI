@@ -8,7 +8,7 @@ import WinSDK
 struct DataProtectionStore: TepSecretStore {
     private struct Failure: Error {}
 
-    private var file: URL {
+    var file: URL {
         URL.applicationSupportDirectory
             .appendingPathComponent(Bundle.main.bundleIdentifier ?? ProcessInfo.processInfo.processName)
             .appendingPathComponent("Secrets.bin")

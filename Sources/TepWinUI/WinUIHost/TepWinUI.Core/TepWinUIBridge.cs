@@ -21,7 +21,36 @@ public sealed record TepWinUIHostCommand(
     [property: JsonPropertyName("window")] TepWinUIWindowState? Window = null,
     [property: JsonPropertyName("isLikeMain")] bool IsLikeMain = false,
     [property: JsonPropertyName("shared")] IReadOnlyList<string>? Shared = null,
-    [property: JsonPropertyName("sound")] TepWinUISound? Sound = null
+    [property: JsonPropertyName("sound")] TepWinUISound? Sound = null,
+    [property: JsonPropertyName("notification")] TepWinUINotificationCommand? Notification = null
+);
+
+/// <summary>What to do about notifications: <c>ask</c> the person, <c>show</c> or <c>schedule</c> one, <c>cancel</c> planned ones or <c>withdraw</c> shown ones.</summary>
+public sealed record TepWinUINotificationCommand(
+    [property: JsonPropertyName("action")] string Action,
+    [property: JsonPropertyName("notification")] TepWinUINotification? Notification = null,
+    [property: JsonPropertyName("ids")] IReadOnlyList<string>? Ids = null
+);
+
+/// <param name="Dates">When it comes, in milliseconds since 1970.</param>
+public sealed record TepWinUINotification(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("subtitle")] string Subtitle,
+    [property: JsonPropertyName("body")] string Body,
+    [property: JsonPropertyName("hasSound")] bool HasSound,
+    [property: JsonPropertyName("isQuiet")] bool IsQuiet,
+    [property: JsonPropertyName("actions")] IReadOnlyList<TepWinUINotificationAction> Actions,
+    [property: JsonPropertyName("dates")] IReadOnlyList<long> Dates
+);
+
+/// <param name="Placeholder">For an answer that is typed: the text in the empty field.</param>
+public sealed record TepWinUINotificationAction(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("opensApp")] bool OpensApp = false,
+    [property: JsonPropertyName("isDestructive")] bool IsDestructive = false,
+    [property: JsonPropertyName("placeholder")] string? Placeholder = null
 );
 
 /// <summary>What to do about a sound: <c>play</c> it from <paramref name="Position"/> (in seconds), <c>stop</c> it, or change its <c>volume</c>.</summary>
@@ -362,6 +391,29 @@ public sealed class TepWinUINativeBridge : ITepWinUIEventSink, IDisposable
 
     [DllImport(NativeLib, CallingConvention = CallingConvention.Cdecl)]
     private static extern void tepui_winui_sound_ended(ulong id, int isWhole);
+
+    [DllImport(NativeLib, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void tepui_winui_set_notification_access(int access, int isActive);
+
+    [DllImport(NativeLib, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void tepui_winui_notification_event(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string id, int isDue, [MarshalAs(UnmanagedType.LPUTF8Str)] string? action, [MarshalAs(UnmanagedType.LPUTF8Str)] string? text);
+
+    /// <summary>Tells whether the app may show notifications: 0 if it hasn't asked yet, 1 for no, 2 for yes. Call it on the UI thread.</summary>
+    public static void SetNotificationAccess(int access, bool isActive)
+    {
+        if (Turns.Holds(0, () => SetNotificationAccess(access, isActive))) return;
+        try { tepui_winui_set_notification_access(access, isActive ? 1 : 0); }
+        catch (EntryPointNotFoundException) { } // an older app library has none
+    }
+
+    /// <summary>The time of a planned notification has come, or the person opened one or chose an action. Call it on the UI thread.</summary>
+    public static void SendNotificationEvent(string id, bool isDue, string? action = null, string? text = null)
+    {
+        if (Turns.Holds(0, () => SendNotificationEvent(id, isDue, action, text))) return;
+        try { tepui_winui_notification_event(id, isDue ? 1 : 0, action, text); }
+        catch (EntryPointNotFoundException) { }
+    }
 
     /// <summary>Tells the app that a sound is over, or couldn't be played. Call it on the UI thread.</summary>
     public static void EndSound(ulong id, bool isWhole)

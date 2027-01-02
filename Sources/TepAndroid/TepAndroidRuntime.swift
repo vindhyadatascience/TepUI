@@ -208,7 +208,8 @@ public final class TepAndroidSessionRegistry {
         TepPlatformSounds.perform = { [weak self] request in self?.send { $0.sound(request) } ?? false }
         if TepPlatformNotifications.host == nil {
             let access = ProcessInfo.processInfo.environment["TEPUI_NOTIFICATIONS"].flatMap(TepNotificationAccess.init(rawValue:))
-            TepPlatformNotifications.host = AndroidNotifications(access: access ?? .denied) { [weak self] command in
+            // More than a year of days, for an app that nobody opens.
+            TepPlatformNotifications.host = WireNotifications(access: access ?? .denied, mostDates: 400) { [weak self] command in
                 _ = self?.send { $0.notification(command) }
             }
         }

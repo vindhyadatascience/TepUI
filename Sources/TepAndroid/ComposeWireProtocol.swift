@@ -660,7 +660,7 @@ package extension ComposeBackend {
         case .soundFinished:
             TepPlatformSounds.finished(event.handle, isWhole: event.boolValue ?? true)
         case .notificationAccess:
-            (TepPlatformNotifications.host as? AndroidNotifications)?.hostTells(
+            (TepPlatformNotifications.host as? WireNotifications)?.hostTells(
                 access: event.textValue.flatMap(TepNotificationAccess.init(rawValue:)) ?? .denied, isActive: event.boolValue ?? true
             )
         case .locationAccess:

@@ -6,7 +6,7 @@ TepUI's own, and says so here; a patch version (0.1.1) doesn't. The names and si
 ## Not released yet
 
 - New: `import CryptoKit` works off Apple platforms, with the product and the trait `CryptoKit`, which bring Apple's swift-crypto. Without the trait nothing is downloaded.
-- New: `import UserNotifications` works on Android and Linux for [local notifications](docs/AppleFrameworks.md#notifications).
+- New: `import UserNotifications` works on Android, Windows and Linux for [local notifications](docs/AppleFrameworks.md#notifications).
 - New: `import Security` keeps [passwords and tokens](docs/AppleFrameworks.md#secrets) in the vault of Android, Windows or the Linux desktop.
 - New: `import AuthenticationServices` for [sign-in through the browser](docs/AppleFrameworks.md#signing-in), with `ASWebAuthenticationSession` and `webAuthenticationSession`.
 - New: `CLLocationManager` and `CLLocationUpdate` find [the device](docs/AppleFrameworks.md#location) on Android and Linux.

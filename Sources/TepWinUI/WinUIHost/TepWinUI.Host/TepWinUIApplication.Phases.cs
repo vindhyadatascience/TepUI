@@ -44,13 +44,19 @@ public abstract partial class TepWinUIApplication
             // Between two windows of the app, none is in front for a moment.
             _phaseTimer.Interval = TimeSpan.FromMilliseconds(150);
             _phaseTimer.IsRepeating = false;
-            _phaseTimer.OnTick(() => { ReportPhase(); ReportActive(); });
+            _phaseTimer.OnTick(() => { ReportPhase(); ReportActive(); TepNotifications.Refresh(); });
             // Windows calls the hook on this thread, from its message loop.
             SetWinEventHook(EventSystemForeground, EventSystemForeground, 0, PhaseHook, 0, 0, 0);
             SetWinEventHook(EventSystemMinimizeStart, EventSystemMinimizeEnd, 0, PhaseHook, (uint)Environment.ProcessId, 0, 0);
         }
         ReportPhase();
         QueuePhase();
+    }
+
+    private static bool IsInFront()
+    {
+        _ = GetWindowThreadProcessId(GetForegroundWindow(), out var process);
+        return process == Environment.ProcessId;
     }
 
     private static void QueuePhase() => _phaseTimer?.Start();
@@ -67,8 +73,7 @@ public abstract partial class TepWinUIApplication
         }
         else
         {
-            _ = GetWindowThreadProcessId(GetForegroundWindow(), out var process);
-            var isActive = process == Environment.ProcessId;
+            var isActive = IsInFront();
             _wasActive |= isActive;
             // An app that Windows did not put in front when it started counts as active until it was.
             phase = isActive || !_wasActive ? TepScenePhase.Active : TepScenePhase.Inactive;
