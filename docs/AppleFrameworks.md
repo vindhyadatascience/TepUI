@@ -286,7 +286,8 @@ Keep a record of purchases on your own server if people should have them on ever
 | --- | --- |
 | **AVKit** `VideoPlayer` | TepUI's stand-in for simple playback from a URL |
 | **AVFoundation** | a service for recording, editing or custom playback: Media3 and CameraX on Android, `MediaPlayer` and `MediaCapture` on Windows, GStreamer on Linux |
-| **PDFKit**, `UIGraphicsPDFRenderer` | show a PDF by opening it in the system's viewer. To make one, use a service: `PdfDocument` on Android, Cairo on Linux; on Windows use a library |
+| **PDFs**, making one | `UIGraphicsPDFRenderer` and its like work ([below](#pdf-files)) |
+| **PDFKit** | show a PDF by opening it in the system's viewer |
 | **Metal**, **MetalKit** | [TepWebGPU](../Packages/TepWebGPU/README.md), an optional package: a renderer in Swift and WGSL for all platforms. A view of your own can host `GtkGLArea` on Linux, a `SurfaceView` or `TextureView` on Android and a `SwapChainPanel` on Windows, with a [`TepNativeViewRepresentable`](#uikit-and-appkit). Shaders in Metal's language have to be written again |
 | **SwiftUI shaders** (`colorEffect`, `layerEffect`, `distortionEffect`) | compile, but have no effect: they are written in Metal's language. [TepWebGPU](../Packages/TepWebGPU/README.md) draws with shaders on every platform. `saturation`, `brightness`, `contrast`, `hueRotation`, `colorInvert`, gradients and `Canvas` need no shader |
 | **`TextRenderer`**, `Text.customAttribute` | work, also animated: the host says where the characters are, and a `Canvas` draws them. The context's filters, such as `blur`, have no effect |
@@ -296,6 +297,21 @@ Keep a record of purchases on your own server if people should have them on ever
 | **CoreImage** | `Image`'s own effects, such as `blur` and `saturation`, where they are enough. For QR codes, a package in Swift such as [swift-qrcode-generator](https://github.com/fwcd/swift-qrcode-generator) |
 | **Vision**, **CoreML**, **Speech** | a service. ML Kit and LiteRT on Android; ONNX Runtime runs on all three |
 | **RealityKit**, **ARKit**, **GroupActivities** | leave out |
+
+#### PDF files
+
+`UIGraphicsPDFRenderer`, `UIGraphicsBeginPDFContextToData` and `…ToFile`, and `CGContext(consumer:mediaBox:_:)` or
+`CGContext(_:mediaBox:_:)` write PDFs on every platform: paths, colors, clipping, turned and scaled drawings, pictures, and
+strings with their attributes, wrapped and aligned. `ImageRenderer.render` puts a view on a page, as a picture with three
+pixels for each point.
+
+- **Text** is in the fonts that every reader has: Helvetica, Times or Courier, whichever is nearest to the font asked for.
+  They cover Western European languages, Greek without accents, and signs such as ≤ and →. Other letters lose their
+  accents or show as "?", and the console says so once.
+- `size(withAttributes:)` and `boundingRect(with:)` measure text in those fonts, so they fit a PDF and not quite the screen.
+- Shadows, gradients, links and a table of contents aren't there.
+- A `CGContext` for a picture, with `data:width:height:`, still fills rectangles and ovals, and draws lines and images. It doesn't
+  turn, clip, fill other shapes or draw text. Draw those in a `Canvas`.
 
 ### UIKit and AppKit
 

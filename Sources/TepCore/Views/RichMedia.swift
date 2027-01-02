@@ -1,4 +1,5 @@
 import Foundation
+import enum TepCoreGraphics.TepDeflate
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif

@@ -8146,6 +8146,16 @@ struct GTK4LiveBackendTests {
                 drawn = context.makeImage()
             }
             #expect(try pixel(#require(drawn), 5, 5) == [255, 0, 0, 255])
+            let file = NSMutableData()
+            renderer.render { size, draw in
+                var page = CGRect(origin: .zero, size: size)
+                guard let consumer = CGDataConsumer(data: file), let context = CGContext(consumer: consumer, mediaBox: &page, nil) else { return }
+                context.beginPDFPage(nil)
+                draw(context)
+                context.closePDF()
+            }
+            #expect((file as Data).range(of: Data("/Width 150 /Height 30".utf8)) != nil, "a PDF gets more pixels")
+            #expect((file as Data).range(of: Data("/MediaBox [0 0 50 10]".utf8)) != nil)
 
             let filling = ImageRenderer(content: red)
             #expect(try #require(filling.cgImage).width == 10)

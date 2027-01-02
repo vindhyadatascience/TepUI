@@ -1,10 +1,11 @@
 import Foundation
+import enum TepCoreGraphics.TepDeflate
 @testable import TepCore
 @testable import TepWinUI
 import Testing
 
 /// Decodes the subset of zlib that `TepDeflate` writes (stored and fixed-Huffman blocks).
-private struct TestInflater {
+struct TestInflater {
     let bytes: [UInt8]
     var position = 2 // past the zlib header
     var bitBuffer: UInt32 = 0

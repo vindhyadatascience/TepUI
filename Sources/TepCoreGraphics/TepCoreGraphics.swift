@@ -1,4 +1,7 @@
 @_exported import Foundation
+#if canImport(Darwin)
+import CoreGraphics // for its points and transforms
+#endif
 
 // Pure-Swift in-memory CoreGraphics raster image and color-space compatibility types for
 // non-Apple platforms (Android, Linux, Windows). Re-exported by `CoreGraphics` shim and
@@ -511,7 +514,7 @@ public enum CGLineJoin: Int32, Equatable, Hashable, Sendable {
 
 /// Pure-Swift RGBA8888 offscreen bitmap `CGContext` enabling CoreGraphics raster rendering
 /// (`CGContext(data:width:height:...)` -> `fill`/`stroke`/`draw` -> `makeImage()`) on Linux,
-/// Windows, and Android.
+/// Windows, and Android. Made with a `CGDataConsumer` or a file's `URL`, it writes the pages of a PDF instead.
 public final class CGContext: @unchecked Sendable {
     public let width: Int
     public let height: Int
@@ -520,6 +523,8 @@ public final class CGContext: @unchecked Sendable {
     public let colorSpace: CGColorSpace?
     public let bitmapInfo: CGBitmapInfo
 
+    /// In place of the pixels.
+    private let pdf: PDFWriter?
     private var pixels: [UInt8]
     private var externalBuffer: UnsafeMutableRawPointer?
 
@@ -563,6 +568,7 @@ public final class CGContext: @unchecked Sendable {
         self.colorSpace = space
         self.bitmapInfo = CGBitmapInfo(rawValue: bitmapInfo)
         self.externalBuffer = data
+        self.pdf = nil
         self.pixels = [UInt8](repeating: 0, count: width * height * 4)
         if let data {
             let src = UnsafeRawBufferPointer(start: data, count: min(stride * height, pixels.count))
@@ -590,53 +596,93 @@ public final class CGContext: @unchecked Sendable {
         )
     }
 
-    nonisolated public func saveGState() { stateStack.append(state) }
+    private init(pdf: PDFWriter, size: CGSize) {
+        (self.pdf, width, height) = (pdf, Int(size.width), Int(size.height))
+        (bitsPerComponent, bytesPerRow, colorSpace, bitmapInfo, pixels) = (0, 0, nil, CGBitmapInfo(rawValue: 0), [])
+    }
+
+    nonisolated public func saveGState() {
+        if let pdf { return pdf.save() }
+        stateStack.append(state)
+    }
     nonisolated public func restoreGState() {
+        if let pdf { return pdf.restore() }
         if let last = stateStack.popLast() { state = last }
     }
 
     nonisolated public func translateBy(x tx: CGFloat, y ty: CGFloat) {
+        if let pdf { return pdf.concatenate(CGAffineTransform(translationX: tx, y: ty)) }
         state.tx += Double(tx) * state.sx
         state.ty += Double(ty) * state.sy
     }
 
     nonisolated public func scaleBy(x sx: CGFloat, y sy: CGFloat) {
+        if let pdf { return pdf.concatenate(CGAffineTransform(scaleX: sx, y: sy)) }
         state.sx *= Double(sx)
         state.sy *= Double(sy)
     }
 
-    nonisolated public func rotate(by angle: CGFloat) { _ = angle }
-    nonisolated public func setAlpha(_ alpha: CGFloat) { state.alpha = Double(alpha) }
-    nonisolated public func setLineWidth(_ width: CGFloat) { state.lineWidth = max(1.0, Double(width)) }
-    nonisolated public func setLineCap(_ cap: CGLineCap) { _ = cap }
-    nonisolated public func setLineJoin(_ join: CGLineJoin) { _ = join }
+    nonisolated public func rotate(by angle: CGFloat) {
+        if let pdf { return pdf.concatenate(CGAffineTransform(a: cos(angle), b: sin(angle), c: -sin(angle), d: cos(angle), tx: 0, ty: 0)) }
+        _ = angle
+    }
+    nonisolated public func setAlpha(_ alpha: CGFloat) {
+        if let pdf { return pdf.setAlpha(Double(alpha)) }
+        state.alpha = Double(alpha)
+    }
+    nonisolated public func setLineWidth(_ width: CGFloat) {
+        if let pdf { return pdf.setLineWidth(Double(width)) }
+        state.lineWidth = max(1.0, Double(width))
+    }
+    nonisolated public func setLineCap(_ cap: CGLineCap) {
+        if let pdf { return pdf.setCap(cap) }
+        _ = cap
+    }
+    nonisolated public func setLineJoin(_ join: CGLineJoin) {
+        if let pdf { return pdf.setJoin(join) }
+        _ = join
+    }
     nonisolated public func setShouldAntialias(_ shouldAntialias: Bool) { _ = shouldAntialias }
-    nonisolated public func clip(to rect: CGRect) { _ = rect }
+    nonisolated public func clip(to rect: CGRect) {
+        guard let pdf else { return }
+        pdf.rect(rect)
+        pdf.clip(evenOdd: false)
+    }
 
     nonisolated public func setFillColor(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {
+        if let pdf { return pdf.setFill([red, green, blue, alpha].map { Double($0) }) }
         state.fillRGBA = (Double(red), Double(green), Double(blue), Double(alpha))
     }
 
     nonisolated public func setFillColor(_ color: CGColor) {
         let comps = color.components ?? [0, 0, 0, 1]
         if comps.count >= 4 {
-            state.fillRGBA = (Double(comps[0]), Double(comps[1]), Double(comps[2]), Double(comps[3]))
+            setFillColor(red: comps[0], green: comps[1], blue: comps[2], alpha: comps[3])
         } else if comps.count == 2 {
-            state.fillRGBA = (Double(comps[0]), Double(comps[0]), Double(comps[0]), Double(comps[1]))
+            setFillColor(gray: comps[0], alpha: comps[1])
         }
     }
 
+    nonisolated public func setFillColor(gray: CGFloat, alpha: CGFloat) {
+        setFillColor(red: gray, green: gray, blue: gray, alpha: alpha)
+    }
+
     nonisolated public func setStrokeColor(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {
+        if let pdf { return pdf.setStroke([red, green, blue, alpha].map { Double($0) }) }
         state.strokeRGBA = (Double(red), Double(green), Double(blue), Double(alpha))
     }
 
     nonisolated public func setStrokeColor(_ color: CGColor) {
         let comps = color.components ?? [0, 0, 0, 1]
         if comps.count >= 4 {
-            state.strokeRGBA = (Double(comps[0]), Double(comps[1]), Double(comps[2]), Double(comps[3]))
+            setStrokeColor(red: comps[0], green: comps[1], blue: comps[2], alpha: comps[3])
         } else if comps.count == 2 {
-            state.strokeRGBA = (Double(comps[0]), Double(comps[0]), Double(comps[0]), Double(comps[1]))
+            setStrokeColor(gray: comps[0], alpha: comps[1])
         }
+    }
+
+    nonisolated public func setStrokeColor(gray: CGFloat, alpha: CGFloat) {
+        setStrokeColor(red: gray, green: gray, blue: gray, alpha: alpha)
     }
 
     nonisolated private func blendPixel(x: Int, y: Int, rgba: (Double, Double, Double, Double)) {
@@ -670,6 +716,7 @@ public final class CGContext: @unchecked Sendable {
     }
 
     nonisolated public func clear(_ rect: CGRect) {
+        guard pdf == nil else { return }
         let (x0, y0, x1, y1) = transformed(rect)
         for y in y0..<y1 {
             for x in x0..<x1 {
@@ -683,6 +730,10 @@ public final class CGContext: @unchecked Sendable {
     }
 
     nonisolated public func fill(_ rect: CGRect) {
+        if let pdf {
+            pdf.rect(rect)
+            return pdf.paint(.fill)
+        }
         let (x0, y0, x1, y1) = transformed(rect)
         for y in y0..<y1 {
             for x in x0..<x1 {
@@ -692,6 +743,10 @@ public final class CGContext: @unchecked Sendable {
     }
 
     nonisolated public func stroke(_ rect: CGRect) {
+        if let pdf {
+            pdf.rect(rect)
+            return pdf.paint(.stroke)
+        }
         let (x0, y0, x1, y1) = transformed(rect)
         let lw = max(1, Int(state.lineWidth.rounded()))
         for y in y0..<y1 {
@@ -704,6 +759,10 @@ public final class CGContext: @unchecked Sendable {
     }
 
     nonisolated public func fillEllipse(in rect: CGRect) {
+        if let pdf {
+            pdf.ellipse(in: rect)
+            return pdf.paint(.fill)
+        }
         let (x0, y0, x1, y1) = transformed(rect)
         let cx = Double(x0 + x1) * 0.5
         let cy = Double(y0 + y1) * 0.5
@@ -721,6 +780,10 @@ public final class CGContext: @unchecked Sendable {
     }
 
     nonisolated public func strokeEllipse(in rect: CGRect) {
+        if let pdf {
+            pdf.ellipse(in: rect)
+            return pdf.paint(.stroke)
+        }
         let (x0, y0, x1, y1) = transformed(rect)
         let cx = Double(x0 + x1) * 0.5
         let cy = Double(y0 + y1) * 0.5
@@ -748,20 +811,34 @@ public final class CGContext: @unchecked Sendable {
         }
     }
 
-    nonisolated public func move(to point: CGPoint) { currentPoint = point }
+    nonisolated public func move(to point: CGPoint) {
+        if let pdf { return pdf.move(to: point) }
+        currentPoint = point
+    }
 
     nonisolated public func addLine(to point: CGPoint) {
+        if let pdf { return pdf.line(to: point) }
         if let start = currentPoint {
             pathSegments.append((start, point))
         }
         currentPoint = point
     }
 
-    nonisolated public func addRect(_ rect: CGRect) { pathRects.append(rect) }
-    nonisolated public func addEllipse(in rect: CGRect) { pathEllipses.append(rect) }
-    nonisolated public func closePath() { currentPoint = nil }
+    nonisolated public func addRect(_ rect: CGRect) {
+        if let pdf { return pdf.rect(rect) }
+        pathRects.append(rect)
+    }
+    nonisolated public func addEllipse(in rect: CGRect) {
+        if let pdf { return pdf.ellipse(in: rect) }
+        pathEllipses.append(rect)
+    }
+    nonisolated public func closePath() {
+        if let pdf { return pdf.closePath() }
+        currentPoint = nil
+    }
 
     nonisolated public func fillPath() {
+        if let pdf { return pdf.paint(.fill) }
         for r in pathRects { fill(r) }
         for e in pathEllipses { fillEllipse(in: e) }
         pathRects.removeAll()
@@ -770,6 +847,7 @@ public final class CGContext: @unchecked Sendable {
     }
 
     nonisolated public func strokePath() {
+        if let pdf { return pdf.paint(.stroke) }
         for r in pathRects { stroke(r) }
         for e in pathEllipses { strokeEllipse(in: e) }
         for (p0, p1) in pathSegments {
@@ -789,6 +867,7 @@ public final class CGContext: @unchecked Sendable {
     }
 
     nonisolated public func draw(_ image: CGImage, in rect: CGRect) {
+        if let pdf { return pdf.draw(image, in: rect) }
         let (x0, y0, x1, y1) = transformed(rect)
         let dstW = max(1, x1 - x0)
         let dstH = max(1, y1 - y0)
@@ -814,6 +893,7 @@ public final class CGContext: @unchecked Sendable {
     }
 
     nonisolated public func makeImage() -> CGImage? {
+        guard pdf == nil else { return nil }
         if let externalBuffer {
             pixels.withUnsafeBytes { raw in
                 if let base = raw.baseAddress {
@@ -832,5 +912,136 @@ public final class CGContext: @unchecked Sendable {
             bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue),
             provider: provider
         )
+    }
+}
+
+// MARK: - Pages of a PDF
+
+public extension CGContext {
+    /// Writes a PDF with pages of the size of `mediaBox`, or else of US Letter. Its text can be in Helvetica, Times and Courier.
+    convenience init?(consumer: CGDataConsumer, mediaBox: UnsafePointer<CGRect>?, _ auxiliaryInfo: [AnyHashable: Any]?) {
+        let box = mediaBox?.pointee ?? CGRect(x: 0, y: 0, width: 612, height: 792)
+        self.init(pdf: PDFWriter(mediaBox: box, info: auxiliaryInfo, write: consumer.write), size: box.size)
+    }
+
+    convenience init?(_ url: URL, mediaBox: UnsafePointer<CGRect>?, _ auxiliaryInfo: [AnyHashable: Any]?) {
+        guard let consumer = CGDataConsumer(url: url) else { return nil }
+        self.init(consumer: consumer, mediaBox: mediaBox, auxiliaryInfo)
+    }
+
+    func beginPage(mediaBox: UnsafePointer<CGRect>?) { pdf?.beginPage(mediaBox?.pointee) }
+    func endPage() { pdf?.endPage() }
+    func beginPDFPage(_ pageInfo: [AnyHashable: Any]?) { pdf?.beginPage(nil) }
+    func endPDFPage() { pdf?.endPage() }
+    func closePDF() { pdf?.close() }
+
+    package var isPDF: Bool { pdf != nil }
+
+    /// In a PDF only.
+    package func draw(_ glyphs: [TepPDFFont.Glyph], font: TepPDFFont, size: CGFloat, spacing: CGFloat, at origin: CGPoint, isFlipped: Bool) {
+        guard let pdf else { return }
+        var origin = origin, rest = glyphs[...]
+        while let first = rest.first {
+            let run = rest.prefix { $0.isSymbol == first.isSymbol }
+            pdf.draw(run.map(\.code), font: first.isSymbol ? "Symbol" : font.name, size: size, spacing: spacing, at: origin, isFlipped: isFlipped)
+            origin.x += run.reduce(0) { $0 + CGFloat($1.width) * size / 1000 + spacing }
+            rest = rest.dropFirst(run.count)
+        }
+    }
+}
+
+// MARK: - More of paths
+
+public enum CGPathFillRule: Int, Sendable { case evenOdd, winding }
+public enum CGPathDrawingMode: Int32, Sendable { case fill, eoFill, stroke, fillStroke, eoFillStroke }
+
+public extension CGContext {
+    /// How points of now become those of the page or picture.
+    var ctm: CGAffineTransform {
+        pdf?.transform ?? CGAffineTransform(a: state.sx, b: 0, c: 0, d: state.sy, tx: state.tx, ty: state.ty)
+    }
+
+    /// In a picture, without turning.
+    func concatenate(_ transform: CGAffineTransform) {
+        if let pdf { return pdf.concatenate(transform) }
+        translateBy(x: transform.tx, y: transform.ty)
+        scaleBy(x: transform.a, y: transform.d)
+    }
+
+    /// In a picture, lines have no dashes.
+    func setLineDash(phase: CGFloat, lengths: [CGFloat]) { pdf?.setDash(lengths.map { Double($0) }, phase: Double(phase)) }
+
+    func fill(_ rects: [CGRect]) { for rect in rects { fill(rect) } }
+
+    func stroke(_ rect: CGRect, width: CGFloat) {
+        saveGState()
+        setLineWidth(width)
+        stroke(rect)
+        restoreGState()
+    }
+
+    func strokeLineSegments(between points: [CGPoint]) {
+        for index in stride(from: 0, to: points.count - 1, by: 2) {
+            move(to: points[index])
+            addLine(to: points[index + 1])
+        }
+        strokePath()
+    }
+
+    func addLines(between points: [CGPoint]) {
+        guard let first = points.first else { return }
+        move(to: first)
+        for point in points.dropFirst() { addLine(to: point) }
+    }
+
+    func addCurve(to end: CGPoint, control1: CGPoint, control2: CGPoint) {
+        if let pdf { return pdf.curve(to: end, control1, control2) }
+        let start = currentPoint ?? control1
+        for step in 1...16 {
+            let t = CGFloat(step) / 16, u = 1 - t
+            let a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t
+            addLine(to: CGPoint(
+                x: a * start.x + b * control1.x + c * control2.x + d * end.x,
+                y: a * start.y + b * control1.y + c * control2.y + d * end.y
+            ))
+        }
+    }
+
+    func addQuadCurve(to end: CGPoint, control: CGPoint) {
+        let start = pdf?.currentPoint ?? currentPoint ?? control
+        func towards(_ point: CGPoint) -> CGPoint {
+            CGPoint(x: point.x + (control.x - point.x) * 2 / 3, y: point.y + (control.y - point.y) * 2 / 3)
+        }
+        addCurve(to: end, control1: towards(start), control2: towards(end))
+    }
+
+    func beginPath() {
+        if let pdf { return pdf.dropPath() }
+        (pathRects, pathEllipses, pathSegments, currentPoint) = ([], [], [], nil)
+    }
+
+    func drawPath(using mode: CGPathDrawingMode) {
+        switch mode {
+        case .fill: fillPath()
+        case .eoFill: fillPath(using: .evenOdd)
+        case .stroke: strokePath()
+        case .fillStroke, .eoFillStroke:
+            if let pdf { return pdf.paint(mode == .fillStroke ? .fillAndStroke : .evenOddFillAndStroke) }
+            let path = (pathRects, pathEllipses, pathSegments)
+            fillPath()
+            (pathRects, pathEllipses, pathSegments) = path
+            strokePath()
+        }
+    }
+
+    func fillPath(using rule: CGPathFillRule) {
+        if let pdf { return pdf.paint(rule == .evenOdd ? .evenOddFill : .fill) }
+        fillPath()
+    }
+
+    /// In a picture, nothing is clipped.
+    func clip(using rule: CGPathFillRule = .winding) {
+        if let pdf { return pdf.clip(evenOdd: rule == .evenOdd) }
+        beginPath()
     }
 }

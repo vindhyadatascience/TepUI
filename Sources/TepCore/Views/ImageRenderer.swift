@@ -79,15 +79,21 @@ public final class ImageRenderer<Content: View>: ObservableObject {
         cgImage.map { NSImage(cgImage: $0, size: CGSize(width: CGFloat($0.width) / scale, height: CGFloat($0.height) / scale)) }
     }
 
-    /// Tells the view's size and what draws it into a context, as pixels and not as shapes that can be scaled.
+    /// Tells the view's size and what draws it into a context, as pixels and not as shapes that can be scaled. A PDF gets
+    /// at least three for each point, enough for print.
     public func render(rasterizationScale: CGFloat = 1, renderer: (CGSize, (CGContext) -> Void) -> Void) {
-        let before = scale
-        scale = rasterizationScale
-        let image = cgImage
-        scale = before
-        guard let image else { return }
+        func picture(_ wanted: CGFloat) -> CGImage? {
+            let before = scale
+            defer { scale = before }
+            scale = wanted
+            return cgImage
+        }
+        guard let image = picture(rasterizationScale) else { return }
         let size = CGSize(width: CGFloat(image.width) / rasterizationScale, height: CGFloat(image.height) / rasterizationScale)
-        renderer(size) { $0.draw(image, in: CGRect(origin: .zero, size: size)) }
+        renderer(size) { context in
+            let fine = context.isPDF && rasterizationScale < 3 ? picture(3) : nil
+            context.draw(fine ?? image, in: CGRect(origin: .zero, size: size))
+        }
     }
     #endif
 }
