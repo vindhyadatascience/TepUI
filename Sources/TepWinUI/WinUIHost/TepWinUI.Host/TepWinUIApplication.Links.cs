@@ -4,6 +4,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
+using Microsoft.Windows.AppNotifications;
 using TepWinUI.Core;
 using Windows.ApplicationModel.Activation;
 
@@ -46,6 +47,7 @@ public abstract partial class TepWinUIApplication
         bool opensFiles = false)
     {
         WinRT.ComWrappersSupport.InitializeComWrappers();
+        TepNotifications.TakeStart();
         var links = _links = new IncomingLinks(linkSchemes, opensFiles);
         var registration = _registration = new Registration(instanceKey);
         var instance = registration.Find();
@@ -68,7 +70,8 @@ public abstract partial class TepWinUIApplication
         instance.Activated += (_, args) =>
         {
             ReceiveLink(links, args);
-            _uiQueue?.Enqueue(BringForward);
+            if (args.Data is AppNotificationActivatedEventArgs answer) TepNotifications.Receive(answer);
+            else _uiQueue?.Enqueue(BringForward);
         };
         ReceiveLink(links, activation);
         // Held until the process ends, since the app's threads can outlast its last window.
@@ -160,7 +163,8 @@ public abstract partial class TepWinUIApplication
 
     private static void BringForward()
     {
-        if (WindowInFront() is not { } window) return;
+        // After a start in the background no window is shown yet.
+        if ((WindowInFront() ?? (StartsInBackground ? SessionWindows.Values.FirstOrDefault() : null)) is not { } window) return;
         if (window.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
         window.Activate();
         SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(window));

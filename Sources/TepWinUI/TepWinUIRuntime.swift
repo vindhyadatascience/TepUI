@@ -53,7 +53,7 @@ public final class TepWinUISessionRegistry {
     }
 
     package struct AuxiliaryWindowCommand: Encodable, Sendable {
-        public let action: String // "open", "dismiss", "openURL", "copyClipboard", "chooseFiles", "share", "title", "activate", "close", "hide", "show", "announce", "sound", or "window"
+        public let action: String // "open", "dismiss", "openURL", "copyClipboard", "chooseFiles", "share", "title", "activate", "close", "hide", "show", "announce", "sound", "notification", or "window"
         public let id: String
         public let title: String?
         public let kind: String?
@@ -75,6 +75,7 @@ public final class TepWinUISessionRegistry {
         /// What the window offers to other apps, as texts and links.
         public let shared: [String]?
         package let sound: WireSound?
+        package let notification: WireNotificationCommand?
 
         public init(
             action: String,
@@ -93,7 +94,8 @@ public final class TepWinUISessionRegistry {
             window: WireWindowState? = nil,
             isLikeMain: Bool? = nil,
             shared: [String]? = nil,
-            sound: WireSound? = nil
+            sound: WireSound? = nil,
+            notification: WireNotificationCommand? = nil
         ) {
             self.action = action
             self.id = id
@@ -112,6 +114,7 @@ public final class TepWinUISessionRegistry {
             self.isLikeMain = isLikeMain
             self.shared = shared
             self.sound = sound
+            self.notification = notification
         }
     }
 
@@ -440,6 +443,19 @@ public final class TepWinUISessionRegistry {
         pendingWindowCommands.append(AuxiliaryWindowCommand(action: "sound", sound: WireSound(request, systemPath: path)))
         wakeHosts() // Often outside of any event, such as from a timer.
         return true
+    }
+
+    /// How notifications stand, before the first session is made and whenever that changes.
+    package func hostTells(notifications access: TepNotificationAccess, isActive: Bool) {
+        if TepPlatformNotifications.host == nil {
+            // Three months of days: each start of the app plans anew.
+            TepPlatformNotifications.host = WireNotifications(access: access, mostDates: 100) { [weak self] command in
+                guard let self, hostCommandsEnabled else { return }
+                pendingWindowCommands.append(AuxiliaryWindowCommand(action: "notification", notification: command))
+                wakeHosts() // Often outside of any event, such as from a task.
+            }
+        }
+        (TepPlatformNotifications.host as? WireNotifications)?.hostTells(access: access, isActive: isActive)
     }
 
     /// A copy that the host hasn't made yet.
@@ -1036,6 +1052,26 @@ public func tepui_winui_sound_ended(_ id: UInt64, _ isWhole: Int32) {
 }
 
 /// Before Windows ends the app: keeps the unsaved changes of its documents for the next start.
+/// `access`: 0 if the app hasn't asked yet, 1 for no, 2 for yes.
+@_cdecl("tepui_winui_set_notification_access")
+public func tepui_winui_set_notification_access(_ access: Int32, _ isActive: Int32) {
+    _ = TepUIThread.withUIThread {
+        TepWinUISessionRegistry.shared.hostTells(
+            notifications: access == 2 ? .authorized : access == 1 ? .denied : .notDetermined, isActive: isActive != 0
+        )
+    }
+}
+
+/// The time of a planned notification has come (`isDue`), or the person opened one or chose an action.
+@_cdecl("tepui_winui_notification_event")
+public func tepui_winui_notification_event(
+    _ id: UnsafePointer<CChar>?, _ isDue: Int32, _ action: UnsafePointer<CChar>?, _ text: UnsafePointer<CChar>?
+) {
+    guard let id = id.map({ String(cString: $0) }) else { return }
+    let (action, text) = (action.map { String(cString: $0) }, text.map { String(cString: $0) })
+    _ = TepUIThread.withUIThread { TepPlatformNotifications.send(isDue != 0 ? .due(id) : .answered(id, action: action, text: text)) }
+}
+
 @_cdecl("tepui_winui_session_ends")
 public func tepui_winui_session_ends() {
     _ = TepUIThread.withUIThread { TepWinUISessionRegistry.shared.keepDrafts() }

@@ -3,6 +3,7 @@ import Foundation
 import Testing
 @testable import TepCore
 @testable import TepUserNotifications
+import TepWinUI
 
 @MainActor
 private final class MemoryHost: TepNotificationHost {
@@ -251,6 +252,28 @@ final class TepUserNotificationsTests {
         // It comes again, so it is still planned, and the host has got new dates.
         #expect(host.planned.map(\.dates.count) == [4, 4])
         #expect(await center.pendingNotificationRequests().count == 1)
+    }
+
+    @Test("A host in another language gets commands, and its answer goes to everyone who asked")
+    func wire() throws {
+        var sent: [WireNotificationCommand] = [], answers: [Bool] = []
+        let host = WireNotifications(access: .notDetermined, mostDates: 7) { sent.append($0) }
+        host.requestAccess { answers.append($0) }
+        host.requestAccess { answers.append($0) }
+        #expect(sent == [WireNotificationCommand(action: .ask)])
+        host.hostTells(access: .notDetermined, isActive: false)
+        #expect(answers.isEmpty && !host.isAppActive)
+        host.hostTells(access: .authorized, isActive: true)
+        #expect(answers == [true, true] && host.isAppActive && host.mostDates == 7)
+        var notification = TepNotification(id: "a")
+        notification.dates = [Date(timeIntervalSince1970: 1.5)]
+        host.schedule(notification)
+        host.cancel(["a"])
+        #expect(sent.map(\.action) == [.ask, .schedule, .cancel])
+        #expect(sent[1].notification?.dates == [1500] && sent[2].ids == ["a"])
+        let command = TepWinUISessionRegistry.AuxiliaryWindowCommand(action: "notification", notification: sent[1])
+        let json = try #require(String(data: JSONEncoder().encode(command), encoding: .utf8))
+        #expect(json.contains(#""action":"schedule""#) && json.contains(#""dates":[1500]"#))
     }
 }
 #endif

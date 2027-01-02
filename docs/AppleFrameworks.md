@@ -203,7 +203,7 @@ systems work: they protect from other people and from a stolen disk, not from a 
 
 | Apple | Shared code | Android | Windows | Linux |
 | --- | --- | --- | --- | --- |
-| **UserNotifications**, local | TepUI's stand-in ([below](#notifications)) | same | not yet: the answer to the question is no | same |
+| **UserNotifications**, local | TepUI's stand-in ([below](#notifications)) | same | same | same |
 | **UserNotifications**, push | a service passes your server a token | Firebase Cloud Messaging | Windows Push Notification Services | leave out |
 | **WidgetKit**, **ActivityKit** | share the models only | Jetpack Glance, in Kotlin | leave out at first | leave out |
 | **AppIntents** | plain functions that the intent calls | app shortcuts | leave out | leave out |
@@ -227,6 +227,12 @@ and text fields, and the delegate that hears of them. Triggers by place, attachm
   Planned ones come also without the app. Android may then be some minutes late to save power, unless the app has the right to
   exact alarms. The app hears of a button pressed without it when it next starts. A drawable named `tepui_notification` in
   the app replaces the icon in the status bar. Android has no numbers on app icons for `setBadgeCount` to set.
+- **Windows** keeps the planned ones and shows them also without the app, as long as the app was there in the last 100 times
+  of one that repeats. It asks the person nothing: the answer is yes unless notifications are turned off in the settings, or
+  the program runs as administrator. A button that doesn't open the app starts it without a window, for ten seconds, if it
+  isn't running; set the delegate in the `init` of the `App` to hear of it in time. A host of your own asks
+  `StartsInBackground` before it shows its window. At most five buttons show. Windows doesn't tell that one was closed, and
+  `setBadgeCount` does nothing. Removing the app doesn't yet take back what it had planned.
 - **Linux** has no service that plans, so they come while the app runs. Those missed meanwhile show when it starts. Desktops
   offer no text field in a notification, and don't tell that one was closed.
 

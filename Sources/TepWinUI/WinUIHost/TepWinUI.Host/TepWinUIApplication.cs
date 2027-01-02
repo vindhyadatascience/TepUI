@@ -62,6 +62,8 @@ public abstract partial class TepWinUIApplication : Application, IXamlMetadataPr
     /// </summary>
     public static void Run(Func<Application> createApp, int stackSize = DefaultUIThreadStackSize)
     {
+        WinRT.ComWrappersSupport.InitializeComWrappers();
+        TepNotifications.TakeStart();
         ExceptionDispatchInfo? failure = null;
         var uiThread = new Thread(() =>
         {
@@ -102,11 +104,32 @@ public abstract partial class TepWinUIApplication : Application, IXamlMetadataPr
         TepWinUINativeBridge.EnableMultiWindow();
         if (TepSharing.IsSupported) TepWinUINativeBridge.EnableSharing();
         ConnectLinks();
+        TepNotifications.Connect(IsInFront, BringForward);
         SyncAccessibility();
         TepWinUINativeBridge.SetFirstColorScheme(RequestedTheme == ApplicationTheme.Dark);
         TepCanvasText.AnswerSwift();
         TepViewPictures.AnswerSwift();
         OnTepLaunched(args);
+        if (StartsInBackground) EndUnlessShown();
+    }
+
+    /// <summary>
+    /// Whether Windows started the app only for an action of a notification that doesn't open it: then leave the first
+    /// window without <c>Activate</c>. The app ends after ten seconds unless a window is shown by then.
+    /// </summary>
+    protected static bool StartsInBackground => TepNotifications.StartedInBackground;
+
+    private static void EndUnlessShown()
+    {
+        var timer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
+        timer.Interval = TimeSpan.FromSeconds(10);
+        timer.IsRepeating = false;
+        timer.OnTick(() =>
+        {
+            timer.Stop();
+            if (!SessionWindows.Values.Any(IsShown)) foreach (var window in SessionWindows.Values.ToList()) window.Close();
+        });
+        timer.Start();
     }
 
     /// <summary>
@@ -381,6 +404,9 @@ public abstract partial class TepWinUIApplication : Application, IXamlMetadataPr
                 break;
             case "sound" when cmd.Sound is not null:
                 TepSounds.Perform(cmd.Sound, TepWinUINativeBridge.EndSound);
+                break;
+            case "notification" when cmd.Notification is not null:
+                TepNotifications.Perform(cmd.Notification);
                 break;
             case "share" when cmd.Shared is not null:
             {

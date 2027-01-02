@@ -190,6 +190,9 @@ public static class Scenarios
     private static extern ulong tepui_demo_create_winui_nativepage_session();
     [DllImport("TepApp", CallingConvention = CallingConvention.Cdecl)]
     private static extern ulong tepui_demo_create_winui_sidebar_session();
+
+    [DllImport("TepApp", CallingConvention = CallingConvention.Cdecl)]
+    private static extern ulong tepui_demo_create_winui_notifications_session();
     [DllImport("TepApp", CallingConvention = CallingConvention.Cdecl)]
     private static extern ulong tepui_demo_create_winui_vector_session();
     [DllImport("TepApp", CallingConvention = CallingConvention.Cdecl)]
@@ -393,6 +396,7 @@ public static class Scenarios
         ["spacer"] = new Scenario("spacer", tepui_demo_create_winui_spacer_session, CheckSpacerAsync),
         ["grid"] = new Scenario("grid", tepui_demo_create_winui_grid_session, CheckGridAsync),
         ["search"] = new Scenario("search", tepui_demo_create_winui_search_session, CheckSearchAsync),
+        ["notifications"] = new Scenario("notifications", tepui_demo_create_winui_notifications_session, NotificationChecks.RunAsync),
         ["sidebar"] = new Scenario("sidebar", tepui_demo_create_winui_sidebar_session, CheckSidebarAsync),
         ["vector"] = new Scenario("vector", () => { WriteStyledVector(); return tepui_demo_create_winui_vector_session(); }, CheckVectorAsync),
         ["windowtoolbar"] = new Scenario("windowtoolbar", tepui_demo_create_winui_windowtoolbar_session, CheckWindowToolbarAsync),

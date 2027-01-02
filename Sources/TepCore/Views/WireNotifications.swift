@@ -1,5 +1,4 @@
 import Foundation
-import TepCore
 
 /// What the host does about notifications, as it crosses over.
 package struct WireNotificationCommand: Codable, Equatable, Sendable {
@@ -24,20 +23,21 @@ package struct WireNotificationCommand: Codable, Equatable, Sendable {
     public var ids: [String]?
 }
 
+/// For a host in another language, which gets commands and tells how things are.
 @MainActor
-final class AndroidNotifications: TepNotificationHost {
-    private(set) var access: TepNotificationAccess
+package final class WireNotifications: TepNotificationHost {
+    public private(set) var access: TepNotificationAccess
     /// The app starts in front.
-    private(set) var isAppActive = true
+    public private(set) var isAppActive = true
     private var waiting: [@MainActor (Bool) -> Void] = []
     private let send: @MainActor (WireNotificationCommand) -> Void
 
-    init(access: TepNotificationAccess, send: @escaping @MainActor (WireNotificationCommand) -> Void) {
-        (self.access, self.send) = (access, send)
+    public init(access: TepNotificationAccess, mostDates: Int, send: @escaping @MainActor (WireNotificationCommand) -> Void) {
+        (self.access, self.mostDates, self.send) = (access, mostDates, send)
     }
 
     /// The person may change it in the settings while the app is away.
-    func hostTells(access: TepNotificationAccess, isActive: Bool) {
+    public func hostTells(access: TepNotificationAccess, isActive: Bool) {
         (self.access, isAppActive) = (access, isActive)
         guard access != .notDetermined else { return }
         let answers = waiting
@@ -45,20 +45,19 @@ final class AndroidNotifications: TepNotificationHost {
         for answer in answers { answer(access == .authorized) }
     }
 
-    func requestAccess(_ answer: @escaping @MainActor (Bool) -> Void) {
+    public func requestAccess(_ answer: @escaping @MainActor (Bool) -> Void) {
         waiting.append(answer)
         if waiting.count == 1 { send(WireNotificationCommand(action: .ask)) }
     }
 
-    /// The host keeps them in a file, and Android wakes it.
-    var plansWithoutApp: Bool { true }
-    /// More than a year of days, for an app that nobody opens.
-    var mostDates: Int { 400 }
+    /// Android wakes the host for them, and Windows has a list of its own.
+    public var plansWithoutApp: Bool { true }
+    public let mostDates: Int
 
-    func show(_ notification: TepNotification) { send(WireNotificationCommand(action: .show, notification: .init(notification))) }
-    func schedule(_ notification: TepNotification) { send(WireNotificationCommand(action: .schedule, notification: .init(notification))) }
-    func cancel(_ ids: [String]) { send(WireNotificationCommand(action: .cancel, ids: ids)) }
-    func withdraw(_ ids: [String]) { send(WireNotificationCommand(action: .withdraw, ids: ids)) }
-    /// Android shows a dot by itself while there is a notification.
-    func setBadge(_ count: Int) {}
+    public func show(_ notification: TepNotification) { send(WireNotificationCommand(action: .show, notification: .init(notification))) }
+    public func schedule(_ notification: TepNotification) { send(WireNotificationCommand(action: .schedule, notification: .init(notification))) }
+    public func cancel(_ ids: [String]) { send(WireNotificationCommand(action: .cancel, ids: ids)) }
+    public func withdraw(_ ids: [String]) { send(WireNotificationCommand(action: .withdraw, ids: ids)) }
+    /// Android shows a dot by itself while there is a notification. Windows has badges only for apps in a package.
+    public func setBadge(_ count: Int) {}
 }
