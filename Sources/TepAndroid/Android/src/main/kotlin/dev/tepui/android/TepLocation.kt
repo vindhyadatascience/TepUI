@@ -4,12 +4,15 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Address
+import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.location.LocationRequest
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -22,7 +25,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.concurrent.thread
 
 /** Where the device is, for CoreLocation in Swift. All on the main thread. */
 internal class TepLocation(private val context: Context, private val bridge: TepEventBridge) : LocationListener {
@@ -46,6 +51,7 @@ internal class TepLocation(private val context: Context, private val bridge: Tep
             }
             "start" -> start(command.optDouble("accuracy", 0.0))
             "stop" -> stop()
+            "find" -> find(command)
         }
     }
 
@@ -73,6 +79,30 @@ internal class TepLocation(private val context: Context, private val bridge: Tep
     fun stop() {
         manager.removeUpdates(this)
         last = null
+    }
+
+    /** Needs the network, and a service that not every device has. */
+    private fun find(command: JSONObject) {
+        val id = command.getLong("id")
+        if (!Geocoder.isPresent()) return bridge.onAddresses(id, null)
+        thread {
+            // The form with a listener came with Android 13; this one still works, and blocks.
+            @Suppress("DEPRECATION")
+            val found = runCatching {
+                val geocoder = Geocoder(context)
+                if (command.has("text")) geocoder.getFromLocationName(command.getString("text"), 5)
+                else geocoder.getFromLocation(command.getDouble("latitude"), command.getDouble("longitude"), 5)
+            }.onFailure { Log.w("TepUI", "No addresses", it) }
+            Handler(Looper.getMainLooper()).post { bridge.onAddresses(id, found.getOrNull()?.let { all -> JSONArray(all.map(::json)) }) }
+        }
+    }
+
+    /** As `TepAddress`. */
+    private fun json(it: Address) = JSONObject().apply {
+        if (it.hasLatitude() && it.hasLongitude()) put("latitude", it.latitude).put("longitude", it.longitude)
+        putOpt("name", it.featureName).putOpt("street", it.thoroughfare).putOpt("number", it.subThoroughfare)
+        putOpt("city", it.locality).putOpt("district", it.subLocality).putOpt("state", it.adminArea).putOpt("county", it.subAdminArea)
+        putOpt("postalCode", it.postalCode).putOpt("country", it.countryName).putOpt("countryCode", it.countryCode)
     }
 
     override fun onLocationChanged(location: Location) {

@@ -532,6 +532,8 @@ package struct WireInboundEvent: Codable, Equatable, Sendable {
         case locationAccess
         /// Where it is, in `places`, in the order of `AndroidLocation.place`. Without them: not to be found now.
         case location
+        /// The answer to the search whose number is in `handle`, in `textValue`; without it that didn't work.
+        case addresses
         /// Foldable display hinge update (`textValue` = posture, `startX` = hingeStartDp, `x` = hingeEndDp).
         case foldingFeature
         /// The angle of the device's hinge in degrees, in `doubleValue`.
@@ -665,6 +667,8 @@ package extension ComposeBackend {
             TepPlatformLocation.send(.access(event.textValue.flatMap(TepLocationAccess.init(rawValue:)) ?? .denied))
         case .location:
             TepPlatformLocation.send(event.places.flatMap(AndroidLocation.place).map { .place($0) } ?? .failed)
+        case .addresses:
+            (TepPlatformLocation.host as? AndroidLocation)?.found(event.handle, json: event.textValue)
         case .notificationDue:
             if let id = event.textValue { TepPlatformNotifications.send(.due(id)) }
         case .notificationAnswer:

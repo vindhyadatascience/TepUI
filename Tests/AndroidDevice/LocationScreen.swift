@@ -11,6 +11,7 @@ struct LocationScreen: View {
             Text(finder.place)
             Button("Where") { finder.find() }
             Button("Follow") { finder.manager.startUpdatingLocation() }
+            Button("Look up") { finder.lookUp() }
             Button("Stop") { finder.manager.stopUpdatingLocation() }
         }
     }
@@ -30,6 +31,12 @@ private final class Finder: NSObject, ObservableObject, @preconcurrency CLLocati
     func find() {
         manager.requestWhenInUseAuthorization()
         manager.requestLocation()
+    }
+
+    func lookUp() {
+        Task {
+            do { place = try await "Berlin is in \(CLGeocoder().geocodeAddressString("Berlin").first?.isoCountryCode ?? "?")" } catch { place = "no address \(error)" }
+        }
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) { access = "\(manager.authorizationStatus.rawValue)" }

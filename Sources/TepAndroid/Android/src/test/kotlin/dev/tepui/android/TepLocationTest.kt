@@ -4,6 +4,7 @@ import android.app.Application
 import android.location.Location
 import android.location.LocationManager
 import androidx.test.core.app.ApplicationProvider
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -20,6 +21,7 @@ class TepLocationTest {
     private val heard = mutableListOf<String>()
     private val location = TepLocation(app, object : TepEventBridge by TepComposeConformanceTest.RecordingBridge() {
         override fun onLocationAccess(access: String) { heard += access }
+        override fun onAddresses(id: Long, addresses: JSONArray?) { heard += "$id $addresses" }
         override fun onLocation(location: Location?) { heard += location?.let { "${it.latitude}" } ?: "nothing" }
     })
     private val manager = shadowOf(app.getSystemService(LocationManager::class.java))
@@ -31,7 +33,7 @@ class TepLocationTest {
     }
 
     private fun perform(action: String) = location.perform(JSONObject().put("action", action).put("accuracy", 0.0))
-    private fun isListening() = app.getSystemService(LocationManager::class.java).allProviders.any { manager.getLocationUpdateListeners(it).isNotEmpty() }
+    private fun isListening() = app.getSystemService(LocationManager::class.java).allProviders.any { manager.getLocationRequests(it).isNotEmpty() }
     private fun at(provider: String, latitude: Double, accuracy: Float, time: Long) =
         location.onLocationChanged(Location(provider).also { it.latitude = latitude; it.accuracy = accuracy; it.time = time })
 
@@ -62,6 +64,24 @@ class TepLocationTest {
         at("gps", 3.0, 8f, 3_000)
         at("network", 4.0, 500f, 20_000)
         assertEquals(listOf("1.0", "3.0", "4.0"), heard)
+    }
+
+    @Test
+    @Config(sdk = [28]) // Later ones wait for a service here.
+    fun addressesCrossOver() {
+        org.robolectric.shadows.ShadowGeocoder.setIsPresent(false)
+        fun find(id: Long) {
+            location.perform(JSONObject().put("action", "find").put("id", id).put("text", "Berlin"))
+            val end = System.currentTimeMillis() + 5_000
+            while (heard.size < id && System.currentTimeMillis() < end) {
+                Thread.sleep(5)
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+            }
+        }
+        find(1)
+        org.robolectric.shadows.ShadowGeocoder.setIsPresent(true)
+        find(2)
+        assertEquals(listOf("1 null", "2 []"), heard)
     }
 
     @Test

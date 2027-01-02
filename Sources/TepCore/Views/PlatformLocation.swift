@@ -21,6 +21,19 @@ package struct TepPlace: Equatable, Sendable {
     }
 }
 
+/// A place as a person writes it. Empty for what isn't known.
+package struct TepAddress: Codable, Equatable, Sendable {
+    public var latitude, longitude: Double?
+    public var name, street, number, city, district, state, county, postalCode, country, countryCode: String?
+
+    public init() {}
+}
+
+package enum TepAddressSearch: Equatable, Sendable {
+    case text(String)
+    case place(latitude: Double, longitude: Double)
+}
+
 @MainActor
 package protocol TepLocationHost: AnyObject {
     /// Asks the person, where that hasn't been decided. The answer comes as an event.
@@ -51,6 +64,8 @@ package enum TepPlatformLocation {
     public static var place: TepPlace? { known.lock.withLock { known.place } }
 
     @MainActor public private(set) static var host: (any TepLocationHost)?
+    /// Looks addresses up; `nil` in the answer: that didn't work. Without one a system can't.
+    @MainActor public static var findAddresses: (@MainActor (TepAddressSearch, @escaping @MainActor ([TepAddress]?) -> Void) -> Void)?
     @MainActor public static var onEvent: (@MainActor (Event) -> Void)?
 
     @MainActor public static func setHost(_ host: (any TepLocationHost)?, access: TepLocationAccess = .denied) {

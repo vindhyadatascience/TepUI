@@ -116,6 +116,34 @@ final class TepLocationTests {
         #expect(ear.heard == ["access denied", "failed denied"])
     }
 
+    @Test("An address becomes a place, and nothing found is an error of its own")
+    func addresses() async throws {
+        defer { TepPlatformLocation.findAddresses = nil }
+        let geocoder = CLGeocoder()
+        await #expect(throws: CLError(.network)) { try await geocoder.geocodeAddressString("Berlin") }
+        let android = AndroidLocation { _ in }
+        var sent: [WireLocationCommand] = []
+        let host = AndroidLocation { sent.append($0) }
+        TepPlatformLocation.setHost(android)
+        TepPlatformLocation.findAddresses = { search, answer in
+            host.find(search, answer)
+            let isText = sent.last?.text != nil
+            host.found(sent.last!.id!, json: isText ? #"[{"latitude":52.5,"longitude":13.4,"city":"Berlin","number":"1","street":"Way","countryCode":"DE"}]"# : "[]")
+        }
+        let found = try #require(try await geocoder.geocodeAddressString("Berlin").first)
+        #expect(found.location?.coordinate.latitude == 52.5 && found.locality == "Berlin" && found.isoCountryCode == "DE" && found.thoroughfare == "Way")
+        await #expect(throws: CLError(.geocodeFoundNoResult)) { try await geocoder.reverseGeocodeLocation(CLLocation(latitude: 1, longitude: 2)) }
+        #expect(sent.last?.latitude == 1 && sent.last?.longitude == 2 && !geocoder.isGeocoding)
+
+        var late: (@MainActor ([TepAddress]?) -> Void)?
+        TepPlatformLocation.findAddresses = { _, answer in if late == nil { late = answer } else { late?([TepAddress()]); answer([TepAddress(), TepAddress()]) } }
+        let first = Task { try await geocoder.geocodeAddressString("A") }
+        while late == nil { await Task.yield() }
+        #expect(geocoder.isGeocoding)
+        #expect(try await geocoder.geocodeAddressString("B").count == 2)
+        await #expect(throws: CLError(.geocodeCanceled)) { try await first.value }
+    }
+
     @Test("What crosses over to Android and back")
     func wire() throws {
         var sent: [WireLocationCommand] = []

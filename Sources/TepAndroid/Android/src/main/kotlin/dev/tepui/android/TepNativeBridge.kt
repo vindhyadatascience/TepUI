@@ -81,6 +81,8 @@ interface TepEventBridge {
     fun onLocationAccess(access: String) {}
     /** `null`: not to be found now. */
     fun onLocation(location: Location?) {}
+    /** The answer to a search; `null`: that didn't work. */
+    fun onAddresses(id: Long, addresses: JSONArray?) {}
     /** There is a window now to draw the pictures in that Swift wanted before. */
     fun onPicturesPossible() {}
     /** Sends a message from a view of [TepNativeViewRegistry] to `nativeViewSent` of the Swift view. */
@@ -663,6 +665,9 @@ class TepJniBridge(
 
     override fun onLocationAccess(access: String) =
         sendEvent(JSONObject().put("type", "locationAccess").put("handle", 0L).put("textValue", access))
+
+    override fun onAddresses(id: Long, addresses: JSONArray?) =
+        sendEvent(JSONObject().put("type", "addresses").put("handle", id).putOpt("textValue", addresses?.toString()))
 
     override fun onLocation(location: Location?) {
         val event = JSONObject().put("type", "location").put("handle", 0L)

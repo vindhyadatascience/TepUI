@@ -105,11 +105,14 @@ public enum CLActivityType: Int, Sendable {
 public struct CLError: Error, Equatable, Sendable {
     public enum Code: Int, Sendable {
         case locationUnknown, denied, network, headingFailure
+        case geocodeFoundNoResult = 8, geocodeFoundPartialResult, geocodeCanceled
     }
 
     public static var denied: Code { .denied }
     public static var locationUnknown: Code { .locationUnknown }
     public static var network: Code { .network }
+    public static var geocodeFoundNoResult: Code { .geocodeFoundNoResult }
+    public static var geocodeCanceled: Code { .geocodeCanceled }
 
     public let code: Code
     public init(_ code: Code) { self.code = code }

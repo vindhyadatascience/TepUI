@@ -3,14 +3,27 @@
 import Foundation
 import TepCore
 
-open class MKPlacemark: NSObject, @unchecked Sendable {
+open class MKPlacemark: CLPlacemark, @unchecked Sendable {
     public let coordinate: CLLocationCoordinate2D
-    public var name: String?
 
-    public init(coordinate: CLLocationCoordinate2D) { self.coordinate = coordinate }
+    public init(coordinate: CLLocationCoordinate2D) {
+        self.coordinate = coordinate
+        super.init(TepAddress(), location: CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude))
+    }
 
-    public var location: CLLocation? { CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude) }
+    public init(placemark: CLPlacemark) {
+        coordinate = placemark.location?.coordinate ?? kCLLocationCoordinate2DInvalid
+        super.init(placemark.address, location: placemark.location)
+    }
 }
+
+public let MKLaunchOptionsDirectionsModeKey = "MKLaunchOptionsDirectionsMode"
+public let MKLaunchOptionsDirectionsModeDefault = "MKLaunchOptionsDirectionsModeDefault"
+public let MKLaunchOptionsDirectionsModeDriving = "MKLaunchOptionsDirectionsModeDriving"
+public let MKLaunchOptionsDirectionsModeWalking = "MKLaunchOptionsDirectionsModeWalking"
+public let MKLaunchOptionsDirectionsModeCycling = "MKLaunchOptionsDirectionsModeCycling"
+/// Shows the way by car, as OpenStreetMap knows no timetables.
+public let MKLaunchOptionsDirectionsModeTransit = "MKLaunchOptionsDirectionsModeTransit"
 
 open class MKAddress: NSObject, @unchecked Sendable {
     public let fullAddress: String
@@ -55,12 +68,18 @@ open class MKMapItem: NSObject, Identifiable, @unchecked Sendable {
         self.address = address
     }
 
-    /// Opens OpenStreetMap's website.
+    /// Opens OpenStreetMap's website: the place, or the way there if the options have `MKLaunchOptionsDirectionsModeKey`. The
+    /// person says where they start.
     @MainActor @discardableResult
     open func openInMaps(launchOptions: [String: Any]? = nil) -> Bool {
-        guard let url = websiteURL else { return false }
+        guard let url = (launchOptions?[MKLaunchOptionsDirectionsModeKey] as? String).map(directionsURL) ?? websiteURL else { return false }
         EnvironmentValues().openURL(url)
         return true
+    }
+
+    func directionsURL(mode: String) -> URL? {
+        let engine = mode == MKLaunchOptionsDirectionsModeWalking ? "foot" : mode == MKLaunchOptionsDirectionsModeCycling ? "bike" : "car"
+        return URL(string: "https://www.openstreetmap.org/directions?engine=fossgis_osrm_\(engine)&to=\(placemark.coordinate.latitude),\(placemark.coordinate.longitude)")
     }
 
     var websiteURL: URL? {

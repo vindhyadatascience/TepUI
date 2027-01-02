@@ -2370,6 +2370,9 @@ def screens_of_the_second_half():
         adb("emu", "geo", "fix", "13.4", "53.5")
         expect("it hears when the device moves", "at 53.5 13.4")
         tap("Stop")
+    tap("Look up")
+    # Not every device has a service for it, or a network.
+    expect("a search for an address ends", "Berlin is in DE|no address .*")
 
     show("signIn", "signed out")
     in_front = lambda: PACKAGE in shell("dumpsys activity activities | grep topResumedActivity || true")  # None between two apps.

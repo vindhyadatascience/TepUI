@@ -259,6 +259,7 @@ struct MapTests {
         let item = MKMapItem(placemark: MKPlacemark(coordinate: paris))
         item.name = "Tower"
         #expect(item.websiteURL?.absoluteString == "https://www.openstreetmap.org/?mlat=48.8584&mlon=2.2945#map=16/48.8584/2.2945")
+        #expect(item.directionsURL(mode: MKLaunchOptionsDirectionsModeWalking)?.absoluteString == "https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&to=48.8584,2.2945")
         let backend = MockBackend(autoFlush: true), reconciler = Reconciler(backend: backend), model = MapModel()
         reconciler.mount(Screen(model: model, items: [item], source: source()))
         reconciler.flushIfNeeded()

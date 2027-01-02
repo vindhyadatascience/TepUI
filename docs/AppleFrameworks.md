@@ -169,7 +169,7 @@ adapter; TepUI doesn't wrap them.
 #### Location
 
 `import CoreLocation` finds the device with `CLLocationManager` and `CLLocationUpdate.liveUpdates()`, while the app is in
-use. Regions, headings, visits, beacons, `CLGeocoder` and locations in the background are missing.
+use. Regions, headings, visits, beacons and locations in the background are missing.
 
 - **Android** asks the person when your app does. `tepui add android` writes the permissions if your code uses one of the
   two; in a project you already have, add them to `AndroidManifest.xml`:
@@ -182,6 +182,9 @@ use. Regions, headings, visits, beacons, `CLGeocoder` and locations in the backg
 - **Linux** asks GeoClue. An app counts as allowed until GeoClue says no, which it does when the app starts looking; then
   the delegate hears of both the change and the failure. Without GeoClue it is denied.
 - **Windows** always says denied so far.
+
+`CLGeocoder` finds addresses on Android, if the device has a service for it, as most with Google's apps do. Windows and Linux
+have none, so each search fails there with `CLError.network`.
 
 Where the location isn't to be had, the delegate gets `CLError.denied`, so show what your app shows on an iPhone then.
 
@@ -284,6 +287,7 @@ Keep a record of purchases on your own server if people should have them on ever
 | **`TextEditor` for an `AttributedString`** | works, with selections, typing attributes and formatting definitions |
 | **Find and replace** (`.findNavigator`) | a bar over the text editors in the view, or under them on a phone. The app has the button or menu item that opens it: no key opens it by itself. |
 | **QuickLook** | open the file in the system's own app |
+| **CoreImage** | `Image`'s own effects, such as `blur` and `saturation`, where they are enough. For QR codes, a package in Swift such as [swift-qrcode-generator](https://github.com/fwcd/swift-qrcode-generator) |
 | **Vision**, **CoreML**, **Speech** | a service. ML Kit and LiteRT on Android; ONNX Runtime runs on all three |
 | **RealityKit**, **ARKit**, **GroupActivities** | leave out |
 
@@ -471,7 +475,7 @@ What is different:
   its fallback.
 - Search, directions, Look Around and the details of places are Apple's services. `MKLocalSearch`, `MKDirections` and
   `MKMapView` aren't there, and `MKMapItemRequest` always fails.
-- `openInMaps()` opens OpenStreetMap's website.
+- `openInMaps()` opens OpenStreetMap's website, with directions if the launch options ask for them.
 
 ### Signing in
 
