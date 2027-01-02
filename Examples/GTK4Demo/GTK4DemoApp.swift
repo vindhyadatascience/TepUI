@@ -24,4 +24,10 @@ struct GTK4DemoMain {
         }
     }
 }
+#else
+/// For those that build the whole package for another system.
+@main
+enum GTK4DemoApp {
+    static func main() { print("GTK4Demo runs on Linux.") }
+}
 #endif

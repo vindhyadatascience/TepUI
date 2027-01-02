@@ -12,7 +12,7 @@ On Apple platforms your app uses Apple's own SwiftUI. On Android, Windows and Li
 
 These pages are about what is different from that: how to set up a package, what stands in for Apple's other frameworks, and how to ship. For the views and modifiers themselves, read [Apple's documentation of SwiftUI](https://developer.apple.com/documentation/swiftui), then look up in <doc:COMPATIBILITY_MATRIX> how far each of them works on the other platforms.
 
-TepUI needs Swift 6.2 or later, and Swift 6.4.4 for Android. The [source, changelog and issues](https://github.com/vindhyadatascience/TepUI) are on GitHub.
+TepUI needs Swift 6.3 or later, and Swift 6.4.4 for Android. The [source, changelog and issues](https://github.com/vindhyadatascience/TepUI) are on GitHub.
 
 ## Topics
 

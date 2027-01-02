@@ -3,6 +3,11 @@
 TepUI follows [semantic versioning](https://semver.org). Until 1.0.0, a new minor version (0.2.0) can change names that are
 TepUI's own, and says so here; a patch version (0.1.1) doesn't. The names and signatures of SwiftUI stay those of SwiftUI.
 
+## Not released yet
+
+- Fixed: the documentation said that Swift 6.2 is enough. TepUI needs Swift 6.3, which comes with Xcode 26.4.
+- Fixed: building the whole package for Android, or with Xcode 26.4 for the Mac, stopped at a demo and at the command line tool.
+
 ## 0.1.1 (2027-01-02)
 
 - Fixed: on a Mac or Linux, `tepui package --target windows` without `--host-pack` couldn't save the launcher that it downloads.
