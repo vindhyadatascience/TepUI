@@ -80,6 +80,7 @@ class TepNotificationsTest {
         assertNull(shown("b"))
     }
 
+    @Suppress("DEPRECATION") // Robolectric has no other way to an alarm's intent.
     @Test
     fun aPlanOutlivesTheAppAndARestart() {
         val now = System.currentTimeMillis()

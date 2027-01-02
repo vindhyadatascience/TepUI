@@ -28,12 +28,12 @@ struct DataProtectionStore: TepSecretStore {
         try convert(secret) { CryptProtectData($0, nil, nil, nil, nil, DWORD(CRYPTPROTECT_UI_FORBIDDEN), $1) }.write(to: file, options: .atomic)
     }
 
-    private func convert(_ data: Data, by work: (UnsafeMutablePointer<DATA_BLOB>, UnsafeMutablePointer<DATA_BLOB>) -> WindowsBool) throws -> Data {
+    private func convert(_ data: Data, by work: (UnsafeMutablePointer<DATA_BLOB>, UnsafeMutablePointer<DATA_BLOB>) -> Bool) throws -> Data {
         var bytes = [UInt8](data), result = DATA_BLOB()
         let count = DWORD(bytes.count)
         let isDone = bytes.withUnsafeMutableBufferPointer { buffer in
             var given = DATA_BLOB(cbData: count, pbData: buffer.baseAddress)
-            return work(&given, &result).boolValue
+            return work(&given, &result)
         }
         guard isDone, let start = result.pbData else { throw Failure() }
         defer { LocalFree(start) }
