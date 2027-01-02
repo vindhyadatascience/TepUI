@@ -261,8 +261,14 @@ internal object TepMultiWindowLauncher {
     private const val SCHEME = "tepui-window"
 
     fun intent(
-        context: Context, library: String, factory: String, sceneId: String, value: String?, isNew: Boolean,
-    ): Intent = Intent(context, TepWindowActivity::class.java).putExtra(LIBRARY, library).putExtra(FACTORY, factory).apply {
+        context: Context,
+        library: String,
+        factory: String,
+        sceneId: String,
+        value: String?,
+        isNew: Boolean,
+        activityClass: Class<out TepActivity> = TepWindowActivity::class.java,
+    ): Intent = Intent(context, activityClass).putExtra(LIBRARY, library).putExtra(FACTORY, factory).apply {
         addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
         if (isNew) addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
         data = Uri.Builder().scheme(SCHEME).authority("scene").appendPath(sceneId)

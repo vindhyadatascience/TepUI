@@ -47,8 +47,21 @@ abstract class TepActivity : ComponentActivity() {
     /** The `@_cdecl` function in it that starts the interface. */
     protected open val sessionFactory: String = "tepui_app_create_android_session"
 
+    /** The activity class launched by `openWindow`. Override when secondary windows need host-specific lifecycle or bridge setup. */
+    protected open val secondaryWindowActivityClass: Class<out TepActivity> = TepWindowActivity::class.java
+
     internal fun openWindow(sceneId: String, value: String?, isNew: Boolean) {
-        startActivity(TepMultiWindowLauncher.intent(this, libraryName, sessionFactory, sceneId, value, isNew))
+        startActivity(
+            TepMultiWindowLauncher.intent(
+                this,
+                libraryName,
+                sessionFactory,
+                sceneId,
+                value,
+                isNew,
+                secondaryWindowActivityClass,
+            ),
+        )
     }
 
     /** Override to expose the active screen's web/deep-link URI to Android Recents / Assist / Handoff. */
@@ -353,7 +366,7 @@ abstract class TepActivity : ComponentActivity() {
 }
 
 /** A window that `openWindow` opened. Its intent names the library, as Android can start an ended app with it. */
-internal class TepWindowActivity : TepActivity() {
+open class TepWindowActivity : TepActivity() {
     override val libraryName get() = intent.getStringExtra(TepMultiWindowLauncher.LIBRARY).orEmpty()
     override val sessionFactory get() = intent.getStringExtra(TepMultiWindowLauncher.FACTORY) ?: super.sessionFactory
 }
