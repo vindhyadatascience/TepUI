@@ -9,6 +9,7 @@ private final class MemoryHost: TepNotificationHost {
     var access = TepNotificationAccess.authorized
     var isAppActive = false
     var answer = true
+    var plansWithoutApp = true
     private(set) var shown: [TepNotification] = []
     private(set) var planned: [TepNotification] = []
     private(set) var canceled: [String] = []
@@ -102,7 +103,6 @@ final class TepUserNotificationsTests {
             UNNotificationAction(identifier: "eat", title: "Eat", options: [.foreground]),
             UNTextInputNotificationAction(identifier: "say", title: "Say", textInputButtonTitle: "Send", textInputPlaceholder: "Words"),
         ], intentIdentifiers: [], options: [.customDismissAction])])
-        await settle()
         try await center.add(UNNotificationRequest(identifier: "a", content: content("A", category: "fruit"), trigger: nil))
         let shown = try #require(host.shown.first)
         #expect(shown.title == "A" && shown.hasSound && shown.tellsDismissal && shown.date == nil)
@@ -168,6 +168,36 @@ final class TepUserNotificationsTests {
         let content = response.notification.request.content
         #expect(content.title == "A" && content.userInfo["page"] as? String == "apples" && content.userInfo["count"] as? Int == 3)
         #expect(await center.deliveredNotifications().isEmpty)
+    }
+
+    @Test("Where only the app plans, it plans again when it starts, and shows what it missed")
+    func planAgain() async throws {
+        let first = UNUserNotificationCenter()
+        for (name, trigger) in [
+            ("missed", UNTimeIntervalNotificationTrigger(timeInterval: 0.01, repeats: false)),
+            ("later", UNTimeIntervalNotificationTrigger(timeInterval: 500, repeats: false)),
+            ("daily", UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: 9), repeats: true)),
+        ] as [(String, UNNotificationTrigger)] {
+            try await first.add(UNNotificationRequest(identifier: name, content: content(name), trigger: trigger))
+        }
+        try await Task.sleep(for: .milliseconds(30))
+        let plans = host.planned.count
+        TepPlatformNotifications.onEvent = nil
+        TepPlatformNotifications.host = nil
+        host.plansWithoutApp = false
+        // The delegate is there before the first window, which brings the host.
+        let second = UNUserNotificationCenter(), delegate = OldDelegate()
+        second.delegate = delegate
+        TepPlatformNotifications.host = host
+        await settle()
+        #expect(host.planned.dropFirst(plans).map(\.id) == ["later", "daily"] && host.shown.map(\.id) == ["missed"])
+        // Only once.
+        TepPlatformNotifications.onEvent = nil
+        let third = UNUserNotificationCenter()
+        third.delegate = delegate
+        TepPlatformNotifications.host = host
+        await settle()
+        #expect(host.shown.count == 1)
     }
 
     @Test("A delegate with async functions hears the same")

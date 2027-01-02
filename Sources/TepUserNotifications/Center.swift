@@ -57,8 +57,9 @@ public final class UNUserNotificationCenter: NSObject, @unchecked Sendable {
 
     override init() {}
 
-    /// The app may call from anywhere.
+    /// The app may call from anywhere. At once on the main thread: what comes next counts on it.
     private func onMain(_ work: @escaping @MainActor (UNUserNotificationCenter) -> Void) {
+        if Thread.isMainThread { return MainActor.assumeIsolated { work(self) } }
         Task { @MainActor in work(self) }
     }
 
@@ -202,14 +203,32 @@ public final class UNUserNotificationCenter: NSObject, @unchecked Sendable {
     }
 
     @MainActor private func listen() {
-        guard delegate != nil || TepPlatformNotifications.host != nil, TepPlatformNotifications.onEvent == nil else { return }
+        guard TepPlatformNotifications.onEvent == nil else { return }
         TepPlatformNotifications.onEvent = { [weak self] in self?.receive($0) }
+    }
+
+    /// The host has forgotten them with the last run of the app. What should have come since then comes now.
+    @MainActor private func planAgain() {
+        let missed = records.missed
+        for record in records.pending {
+            let request = record.request
+            guard let trigger = request.trigger, let date = record.date > Date() ? record.date : trigger.next(after: Date()) else { continue }
+            var notification = wire(request)
+            (notification.date, notification.every) = (date, trigger.repeats ? trigger.interval : nil)
+            TepPlatformNotifications.host?.schedule(notification)
+        }
+        for record in missed { present(record.request) }
+        records.cameLate(missed.map(\.id))
     }
 
     @MainActor private func receive(_ event: TepPlatformNotifications.Event) {
         switch event {
+        case .ready:
+            if TepPlatformNotifications.host?.plansWithoutApp == false { planAgain() }
         case .due(let id):
-            if let request = records.request(id) { present(request) }
+            guard let request = records.request(id) else { return }
+            records.cameLate([id])
+            present(request)
         case .answered(let id, let action, let text):
             let name = action ?? UNNotificationDefaultActionIdentifier
             respond(id) { if let text { UNTextInputNotificationResponse($0, name, text: text) } else { UNNotificationResponse($0, name) } }

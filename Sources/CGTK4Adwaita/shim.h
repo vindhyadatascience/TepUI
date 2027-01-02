@@ -3954,6 +3954,66 @@ static inline AdwApplication *tepui_adw_app_new(const char *app_id) {
     return app;
 }
 
+// MARK: Notifications
+
+static void (*tepui_notification_answered)(const char *id, const char *action) = NULL;
+
+static void tepui_on_notification_action(GSimpleAction *action, GVariant *target, gpointer data) {
+    (void)action; (void)data;
+    const char *id = NULL, *chosen = NULL;
+    g_variant_get(target, "(&s&s)", &id, &chosen);
+    GtkWindow *window = gtk_application_get_active_window(GTK_APPLICATION(g_application_get_default()));
+    // An empty one: the notification itself.
+    if (window && (!*chosen || g_str_has_prefix(chosen, "+"))) gtk_window_present(window);
+    tepui_notification_answered(id, *chosen ? chosen + 1 : chosen);
+}
+
+/// FALSE without an application that the desktop knows.
+static inline gboolean tepui_notifications_start(void (*answered)(const char *, const char *)) {
+    GApplication *app = g_application_get_default();
+    if (!app || !g_application_get_is_registered(app)) return FALSE;
+    tepui_notification_answered = answered;
+    if (!g_action_map_lookup_action(G_ACTION_MAP(app), "tepui-notification")) {
+        GSimpleAction *action = g_simple_action_new("tepui-notification", G_VARIANT_TYPE("(ss)"));
+        g_signal_connect(action, "activate", G_CALLBACK(tepui_on_notification_action), NULL);
+        g_action_map_add_action(G_ACTION_MAP(app), G_ACTION(action));
+        g_object_unref(action);
+    }
+    return TRUE;
+}
+
+static inline void *tepui_notification_new(const char *id, const char *title, const char *body, gboolean quiet) {
+    GNotification *it = g_notification_new(title);
+    if (body && *body) g_notification_set_body(it, body);
+    g_notification_set_priority(it, quiet ? G_NOTIFICATION_PRIORITY_LOW : G_NOTIFICATION_PRIORITY_NORMAL);
+    g_notification_set_default_action_and_target(it, "app.tepui-notification", "(ss)", id, "");
+    return it;
+}
+
+static inline void tepui_notification_add_button(void *it, const char *id, const char *title, const char *action, gboolean opens_app) {
+    char *name = g_strconcat(opens_app ? "+" : "-", action, NULL);
+    g_notification_add_button_with_target(G_NOTIFICATION(it), title, "app.tepui-notification", "(ss)", id, name);
+    g_free(name);
+}
+
+/// Takes `it`.
+static inline void tepui_notification_send(const char *id, void *it) {
+    GApplication *app = g_application_get_default();
+    if (app) g_application_send_notification(app, id, G_NOTIFICATION(it));
+    g_object_unref(it);
+}
+
+static inline void tepui_notification_withdraw(const char *id) {
+    GApplication *app = g_application_get_default();
+    if (app) g_application_withdraw_notification(app, id);
+}
+
+static inline gboolean tepui_app_is_active(void) {
+    GApplication *app = g_application_get_default();
+    GtkWindow *window = GTK_IS_APPLICATION(app) ? gtk_application_get_active_window(GTK_APPLICATION(app)) : NULL;
+    return window && gtk_window_is_active(window);
+}
+
 static void (*tepui_session_ends)(void) = NULL;
 
 static void tepui_on_session_ends(GtkApplication *app, gpointer data) {

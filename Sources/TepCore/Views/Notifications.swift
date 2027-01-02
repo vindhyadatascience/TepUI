@@ -22,6 +22,19 @@ package struct TepNotification: Codable, Equatable, Sendable {
     public enum Interval: Codable, Equatable, Sendable {
         case seconds(Double)
         case hour, day, week, month, year
+
+        public func next(after date: Date) -> Date {
+            let part: Calendar.Component
+            switch self {
+            case .seconds(let seconds): return date.addingTimeInterval(seconds)
+            case .hour: part = .hour
+            case .day: part = .day
+            case .week: part = .weekOfYear
+            case .month: part = .month
+            case .year: part = .year
+            }
+            return Calendar.current.date(byAdding: part, value: 1, to: date) ?? date.addingTimeInterval(86_400)
+        }
     }
 
     public var id: String
@@ -60,12 +73,16 @@ package protocol TepNotificationHost: AnyObject {
     /// Takes them from the system's list.
     func withdraw(_ ids: [String])
     func setBadge(_ count: Int)
+    /// Whether the system itself plans, so that they also come while the app isn't running.
+    var plansWithoutApp: Bool { get }
 }
 
 @MainActor
 package enum TepPlatformNotifications {
     public enum Event: Equatable, Sendable {
-        /// Its time has come while the app is active.
+        /// There is a host now.
+        case ready
+        /// Its time has come, and the app is there to say what happens.
         case due(String)
         /// The person opened it (no action), chose an action, or closed it.
         case answered(String, action: String?, text: String?)
@@ -73,7 +90,9 @@ package enum TepPlatformNotifications {
     }
 
     /// `nil` where a system has none.
-    public static var host: (any TepNotificationHost)?
+    public static var host: (any TepNotificationHost)? {
+        didSet { if host != nil { send(.ready) } }
+    }
     /// One that starts the app comes before anyone listens.
     private static var waiting: [Event] = []
     public static var onEvent: (@MainActor (Event) -> Void)? {

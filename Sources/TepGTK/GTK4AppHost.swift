@@ -589,6 +589,7 @@ public final class GTK4AppHost {
             TepPlatformScreen.onKeepsOnChanged = nil
             TepPlatformURLOpener.handler = nil
             TepPlatformSounds.perform = nil
+            GTK4Notifications.stop()
             UIAccessibility.onPost = nil
             TepPlatformWindowManager.shared.reset()
             TepPlatformWindowBridge.shared.reset()
@@ -665,6 +666,7 @@ public final class GTK4AppHost {
                 tepui_window_close(window)
             }
             TepPlatformSounds.perform = { GTK4Sounds.perform($0) }
+            GTK4Notifications.start()
             UIAccessibility.onPost = { notification, argument in
                 if notification == .announcement, let text = argument as? String { tepui_announce(window, text) }
             }

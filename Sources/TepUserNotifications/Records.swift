@@ -65,6 +65,13 @@ final class NotificationRecords {
     /// Those whose time hasn't come. One that repeats always stays.
     var pending: [NotificationRecord] { all.filter { $0.isPlanned && ($0.repeats || $0.date > Date()) } }
     var delivered: [NotificationRecord] { all.filter { $0.date <= Date() } }
+    /// Planned once, for a time that is over, and nothing was heard of them.
+    var missed: [NotificationRecord] { all.filter { $0.isPlanned && !$0.repeats && $0.date <= Date() } }
+
+    func cameLate(_ ids: [String]) {
+        for index in all.indices where ids.contains(all[index].id) && !all[index].repeats { all[index].isPlanned = false }
+        save()
+    }
 
     func keep(_ request: UNNotificationRequest, due: Date?) {
         all.removeAll { $0.id == request.identifier }
