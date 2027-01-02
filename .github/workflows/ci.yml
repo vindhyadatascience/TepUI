@@ -115,6 +115,13 @@ jobs:
           GDK_DISABLE: gl,vulkan
         shell: bash
         run: G_DEBUG=fatal-criticals xvfb-run -a python3 Tools/nowarnings.py swift test --event-stream-output-path "$RUNNER_TEMP/swift-test.jsonl"
+      - name: Secrets, without a keyring and in a real one
+        shell: bash
+        run: |
+          TEPUI_TEST_KEYRING=none swift test --skip-build --filter TepSecurityTests
+          apt-get install -y libsecret-1-0 gnome-keyring
+          export HOME="$RUNNER_TEMP/keyring"; mkdir "$HOME"
+          dbus-run-session -- bash -c 'echo -n pass | gnome-keyring-daemon --unlock --components=secrets && TEPUI_TEST_KEYRING=1 swift test --skip-build --filter TepSecurityTests'
       - name: Live GTK4 + libadwaita conformance harness (under Xvfb)
         run: |
           SWIFT_BACKTRACE=enable=no G_DEBUG=fatal-criticals xvfb-run -a swift run GTK4Harness --scenario all --out "$RUNNER_TEMP/gtk4-harness"

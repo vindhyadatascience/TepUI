@@ -101,7 +101,7 @@ On Windows, `tepui run --target windows` opens it, as in [WinUI 3](#windows-winu
 
 ### Option A (Recommended for Existing SwiftUI Apps): Drop-In `SwiftUI` & Ecosystem Shims
 
-TepUI vends conditional non-Apple drop-in library products (`SwiftUI`, `Combine`, `Charts`, `PhotosUI`, `AVKit`, `UniformTypeIdentifiers`, `OSLog`, `os`, `CoreGraphics`, `CoreTransferable`, `Accessibility`, `StoreKit`, `CoreLocation`, `CoreMedia`, `TipKit`, `MapKit`, `CryptoKit`, `UserNotifications`, and `SwiftData`) on Linux, Windows, and Android, and keeps them empty on Apple platforms so Apple targets compile directly against Apple's real SDK frameworks.
+TepUI vends conditional non-Apple drop-in library products (`SwiftUI`, `Combine`, `Charts`, `PhotosUI`, `AVKit`, `UniformTypeIdentifiers`, `OSLog`, `os`, `CoreGraphics`, `CoreTransferable`, `Accessibility`, `StoreKit`, `CoreLocation`, `CoreMedia`, `TipKit`, `MapKit`, `CryptoKit`, `UserNotifications`, `Security`, and `SwiftData`) on Linux, Windows, and Android, and keeps them empty on Apple platforms so Apple targets compile directly against Apple's real SDK frameworks.
 
 Files that say `import SwiftUI` then compile as they are, without compiler flags:
 

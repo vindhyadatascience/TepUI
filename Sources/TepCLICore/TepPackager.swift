@@ -633,6 +633,7 @@ public enum TepPackagePlanner {
             Priority: optional
             Architecture: \(debArch)
             Depends: libc6, libgtk-4-1 (>= 4.10), libadwaita-1-0 (>= 1.5), ca-certificates
+            Recommends: libsecret-1-0
             Maintainer: \(options.windowsPublisher) <packager@localhost>
             Description: \(options.appName) built with TepUI (GTK4 + libadwaita)
             """

@@ -172,11 +172,10 @@ adapter; TepUI doesn't wrap them.
 | --- | --- | --- | --- | --- |
 | **AuthenticationServices** | service that returns your own session type ([below](#signing-in)) | browser sign-in; Credential Manager for passkeys | browser sign-in | browser sign-in |
 | **LocalAuthentication** | service | `BiometricPrompt` | `UserConsentVerifier` | leave out |
-| **Security** (Keychain) | service with read, write and delete | Android Keystore | Credential Locker | Secret Service (libsecret) |
+| **Security** (Keychain) | TepUI's stand-in for passwords and tokens ([below](#secrets)) | Android Keystore | data protection (DPAPI) | the keyring (Secret Service) |
 | **CryptoKit** | TepUI's stand-in, which is Apple's [`swift-crypto`](https://github.com/apple/swift-crypto) | same | same | same |
 
-`SecRandomCopyBytes` needs no adapter: `SystemRandomNumberGenerator` is in the standard library. It has nothing
-for the Secure Enclave: `SecureEnclave.isAvailable` is `false`.
+CryptoKit has nothing for the Secure Enclave there: `SecureEnclave.isAvailable` is `false`.
 
 `CryptoKit` needs a word more than the other stand-ins, so that only apps that use it download `swift-crypto`:
 
@@ -185,6 +184,20 @@ for the Secure Enclave: `SecureEnclave.isAvailable` is `false`.
 ```
 
 `tepui adopt` writes that for an app that imports it.
+
+#### Secrets
+
+`import Security` covers what apps do with passwords and tokens: `SecItemAdd`, `SecItemCopyMatching`, `SecItemUpdate` and
+`SecItemDelete` for generic and internet passwords, `SecCopyErrorMessageString` and `SecRandomCopyBytes`. Certificates, keys
+and access control (by fingerprint, for example) are missing, and code that names them doesn't compile.
+
+The system encrypts what is kept, for this person on this device. Where it can't, the calls return `errSecNotAvailable` and
+nothing is written: TepUI never falls back to a plain file. On Linux that happens on a desktop without a keyring, or if the
+person doesn't unlock it, so an app should then ask for the password again. Nothing is synchronized between devices, and
+`kSecAttrAccessible` and `kSecAttrAccessGroup` are kept or ignored without an effect.
+
+On Windows and Linux, other programs that the same person runs can ask the system for the secret too. That is how those
+systems work: they protect from other people and from a stolen disk, not from a malicious program.
 
 ### Notifications, widgets and system features
 
@@ -530,7 +543,7 @@ device, so your code has a condition around them already. Put `#if os(iOS)` or t
 
 These products let the import stay as it is: `SwiftUI`, `Combine`, `Charts`, `PhotosUI`, `AVKit`,
 `UniformTypeIdentifiers`, `OSLog`, `os`, `CoreGraphics`, `CoreTransferable`, `Accessibility`, `StoreKit` (`requestReview`
-only), `CoreLocation` (coordinates and distances), `CoreMedia` (`CMTime`), `TipKit`, `MapKit` (maps, not search), `CryptoKit`, `UserNotifications` (local ones) and `SwiftData`. `TepWebKit`, `TepUIKit` and `TepAppKit` have names of their own.
+only), `CoreLocation` (coordinates and distances), `CoreMedia` (`CMTime`), `TipKit`, `MapKit` (maps, not search), `CryptoKit`, `UserNotifications` (local ones), `Security` (passwords) and `SwiftData`. `TepWebKit`, `TepUIKit` and `TepAppKit` have names of their own.
 [Getting Started](GettingStarted.md#3-choosing-your-import-strategy) shows how to add them.
 
 The `Charts` stand-in draws bars, lines, areas, points, rules, rectangles and sectors, with stacks, axis marks, scales,
