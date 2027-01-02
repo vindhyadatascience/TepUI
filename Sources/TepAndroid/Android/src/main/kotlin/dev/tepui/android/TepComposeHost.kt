@@ -2905,12 +2905,13 @@ internal fun TepRenderNode(
             val isExpandedWidth = maxWidth >= 600.dp
             val isDetailOnly = node.columnVisibility == "detailOnly"
             val isThreeColumn = !isDetailOnly && node.children.size >= 3 && maxWidth >= 840.dp
-            val sidebar = if (isDetailOnly) null else node.children.getOrNull(0)
+            // Three columns without room for them: the first two take turns beside the detail.
+            val showsContent = !isDetailOnly && !isThreeColumn && node.children.size >= 3 && node.compactColumn > 0
+            val sidebar = if (isDetailOnly) null else node.children.getOrNull(if (showsContent) 1 else 0)
             val middleContent = if (isThreeColumn) node.children.getOrNull(1) else null
             val detail = when {
                 isDetailOnly -> node.children.getOrNull(0)
-                isThreeColumn -> node.children.getOrNull(2)
-                else -> node.children.getOrNull(1)
+                else -> node.children.getOrNull(if (node.children.size >= 3) 2 else 1)
             }
             val sidebarTitle = sidebar?.let { store.nodes[it]?.let { n -> resolveNavigationTitle(n, store) } }
             val middleTitle = middleContent?.let { store.nodes[it]?.let { n -> resolveNavigationTitle(n, store) } }
@@ -2938,6 +2939,12 @@ internal fun TepRenderNode(
                     SideEffect { tabRowStart.value = toggle }
                     DisposableEffect(tabRowStart) { onDispose { tabRowStart.value = null } }
                 }
+                val backToSidebar: (@Composable () -> Unit)? = if (!showsContent) null else ({
+                    // From the detail it is two steps.
+                    IconButton(onClick = { repeat(node.compactColumn) { bridge.onClick(handle) } }) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                    }
+                })
                 val ownToggle = toggle.takeIf { tabRowStart == null }
                 val defaultSidebarWidth = if (isThreeColumn && maxWidth < 900.dp) 210.dp else 250.dp
                 val sidebarWidth = node.sidebarWidthDp?.takeIf { it > 0f }?.dp ?: defaultSidebarWidth
@@ -2964,6 +2971,7 @@ internal fun TepRenderNode(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 ownToggle?.invoke()
+                                backToSidebar?.invoke()
                                 CompositionLocalProvider(LocalTepInToolbar provides true) {
                                     splitLeadingActions.forEachKeyed { TepRenderNode(it, store, bridge) }
                                 }
@@ -2996,11 +3004,12 @@ internal fun TepRenderNode(
                                         if (!hasTopRow) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 ownToggle?.invoke()
+                                                backToSidebar?.invoke()
                                                 sidebarTitle?.let { title ->
                                                     Text(
                                                         text = title,
                                                         style = MaterialTheme.typography.titleMedium,
-                                                        modifier = Modifier.padding(horizontal = if (ownToggle == null) 16.dp else 4.dp, vertical = 12.dp),
+                                                        modifier = Modifier.padding(horizontal = if (ownToggle == null && backToSidebar == null) 16.dp else 4.dp, vertical = 12.dp),
                                                     )
                                                 }
                                             }

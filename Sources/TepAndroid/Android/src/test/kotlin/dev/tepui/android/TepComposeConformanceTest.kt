@@ -4651,6 +4651,30 @@ class TepComposeConformanceTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "w700dp-h900dp-mdpi")
+    fun threeColumnsWithoutRoomTakeTurnsBesideTheDetail() {
+        val (store, bridge) = show(
+            """{ "op": "create", "handle": 1, "widget": { "kind": "navigationSplitView" } }""",
+            """{ "op": "create", "handle": 2, "widget": { "kind": "text", "text": "Folders pane", "navigationTitle": "Folders" } }""",
+            """{ "op": "create", "handle": 3, "widget": { "kind": "text", "text": "Messages pane", "navigationTitle": "Messages" } }""",
+            """{ "op": "create", "handle": 4, "widget": { "kind": "text", "text": "Detail pane" } }""",
+            """{ "op": "setChildren", "handle": 1, "children": [2, 3, 4] }""",
+            """{ "op": "setRoot", "handle": 1 }""",
+        )
+        composeRule.onNodeWithText("Folders pane").assertIsDisplayed()
+        composeRule.onNodeWithText("Messages pane").assertDoesNotExist()
+        composeRule.onNodeWithText("Detail pane").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Back").assertDoesNotExist()
+        store.applyMutationBatchJson("""{ "abiVersion": 1, "mutations": [ { "op": "update", "handle": 1, "widget": { "kind": "navigationSplitView", "compactColumn": 2 } } ] }""")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Folders pane").assertDoesNotExist()
+        composeRule.onNodeWithText("Messages pane").assertIsDisplayed()
+        composeRule.onNodeWithText("Detail pane").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        assertEquals("from the detail to the content, and from there to the sidebar", listOf(1L, 1L), bridge.clicks)
+    }
+
+    @Test
     @Config(sdk = [34], qualifiers = "w1280dp-h800dp-mdpi")
     fun theDetailOfAWideSplitViewHasItsTitleAndToolbarInABar() {
         show(
