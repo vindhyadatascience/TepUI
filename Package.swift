@@ -65,6 +65,7 @@ var testDependencies: [Target.Dependency] = [
     "TepCoreLocation",
     "TepCoreMedia",
     "TepTipKit",
+    "TepUserNotifications",
     "TepMapKit",
     "TepSwiftData",
     "TepPreviewMacros", // Xcode 27.2 doesn't find the plugin through TepSwiftData.
@@ -149,6 +150,8 @@ var packageTargets: [Target] = [
     .target(name: "TepCoreLocation", path: "Sources/TepCoreLocation"),
     // MapKit's views, with tiles from OpenStreetMap or another server.
     .target(name: "TepMapKit", dependencies: ["TepCore", "TepCoreLocation"], path: "Sources/TepMapKit"),
+    // UserNotifications; each host shows and plans them.
+    .target(name: "TepUserNotifications", dependencies: ["TepCore"], path: "Sources/TepUserNotifications"),
     // TipKit, drawn with TepCore's views.
     .target(name: "TepTipKit", dependencies: ["TepCore", "TepPreviewMacros"], path: "Sources/TepTipKit"),
     // `CMTime` and `CMTimeRange`.
@@ -388,6 +391,13 @@ if includeSwiftUIShim {
     )
     packageTargets.append(
         .target(
+            name: "UserNotifications",
+            dependencies: ["TepUserNotifications"],
+            path: "Sources/UserNotificationsShim"
+        )
+    )
+    packageTargets.append(
+        .target(
             name: "MapKit",
             dependencies: ["TepMapKit"],
             path: "Sources/MapKitShim"
@@ -446,6 +456,7 @@ var packageProducts: [Product] = [
     .library(name: "TepCoreMedia", targets: ["TepCoreMedia"]),
     .library(name: "TepMapKit", targets: ["TepMapKit"]),
     .library(name: "TepTipKit", targets: ["TepTipKit"]),
+    .library(name: "TepUserNotifications", targets: ["TepUserNotifications"]),
     .library(name: "TepSwiftData", targets: ["TepSwiftData"]),
     .library(name: "TepCore", targets: ["TepCore"]),
     .library(name: "TepAdaptive", targets: ["TepAdaptive"]),
@@ -463,7 +474,7 @@ var packageProducts: [Product] = [
 let shimProducts = [
     "SwiftUI", "Combine", "UniformTypeIdentifiers", "OSLog", "os", "CoreGraphics",
     "CoreTransferable", "Accessibility", "StoreKit", "Charts", "AVKit", "PhotosUI", "SwiftData",
-    "CoreLocation", "CoreMedia", "TipKit", "MapKit", "CryptoKit",
+    "CoreLocation", "CoreMedia", "TipKit", "MapKit", "CryptoKit", "UserNotifications",
 ]
 if !includeSwiftUIShim {
     packageTargets.append(.target(name: "TepAppleSDKStub", path: "Sources/TepAppleSDKStub"))

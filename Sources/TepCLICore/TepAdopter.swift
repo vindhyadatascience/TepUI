@@ -49,7 +49,7 @@ struct TepAdoption {
     static let standIns: Set = [
         "SwiftUI", "Combine", "UniformTypeIdentifiers", "OSLog", "os", "CoreGraphics", "CoreTransferable", "Accessibility", "StoreKit",
         "Charts", "AVKit", "PhotosUI", "SwiftData", "CoreLocation", "CoreMedia", "TipKit", "MapKit",
-        "CryptoKit",
+        "CryptoKit", "UserNotifications",
     ]
     /// Imports that need nothing.
     static let everywhere: Set = [
@@ -356,7 +356,7 @@ struct TepAdoption {
         "IntentsUI", "JavaScriptCore", "LocalAuthentication", "MLKit", "MediaPlayer", "MessageUI", "Messages", "Metal", "MetalKit", "MultipeerConnectivity",
         "MusicKit", "NaturalLanguage", "Network", "NetworkExtension", "NotificationCenter", "ObjectiveC", "PDFKit", "PassKit", "PencilKit", "Photos",
         "QuartzCore", "QuickLook", "QuickLookThumbnailing", "RealityKit", "SafariServices", "SceneKit", "Security", "ServiceManagement", "SharedWithYou",
-        "ShazamKit", "Speech", "SpriteKit", "SystemConfiguration", "Translation", "UserNotifications", "Vision", "VisionKit", "WatchConnectivity",
+        "ShazamKit", "Speech", "SpriteKit", "SystemConfiguration", "Translation", "Vision", "VisionKit", "WatchConnectivity",
         "WatchKit", "WeatherKit", "WebKit", "WidgetKit", "WorkoutKit", "Darwin",
     ]
 }

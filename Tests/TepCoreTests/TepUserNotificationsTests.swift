@@ -1,0 +1,191 @@
+#if canImport(Testing)
+import Foundation
+import Testing
+@testable import TepCore
+@testable import TepUserNotifications
+
+@MainActor
+private final class MemoryHost: TepNotificationHost {
+    var access = TepNotificationAccess.authorized
+    var isAppActive = false
+    var answer = true
+    private(set) var shown: [TepNotification] = []
+    private(set) var planned: [TepNotification] = []
+    private(set) var canceled: [String] = []
+    private(set) var withdrawn: [String] = []
+    private(set) var badge: Int?
+
+    func requestAccess(_ answer: @escaping @MainActor (Bool) -> Void) {
+        access = self.answer ? .authorized : .denied
+        answer(self.answer)
+    }
+    func show(_ notification: TepNotification) { shown.append(notification) }
+    func schedule(_ notification: TepNotification) { planned.append(notification) }
+    func cancel(_ ids: [String]) { canceled += ids }
+    func withdraw(_ ids: [String]) { withdrawn += ids }
+    func setBadge(_ count: Int) { badge = count }
+}
+
+/// With completion handlers.
+private final class OldDelegate: NSObject, UNUserNotificationCenterDelegate {
+    var options: UNNotificationPresentationOptions = []
+    private(set) var responses: [UNNotificationResponse] = []
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) { completionHandler(options) }
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        responses.append(response)
+        completionHandler()
+    }
+}
+
+/// With `async`.
+@MainActor
+private final class NewDelegate: NSObject, @MainActor UNUserNotificationCenterDelegate {
+    private(set) var answers: [String] = []
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        answers.append(response.notification.request.content.userInfo["page"] as? String ?? "")
+    }
+}
+
+@Suite("UserNotifications", .serialized)
+@MainActor
+final class TepUserNotificationsTests {
+    private let host = MemoryHost()
+
+    init() {
+        UserDefaults.standard.removeObject(forKey: "dev.tepui.notifications")
+        TepPlatformNotifications.onEvent = nil
+        TepPlatformNotifications.host = host
+    }
+
+    deinit {
+        UserDefaults.standard.removeObject(forKey: "dev.tepui.notifications")
+        Task { @MainActor in (TepPlatformNotifications.host, TepPlatformNotifications.onEvent) = (nil, nil) }
+    }
+
+    private func content(_ title: String, category: String = "") -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        (content.title, content.body, content.sound, content.categoryIdentifier) = (title, "Text", .default, category)
+        content.userInfo = ["page": "apples", "count": 3]
+        return content
+    }
+
+    private func settle() async { for _ in 0..<20 { await Task.yield() } }
+
+    @Test("Without permission nothing is added, and the app hears why")
+    func permission() async throws {
+        let center = UNUserNotificationCenter()
+        (host.access, host.answer) = (.notDetermined, false)
+        #expect(await center.notificationSettings().authorizationStatus == .notDetermined)
+        let isAllowed = try await center.requestAuthorization(options: [.alert, .sound])
+        #expect(!isAllowed)
+        #expect(await center.notificationSettings().authorizationStatus == .denied)
+        await #expect(throws: UNError(.notificationsNotAllowed)) {
+            try await center.add(UNNotificationRequest(identifier: "a", content: self.content("A"), trigger: nil))
+        }
+        #expect(host.shown.isEmpty)
+        TepPlatformNotifications.host = nil
+        #expect(await center.notificationSettings().authorizationStatus == .denied)
+    }
+
+    @Test("One without a trigger shows at once, with the buttons of its category")
+    func now() async throws {
+        let center = UNUserNotificationCenter()
+        center.setNotificationCategories([UNNotificationCategory(identifier: "fruit", actions: [
+            UNNotificationAction(identifier: "eat", title: "Eat", options: [.foreground]),
+            UNTextInputNotificationAction(identifier: "say", title: "Say", textInputButtonTitle: "Send", textInputPlaceholder: "Words"),
+        ], intentIdentifiers: [], options: [.customDismissAction])])
+        await settle()
+        try await center.add(UNNotificationRequest(identifier: "a", content: content("A", category: "fruit"), trigger: nil))
+        let shown = try #require(host.shown.first)
+        #expect(shown.title == "A" && shown.hasSound && shown.tellsDismissal && shown.date == nil)
+        #expect(shown.actions.map(\.id) == ["eat", "say"] && shown.actions.map(\.opensApp) == [true, false] && shown.actions[1].placeholder == "Words")
+        #expect(await center.deliveredNotifications().map(\.request.identifier) == ["a"])
+        #expect(await center.pendingNotificationRequests().isEmpty)
+    }
+
+    @Test("In front of the person, the delegate decides")
+    func active() async throws {
+        let center = UNUserNotificationCenter(), delegate = OldDelegate()
+        host.isAppActive = true
+        try await center.add(UNNotificationRequest(identifier: "a", content: content("A"), trigger: nil))
+        center.delegate = delegate
+        try await center.add(UNNotificationRequest(identifier: "b", content: content("B"), trigger: nil))
+        await settle()
+        #expect(host.shown.isEmpty)
+        delegate.options = [.list]
+        try await center.add(UNNotificationRequest(identifier: "c", content: content("C"), trigger: nil))
+        await settle()
+        #expect(host.shown.map(\.id) == ["c"] && host.shown.first?.isQuiet == true && host.shown.first?.hasSound == false)
+    }
+
+    @Test("Planned ones have a date, come again as their parts say, and can be taken back")
+    func planned() async throws {
+        let center = UNUserNotificationCenter()
+        try await center.add(UNNotificationRequest(
+            identifier: "soon", content: content("A"), trigger: UNTimeIntervalNotificationTrigger(timeInterval: 300, repeats: false)
+        ))
+        let days: [(DateComponents, TepNotification.Interval?)] = [
+            (DateComponents(hour: 9), .day), (DateComponents(hour: 9, weekday: 2), .week), (DateComponents(day: 1, hour: 9), .month),
+            (DateComponents(month: 5, day: 1), .year), (DateComponents(minute: 30), .hour), (DateComponents(year: 2099, month: 1, day: 1), nil),
+        ]
+        for (index, day) in days.enumerated() {
+            let trigger = UNCalendarNotificationTrigger(dateMatching: day.0, repeats: true)
+            try await center.add(UNNotificationRequest(identifier: "\(index)", content: content("B"), trigger: trigger))
+            #expect(host.planned.last?.every == day.1)
+            let date = try #require(host.planned.last?.date)
+            #expect(date > Date() && Calendar.current.date(date, matchesComponents: day.0))
+        }
+        #expect(abs(try #require(host.planned.first?.date).timeIntervalSinceNow - 300) < 5 && host.planned.first?.every == nil)
+        center.removePendingNotificationRequests(withIdentifiers: ["soon", "0"])
+        await settle()
+        #expect(host.canceled == ["soon", "0"])
+        #expect(await center.pendingNotificationRequests().map(\.identifier) == ["1", "2", "3", "4", "5"])
+        await #expect(throws: UNError(.notificationInvalidNoDate)) {
+            let past = UNCalendarNotificationTrigger(dateMatching: DateComponents(year: 2001, month: 1, day: 1), repeats: false)
+            try await center.add(UNNotificationRequest(identifier: "past", content: self.content("C"), trigger: past))
+        }
+    }
+
+    @Test("The answer that starts the app again reaches it, with what it had put in")
+    func answer() async throws {
+        try await UNUserNotificationCenter().add(UNNotificationRequest(identifier: "a", content: content("A"), trigger: nil))
+        // Another run of the app: the host is quicker than the delegate.
+        TepPlatformNotifications.onEvent = nil
+        TepPlatformNotifications.send(.answered("a", action: "say", text: "Hello"))
+        let center = UNUserNotificationCenter(), delegate = OldDelegate()
+        center.delegate = delegate
+        await settle()
+        let response = try #require(delegate.responses.first as? UNTextInputNotificationResponse)
+        #expect(response.userText == "Hello" && response.actionIdentifier == "say")
+        let content = response.notification.request.content
+        #expect(content.title == "A" && content.userInfo["page"] as? String == "apples" && content.userInfo["count"] as? Int == 3)
+        #expect(await center.deliveredNotifications().isEmpty)
+    }
+
+    @Test("A delegate with async functions hears the same")
+    func modernDelegate() async throws {
+        let center = UNUserNotificationCenter(), delegate = NewDelegate()
+        center.delegate = delegate
+        host.isAppActive = true
+        try await center.add(UNNotificationRequest(
+            identifier: "a", content: content("A"), trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60, repeats: true)
+        ))
+        TepPlatformNotifications.send(.due("a"))
+        await settle()
+        #expect(host.shown.map(\.id) == ["a"] && host.shown.first?.isQuiet == false)
+        TepPlatformNotifications.send(.answered("a", action: nil, text: nil))
+        await settle()
+        #expect(delegate.answers == ["apples"])
+        // It comes again, so it is still planned.
+        #expect(await center.pendingNotificationRequests().count == 1)
+    }
+}
+#endif
