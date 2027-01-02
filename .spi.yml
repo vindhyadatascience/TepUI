@@ -8,3 +8,7 @@ builder:
       scheme: TepUI
     - platform: visionos
       scheme: TepUI
+    - platform: tvos
+      scheme: TepUI
+    - platform: watchos
+      scheme: TepUI

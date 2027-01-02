@@ -35,17 +35,18 @@ public struct _ColorEffect: Equatable, Hashable, Sendable {
         case .contrast: return Self.each(times: amount, plus: (1 - amount) / 2)
         case .invert: return Self.each(times: -1, plus: 1)
         case .multiply:
-            return (0..<20).map { $0 % 6 == 0 && $0 / 6 < factors.count ? factors[$0 / 6] : 0 }
+            var result = [Double](repeating: 0, count: 20)
+            for (index, factor) in factors.prefix(4).enumerated() { result[index * 6] = factor }
+            return result
         case .luminanceToAlpha:
             return [Double](repeating: 0, count: 15) + [red, green, blue, 0, 0]
         case .hueRotation:
             let c = cos(amount * .pi / 180), s = sin(amount * .pi / 180)
-            return [
-                red + c * (1 - red) - s * red, green - c * green - s * green, blue - c * blue + s * (1 - blue), 0, 0,
-                red - c * red + s * 0.143, green + c * (1 - green) + s * 0.140, blue - c * blue - s * 0.283, 0, 0,
-                red - c * red - s * (1 - red), green - c * green + s * green, blue + c * (1 - blue) + s * blue, 0, 0,
-                0, 0, 0, 1, 0,
-            ]
+            // Row by row, as one expression takes Swift 6.2 too long.
+            let first: [Double] = [red + c * (1 - red) - s * red, green - c * green - s * green, blue - c * blue + s * (1 - blue), 0, 0]
+            let second: [Double] = [red - c * red + s * 0.143, green + c * (1 - green) + s * 0.140, blue - c * blue - s * 0.283, 0, 0]
+            let third: [Double] = [red - c * red - s * (1 - red), green - c * green + s * green, blue + c * (1 - blue) + s * blue, 0, 0]
+            return first + second + third + [0, 0, 0, 1, 0]
         }
     }
 

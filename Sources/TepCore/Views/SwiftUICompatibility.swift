@@ -2043,7 +2043,8 @@ public enum CoordinateSpace: Equatable, Hashable, Sendable {
     case named(_AnyHashableSendable)
 
     public static func named<T: Hashable & Sendable>(_ name: T) -> CoordinateSpace {
-        .named(_AnyHashableSendable(name))
+        let name = _AnyHashableSendable(name)
+        return CoordinateSpace.named(_: name) as CoordinateSpace
     }
 
     public var isGlobal: Bool { self == .global }

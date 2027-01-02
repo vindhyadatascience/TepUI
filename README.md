@@ -90,7 +90,7 @@ swift run tepui adopt ../MyApp               # a Package.swift and an Android pr
 
 ## Build TepUI itself
 
-With Swift 6.3 or later (CI uses 6.3 and 6.4):
+With Swift 6.2 or later (CI builds with 6.2 and tests with 6.3 and 6.4):
 
 ```bash
 swift build

@@ -39,7 +39,7 @@ A change for one platform only is welcome. Say which ones you couldn't try.
 
 ## Build and test
 
-You need Swift 6.3 or later. The shared code can be tested on a Mac, Linux or Windows:
+You need Swift 6.2 or later. The shared code can be tested on a Mac, Linux or Windows:
 
 ```bash
 swift build

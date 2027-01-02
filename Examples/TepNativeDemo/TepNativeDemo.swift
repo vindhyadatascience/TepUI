@@ -3731,13 +3731,23 @@ public struct TepStyledTextDemoView: View {
 
     public init() {}
 
+    /// In steps, as one sum takes Swift 6.2 too long.
+    private var styles: Text {
+        let first: Text = Text("Plain, ") + Text("bold").bold() + Text(", ") + Text("italic").italic() + Text(", ")
+        let second: Text = Text("large").font(.title) + Text(", ") + Text("struck").strikethrough() + Text(", ")
+        let third: Text = Text("under").underline() + Text(", ") + Text("code").monospaced() + Text(" and ")
+        let last: Text = Text("red").foregroundColor(.red) + Text(" in one text, long enough to wrap.")
+        return first + second + third + last
+    }
+
+    private var symbols: Text {
+        let star = Text(Image(systemName: "star.fill")).foregroundColor(.orange), trash = Text(Image(systemName: "trash")).bold()
+        return star + Text(" Marked, then ") + trash + Text(" deleted")
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            (Text("Plain, ") + Text("bold").bold() + Text(", ") + Text("italic").italic() + Text(", ")
-                + Text("large").font(.title) + Text(", ") + Text("struck").strikethrough() + Text(", ")
-                + Text("under").underline() + Text(", ") + Text("code").monospaced() + Text(" and ")
-                + Text("red").foregroundColor(.red) + Text(" in one text, long enough to wrap."))
-                .frame(width: 260, alignment: .leading)
+            styles.frame(width: 260, alignment: .leading)
             Text("Read [the guide](https://example.com/guide) **first**.")
             Text("Opened \(opened)")
             Link("The site", destination: URL(string: "https://example.com/site")!)
@@ -3745,8 +3755,7 @@ public struct TepStyledTextDemoView: View {
                 Link("The shop", destination: URL(string: "https://example.com/shop")!)
             }
             isPlain ? Text("Same words") : Text("Same ") + Text("words").bold()
-            (Text(Image(systemName: "star.fill")).foregroundColor(.orange) + Text(" Marked, then ")
-                + Text(Image(systemName: "trash")).bold() + Text(" deleted"))
+            symbols
             isPlain ? Text("No symbol") : Text(Image(systemName: "star")) + Text(" One symbol")
             Text("11:11").monospacedDigit()
             Text("88:88").monospacedDigit()

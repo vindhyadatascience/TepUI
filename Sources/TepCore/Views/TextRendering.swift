@@ -286,7 +286,8 @@ extension Text {
             Canvas { context, _ in
                 var text = text
                 // What the host rounds down must not break a line.
-                text.width = (whole ?? Double(size.width)) + 1
+                let width: Double = whole ?? Double(size.width)
+                text.width = width + 1
                 text.alignment = switch alignment {
                 case .center where whole == nil: 1
                 case .trailing where whole == nil: 2

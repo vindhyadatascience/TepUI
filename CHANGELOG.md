@@ -5,8 +5,9 @@ TepUI's own, and says so here; a patch version (0.1.1) doesn't. The names and si
 
 ## Not released yet
 
-- Fixed: the documentation said that Swift 6.2 is enough. TepUI needs Swift 6.3, which comes with Xcode 26.4.
+- Fixed: TepUI didn't compile with Swift 6.2, which the documentation says is enough. CI now builds with it.
 - Fixed: building the whole package for Android, or with Xcode 26.4 for the Mac, stopped at a demo and at the command line tool.
+- The product `TepUI` also builds for Apple TV and Apple Watch, for code that an app shares with those. They use Apple's SwiftUI.
 
 ## 0.1.1 (2027-01-02)
 

@@ -8392,11 +8392,14 @@ package final class GTK4AdwaitaBackend: TepBackend {
                 tepui_drawing_area_set_content_size(ptr, 1, 1)
                 tepui_widget_set_expand(ptr, 1, 1)
             } else {
-                let contentW = (props.frame?.width ?? props.frame?.idealWidth ?? props.frame?.minWidth)
-                    .flatMap { $0.isFinite && $0 > 0 ? Int32($0.rounded()) : nil } ?? 300
-                let contentH = (props.frame?.height ?? props.frame?.idealHeight ?? props.frame?.minHeight)
-                    .flatMap { $0.isFinite && $0 > 0 ? Int32($0.rounded()) : nil } ?? 200
-                tepui_drawing_area_set_content_size(ptr, contentW, contentH)
+                func pixels(_ length: Double?, else usual: Int32) -> Int32 {
+                    guard let length, length.isFinite, length > 0 else { return usual }
+                    return Int32(length.rounded())
+                }
+                let frame = props.frame
+                let width: Double? = frame?.width ?? frame?.idealWidth ?? frame?.minWidth
+                let height: Double? = frame?.height ?? frame?.idealHeight ?? frame?.minHeight
+                tepui_drawing_area_set_content_size(ptr, pixels(width, else: 300), pixels(height, else: 200))
             }
             if let ctx = callbackContexts[handle] {
                 let rawCtx = Unmanaged.passUnretained(ctx).toOpaque()

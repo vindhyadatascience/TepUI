@@ -37,7 +37,7 @@ TepUI/Packages/TepWebGPU/setup.sh     # downloads wgpu-native for this computer 
 .product(name: "TepWebGPU", package: "TepWebGPU"),
 ```
 
-`setup.sh linux-x86_64 android-aarch64` gets only those. The app needs Swift 6.3 or later, and on Linux a driver for Vulkan,
+`setup.sh linux-x86_64 android-aarch64` gets only those. The app needs Swift 6.2 or later, and on Linux a driver for Vulkan,
 such as the package `mesa-vulkan-drivers`. The library adds about 2.7 MB to the download of an Android app. An app that you
 ship has to name the licenses in TepUI's [NOTICE](../../NOTICE).
 
