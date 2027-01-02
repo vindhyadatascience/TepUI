@@ -342,6 +342,12 @@ public extension NSColor {
 }
 #endif
 
+#if os(watchOS)
+/// UIKit has no views on Apple Watch. Code that mentions them in what it shares still compiles.
+@MainActor open class UIView: NSObject {}
+@MainActor open class UIViewController: NSObject {}
+#endif
+
 @MainActor
 public struct UIViewRepresentableContext<Representable: UIViewRepresentable> {
     public let coordinator: Representable.Coordinator

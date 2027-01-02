@@ -10,6 +10,7 @@
 // MARK: - Non-trapping MainActor Executor Query
 
 #if defined(__APPLE__)
+#include <TargetConditionals.h>
 
 // Apple OS runtimes before Swift 6.0 do not export swift_task_isCurrentExecutorWithFlags, and
 // TepCore deploys back to macOS 14 / iOS 17. Apple hosts use real SwiftUI, so let the Swift
@@ -298,6 +299,7 @@ static void *tepui_main_queue_watcher_posix(void *arg) {
         if (mq_ready) {
             // Drain queued Mach wake-up messages (as CFRunLoop normally does before invoking
             // _dispatch_main_queue_callback_4CF) so kevent sleeps at 0% CPU until new work arrives.
+#if !TARGET_OS_TV && !TARGET_OS_WATCH // They have no mach_msg, and nothing that waits here.
             struct {
                 mach_msg_header_t hdr;
                 uint8_t trailer[64];
@@ -311,6 +313,7 @@ static void *tepui_main_queue_watcher_posix(void *arg) {
                        0,
                        MACH_PORT_NULL) == KERN_SUCCESS) {
             }
+#endif
 
             pthread_mutex_lock(&g_wakeup_mutex);
             if (g_stop_requested) {

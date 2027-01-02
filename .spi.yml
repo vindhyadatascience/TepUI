@@ -1,3 +1,14 @@
 version: 1
 external_links:
   documentation: "https://tepuiui.com/docs/documentation/tepui/"
+builder:
+  configs:
+    # Not the scheme of the whole package: that has the command line tool, which needs a computer.
+    - platform: ios
+      scheme: TepUI
+    - platform: visionos
+      scheme: TepUI
+    - platform: tvos
+      scheme: TepUI
+    - platform: watchos
+      scheme: TepUI

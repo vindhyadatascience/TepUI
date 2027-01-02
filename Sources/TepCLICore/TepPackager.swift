@@ -523,14 +523,13 @@ public enum TepPackagePlanner {
         // Each architecture is built in a folder of its own, with its own copy of the dependencies.
         let checkout = URL(fileURLWithPath: "\(options.outputDir)/.tepui-scratch/android-\(specs.first?.abiName ?? "")/checkouts/TepUI")
             .standardizedFileURL.path
+        var gradleArguments = ["--no-daemon", "--console=plain", "-p", projectDir, "-PtepuiAbis=\(abiList)", "-PtepuiCheckout=\(checkout)"]
+        if options.isVersionGiven { gradleArguments.append("-Ptepui.versionName=\(options.version)") }
+        if let number = options.buildNumber { gradleArguments.append("-Ptepui.versionCode=\(number)") }
+        if isRelease, let signing = options.androidSigning { gradleArguments += signing.gradleArguments }
         commands.append(TepPlannedCommand(
             executable: TepAndroidProject.gradleExecutable(for: projectDir),
-            arguments: [
-                "--no-daemon", "--console=plain", "-p", projectDir, "-PtepuiAbis=\(abiList)",
-                "-PtepuiCheckout=\(checkout)",
-            ] + (options.isVersionGiven ? ["-Ptepui.versionName=\(options.version)"] : [])
-                + (options.buildNumber.map { ["-Ptepui.versionCode=\($0)"] } ?? [])
-                + (isRelease ? options.androidSigning?.gradleArguments ?? [] : []) + [gradleTask],
+            arguments: gradleArguments + [gradleTask],
             description: "Assemble Android \(options.format.rawValue.uppercased()) via Gradle (\(gradleTask))"
         ))
 

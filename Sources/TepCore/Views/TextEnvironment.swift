@@ -8,13 +8,15 @@ private struct AllowsTighteningKey: EnvironmentKey {
 
 /// The most and the least lines of a text in one number, since the modifiers of all views have room for it.
 enum LineLimit {
-    static let most = 0xFFFF_FFFF
+    /// Apple Watch has numbers of 32 bits.
+    private static let half = Int.bitWidth / 2
+    static let most = 1 << half - 1
 
     static func both(least: Int, greatest: Int?) -> Int {
-        max(0, least) << 32 | min(max(0, greatest ?? 0), most)
+        max(0, least) << half | min(max(0, greatest ?? 0), most)
     }
     static func greatest(_ limit: Int) -> Int? { limit & most == 0 ? nil : limit & most }
-    static func least(_ limit: Int) -> Int? { limit >> 32 == 0 ? nil : limit >> 32 }
+    static func least(_ limit: Int) -> Int? { limit >> half == 0 ? nil : limit >> half }
 }
 
 public extension EnvironmentValues {

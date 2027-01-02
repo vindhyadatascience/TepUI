@@ -125,12 +125,13 @@ private struct _PressOfKinds<Content: View>: View {
     let gesture: LongPressGesture
     let action: @MainActor () -> Void
     let changed: (@MainActor (Bool) -> Void)?
-    @GestureState private var isPressing = false
+    /// Spelled out: Swift 6.2 takes the wrapper for a `nonisolated` property.
+    private let pressing = GestureState(wrappedValue: false)
 
     var body: some View {
         content
-            .gesture(gesture.updating($isPressing) { now, isPressing, _ in isPressing = now }.onEnded { _ in action() })
-            .onChange(of: isPressing) { changed?(isPressing) }
+            .gesture(gesture.updating(pressing.projectedValue) { now, isPressing, _ in isPressing = now }.onEnded { _ in action() })
+            .onChange(of: pressing.wrappedValue) { changed?(pressing.wrappedValue) }
     }
 }
 

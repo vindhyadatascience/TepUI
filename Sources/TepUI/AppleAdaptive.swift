@@ -248,6 +248,8 @@ public struct AdaptiveTable<Row: Identifiable>: SwiftUI.View {
 
 // MARK: - AdaptiveActionBar & Native Menu Bar Commands (Apple Native)
 
+// Apple TV and Apple Watch have neither menus nor shortcuts.
+#if !os(tvOS) && !os(watchOS)
 /// API-identical to `TepAdaptive.AdaptiveAction`.
 public struct AdaptiveAction: Identifiable {
     public let id: String
@@ -343,6 +345,8 @@ public struct AdaptiveCommandMenu: SwiftUI.Commands {
         }
     }
 }
+
+#endif
 
 // MARK: - Cross-Platform In-Memory Raster & Encoded Data Image Parity
 

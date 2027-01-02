@@ -392,7 +392,7 @@ extension Stepper {
     ) {
         nonisolated(unsafe) let bounds = bounds, step = step
         func move(_ way: V.Stride) -> @MainActor () -> Void {
-            nonisolated(unsafe) let way = way
+            nonisolated(unsafe) let way = way, bounds = bounds
             return {
                 let next = value.wrappedValue.advanced(by: way)
                 value.wrappedValue = bounds.map { min(max(next, $0.lowerBound), $0.upperBound) } ?? next

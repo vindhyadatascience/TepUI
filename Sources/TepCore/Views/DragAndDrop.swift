@@ -306,7 +306,9 @@ public enum _DragCenter {
         switch item {
         case let text as String: text
         case let url as URL: url.absoluteString
+        #if !os(tvOS) && !os(watchOS)
         case let provider as NSItemProvider: provider.suggestedName ?? ""
+        #endif
         default: String(describing: item)
         }
     }

@@ -67,10 +67,12 @@ public enum TepResourceSymbols {
         }
 
         func source(indent: String = "    ", _ line: (String, String) -> String) -> String {
-            symbols.sorted { $0.key < $1.key }.map { indent + line(escaped($0.key), $0.value) + "\n" }.joined()
-                + groups.sorted { $0.key < $1.key }.filter { !$0.value.isEmpty }.map {
-                    "\(indent)enum \($0.key) {\n" + $0.value.source(indent: indent + "    ", line) + "\(indent)}\n"
-                }.joined()
+            var result = ""
+            for (name, value) in symbols.sorted(by: { $0.key < $1.key }) { result += "\(indent)\(line(escaped(name), value))\n" }
+            for (name, group) in groups.sorted(by: { $0.key < $1.key }) where !group.isEmpty {
+                result += "\(indent)enum \(name) {\n\(group.source(indent: indent + "    ", line))\(indent)}\n"
+            }
+            return result
         }
     }
 

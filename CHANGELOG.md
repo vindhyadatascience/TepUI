@@ -7,6 +7,12 @@ TepUI's own, and says so here; a patch version (0.1.1) doesn't. The names and si
 
 - New: `import CryptoKit` works off Apple platforms, with the product and the trait `CryptoKit`, which bring Apple's swift-crypto. Without the trait nothing is downloaded.
 
+## 0.1.2 (2027-01-02)
+
+- Fixed: TepUI didn't compile with Swift 6.2, which the documentation says is enough. CI now builds with it.
+- Fixed: building the whole package for Android, or with Xcode 26.4 for the Mac, stopped at a demo and at the command line tool.
+- The product `TepUI` also builds for Apple TV and Apple Watch, for code that an app shares with those. They use Apple's SwiftUI.
+
 ## 0.1.1 (2027-01-02)
 
 - Fixed: on a Mac or Linux, `tepui package --target windows` without `--host-pack` couldn't save the launcher that it downloads.

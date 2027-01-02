@@ -89,15 +89,11 @@ struct TepLinuxEnvironment {
         guard let image else {
             return TepPlannedCommand(executable: executable, arguments: arguments, environment: environment, description: description)
         }
-        return TepPlannedCommand(
-            executable: "docker",
-            arguments: ["run", "--rm", "--platform", platform]
-                + mounts.flatMap { ["-v", "\($0):\($0)"] }
-                + ["-w", workingDirectory]
-                + environment.sorted { $0.key < $1.key }.flatMap { ["-e", "\($0.key)=\($0.value)"] }
-                + [image, executable] + arguments,
-            description: description
-        )
+        var all = ["run", "--rm", "--platform", platform]
+        for mount in mounts { all += ["-v", "\(mount):\(mount)"] }
+        all += ["-w", workingDirectory]
+        for (name, value) in environment.sorted(by: { $0.key < $1.key }) { all += ["-e", "\(name)=\(value)"] }
+        return TepPlannedCommand(executable: "docker", arguments: all + [image, executable] + arguments, description: description)
     }
 }
 
