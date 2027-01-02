@@ -31,7 +31,7 @@ class TepLocationTest {
     }
 
     private fun perform(action: String) = location.perform(JSONObject().put("action", action).put("accuracy", 0.0))
-    private fun isListening() = app.getSystemService(LocationManager::class.java).allProviders.any { manager.getLocationUpdateListeners(it).isNotEmpty() }
+    private fun isListening() = app.getSystemService(LocationManager::class.java).allProviders.any { manager.getLocationRequests(it).isNotEmpty() }
     private fun at(provider: String, latitude: Double, accuracy: Float, time: Long) =
         location.onLocationChanged(Location(provider).also { it.latitude = latitude; it.accuracy = accuracy; it.time = time })
 
