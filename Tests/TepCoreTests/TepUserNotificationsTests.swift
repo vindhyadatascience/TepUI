@@ -10,6 +10,7 @@ private final class MemoryHost: TepNotificationHost {
     var isAppActive = false
     var answer = true
     var plansWithoutApp = true
+    var mostDates = 4
     private(set) var shown: [TepNotification] = []
     private(set) var planned: [TepNotification] = []
     private(set) var canceled: [String] = []
@@ -105,7 +106,7 @@ final class TepUserNotificationsTests {
         ], intentIdentifiers: [], options: [.customDismissAction])])
         try await center.add(UNNotificationRequest(identifier: "a", content: content("A", category: "fruit"), trigger: nil))
         let shown = try #require(host.shown.first)
-        #expect(shown.title == "A" && shown.hasSound && shown.tellsDismissal && shown.date == nil)
+        #expect(shown.title == "A" && shown.hasSound && shown.tellsDismissal && shown.dates.isEmpty)
         #expect(shown.actions.map(\.id) == ["eat", "say"] && shown.actions.map(\.opensApp) == [true, false] && shown.actions[1].placeholder == "Words")
         #expect(await center.deliveredNotifications().map(\.request.identifier) == ["a"])
         #expect(await center.pendingNotificationRequests().isEmpty)
@@ -132,18 +133,18 @@ final class TepUserNotificationsTests {
         try await center.add(UNNotificationRequest(
             identifier: "soon", content: content("A"), trigger: UNTimeIntervalNotificationTrigger(timeInterval: 300, repeats: false)
         ))
-        let days: [(DateComponents, TepNotification.Interval?)] = [
-            (DateComponents(hour: 9), .day), (DateComponents(hour: 9, weekday: 2), .week), (DateComponents(day: 1, hour: 9), .month),
-            (DateComponents(month: 5, day: 1), .year), (DateComponents(minute: 30), .hour), (DateComponents(year: 2099, month: 1, day: 1), nil),
+        let days: [(DateComponents, Int)] = [
+            (DateComponents(hour: 9), 4), (DateComponents(hour: 9, weekday: 2), 4), (DateComponents(day: 3, hour: 9), 4),
+            (DateComponents(month: 5, day: 1), 4), (DateComponents(minute: 30), 4), (DateComponents(year: 2099, month: 1, day: 1), 1),
         ]
         for (index, day) in days.enumerated() {
             let trigger = UNCalendarNotificationTrigger(dateMatching: day.0, repeats: true)
             try await center.add(UNNotificationRequest(identifier: "\(index)", content: content("B"), trigger: trigger))
-            #expect(host.planned.last?.every == day.1)
-            let date = try #require(host.planned.last?.date)
-            #expect(date > Date() && Calendar.current.date(date, matchesComponents: day.0))
+            let dates = try #require(host.planned.last?.dates)
+            #expect(dates.count == day.1 && dates == Set(dates).sorted() && dates[0] > Date())
+            #expect(dates.allSatisfy { Calendar.current.date($0, matchesComponents: day.0) })
         }
-        #expect(abs(try #require(host.planned.first?.date).timeIntervalSinceNow - 300) < 5 && host.planned.first?.every == nil)
+        #expect(abs(try #require(host.planned.first?.dates.first).timeIntervalSinceNow - 300) < 5 && host.planned.first?.dates.count == 1)
         center.removePendingNotificationRequests(withIdentifiers: ["soon", "0"])
         await settle()
         #expect(host.canceled == ["soon", "0"])
@@ -198,6 +199,39 @@ final class TepUserNotificationsTests {
         TepPlatformNotifications.host = host
         await settle()
         #expect(host.shown.count == 1)
+        // A system that plans has the others still, and needs only more dates.
+        host.plansWithoutApp = true
+        let before = host.planned.count
+        TepPlatformNotifications.host = host
+        #expect(host.planned.dropFirst(before).map(\.id) == ["daily"])
+    }
+
+    @Test("A day that a month lacks moves once, not for good")
+    func shortMonths() throws {
+        let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(day: 31, hour: 9), repeats: true)
+        var date = try #require(Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 5))), days: [[Int]] = []
+        for _ in 0..<5 {
+            date = try #require(trigger.next(after: date))
+            let parts = Calendar.current.dateComponents([.month, .day, .hour], from: date)
+            days.append([parts.month ?? 0, parts.day ?? 0, parts.hour ?? 0])
+        }
+        // Apple's trigger gives the same.
+        #expect(days == [[1, 31, 9], [3, 1, 9], [3, 31, 9], [5, 1, 9], [5, 31, 9]])
+    }
+
+    @Test("A time that the clock skips in spring moves once, not for good")
+    func summerTime() throws {
+        var parts = DateComponents(hour: 2, minute: 30)
+        parts.timeZone = TimeZone(identifier: "America/New_York")
+        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: true)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(parts.timeZone)
+        var date = try #require(calendar.date(from: DateComponents(year: 2027, month: 3, day: 12, hour: 12))), hours: [Int] = []
+        for _ in 0..<4 {
+            date = try #require(trigger.next(after: date))
+            hours.append(calendar.component(.hour, from: date))
+        }
+        #expect(hours == [2, 3, 2, 2])
     }
 
     @Test("A delegate with async functions hears the same")
@@ -214,7 +248,8 @@ final class TepUserNotificationsTests {
         TepPlatformNotifications.send(.answered("a", action: nil, text: nil))
         await settle()
         #expect(delegate.answers == ["apples"])
-        // It comes again, so it is still planned.
+        // It comes again, so it is still planned, and the host has got new dates.
+        #expect(host.planned.map(\.dates.count) == [4, 4])
         #expect(await center.pendingNotificationRequests().count == 1)
     }
 }

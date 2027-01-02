@@ -59,7 +59,7 @@ public final class UNUserNotificationCenter: NSObject, @unchecked Sendable {
 
     /// The app may call from anywhere. At once on the main thread: what comes next counts on it.
     private func onMain(_ work: @escaping @MainActor (UNUserNotificationCenter) -> Void) {
-        if Thread.isMainThread { return MainActor.assumeIsolated { work(self) } }
+        if TepUIThread.isMainActorContext { return MainActor.assumeIsolated { work(self) } }
         Task { @MainActor in work(self) }
     }
 
@@ -116,8 +116,16 @@ public final class UNUserNotificationCenter: NSObject, @unchecked Sendable {
         }
         guard let date = trigger.next(after: Date()) else { throw UNError(.notificationInvalidNoDate) }
         records.keep(request, due: date)
+        plan(request, from: date)
+    }
+
+    /// Each date comes from the trigger: a step from the one before would stay on the 28th after February.
+    @MainActor private func plan(_ request: UNNotificationRequest, from first: Date) {
+        guard let host = TepPlatformNotifications.host else { return }
         var notification = wire(request)
-        (notification.date, notification.every) = (date, trigger.repeats ? trigger.interval : nil)
+        notification.dates = [first]
+        while request.trigger?.repeats == true, notification.dates.count < host.mostDates,
+              let next = request.trigger?.next(after: notification.dates[notification.dates.count - 1]) { notification.dates.append(next) }
         host.schedule(notification)
     }
 
@@ -207,28 +215,30 @@ public final class UNUserNotificationCenter: NSObject, @unchecked Sendable {
         TepPlatformNotifications.onEvent = { [weak self] in self?.receive($0) }
     }
 
-    /// The host has forgotten them with the last run of the app. What should have come since then comes now.
+    /// Those that repeat get new dates. A host that plans only while the app runs has forgotten the others too,
+    /// and what should have come since then comes now.
     @MainActor private func planAgain() {
+        let forgets = TepPlatformNotifications.host?.plansWithoutApp == false
+        for record in records.pending where forgets || record.repeats { planAgain(record) }
+        guard forgets else { return }
         let missed = records.missed
-        for record in records.pending {
-            let request = record.request
-            guard let trigger = request.trigger, let date = record.date > Date() ? record.date : trigger.next(after: Date()) else { continue }
-            var notification = wire(request)
-            (notification.date, notification.every) = (date, trigger.repeats ? trigger.interval : nil)
-            TepPlatformNotifications.host?.schedule(notification)
-        }
         for record in missed { present(record.request) }
         records.cameLate(missed.map(\.id))
     }
 
+    @MainActor private func planAgain(_ record: NotificationRecord) {
+        let request = record.request
+        if let date = record.date > Date() ? record.date : request.trigger?.next(after: Date()) { plan(request, from: date) }
+    }
+
     @MainActor private func receive(_ event: TepPlatformNotifications.Event) {
         switch event {
-        case .ready:
-            if TepPlatformNotifications.host?.plansWithoutApp == false { planAgain() }
+        case .ready: planAgain()
         case .due(let id):
             guard let request = records.request(id) else { return }
             records.cameLate([id])
             present(request)
+            if let record = records.pending.first(where: { $0.id == id }), record.repeats { planAgain(record) }
         case .answered(let id, let action, let text):
             let name = action ?? UNNotificationDefaultActionIdentifier
             respond(id) { if let text { UNTextInputNotificationResponse($0, name, text: text) } else { UNNotificationResponse($0, name) } }
@@ -241,19 +251,5 @@ public final class UNUserNotificationCenter: NSObject, @unchecked Sendable {
         guard let notification = records.notification(id) else { return }
         records.withdraw([id])
         delegate?.userNotificationCenter(self, didReceive: make(notification)) {}
-    }
-}
-
-extension UNNotificationTrigger {
-    /// The smallest step between two dates that match: a time of day comes every day, one with a weekday every week.
-    var interval: TepNotification.Interval? {
-        if let trigger = self as? UNTimeIntervalNotificationTrigger { return .seconds(trigger.timeInterval) }
-        guard let parts = (self as? UNCalendarNotificationTrigger)?.dateComponents else { return nil }
-        if parts.year != nil { return nil }
-        if parts.month != nil { return .year }
-        if parts.day != nil { return .month }
-        if parts.weekday != nil { return .week }
-        if parts.hour != nil { return .day }
-        return parts.minute != nil ? .hour : .seconds(60)
     }
 }

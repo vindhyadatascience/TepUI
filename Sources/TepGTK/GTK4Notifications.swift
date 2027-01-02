@@ -28,6 +28,7 @@ final class GTK4Notifications: TepNotificationHost {
     func requestAccess(_ answer: @escaping @MainActor (Bool) -> Void) { answer(true) }
     var isAppActive: Bool { tepui_app_is_active() != 0 }
     var plansWithoutApp: Bool { false }
+    var mostDates: Int { 1 }
 
     func show(_ notification: TepNotification) {
         let body = [notification.subtitle, notification.body].filter { !$0.isEmpty }.joined(separator: "\n")
@@ -44,16 +45,11 @@ final class GTK4Notifications: TepNotificationHost {
     func schedule(_ notification: TepNotification) {
         clocks[notification.id]?.cancel()
         clocks[notification.id] = Task { [weak self] in
-            var date = notification.date ?? Date()
-            while true {
-                try? await Task.sleep(for: .seconds(max(date.timeIntervalSinceNow, 0)))
-                guard !Task.isCancelled else { return }
-                // `due` also shows it while another app is in front.
-                TepPlatformNotifications.send(.due(notification.id))
-                guard let every = notification.every else { break }
-                date = every.next(after: date)
-            }
+            try? await Task.sleep(for: .seconds(max(notification.dates.first?.timeIntervalSinceNow ?? 0, 0)))
+            guard !Task.isCancelled else { return }
             self?.clocks[notification.id] = nil
+            // Also shows it while another app is in front, and plans the next one.
+            TepPlatformNotifications.send(.due(notification.id))
         }
     }
 

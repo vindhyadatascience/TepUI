@@ -173,7 +173,8 @@ public final class UNCalendarNotificationTrigger: UNNotificationTrigger, @unchec
         if let zone = dateComponents.timeZone { calendar.timeZone = zone }
         var wanted = dateComponents
         (wanted.calendar, wanted.timeZone) = (nil, nil)
-        return calendar.nextDate(after: date, matching: wanted, matchingPolicy: .nextTime)
+        // As measured with Apple's: the 31st is the 1st after a shorter month, and 2:30 is 3:30 when summer time begins.
+        return calendar.nextDate(after: date, matching: wanted, matchingPolicy: .nextTimePreservingSmallerComponents)
     }
 }
 

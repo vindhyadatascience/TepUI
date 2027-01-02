@@ -18,25 +18,6 @@ package struct TepNotification: Codable, Equatable, Sendable {
         }
     }
 
-    /// How often one that repeats comes again. A host adds it to the date before, by the calendar of the device.
-    public enum Interval: Codable, Equatable, Sendable {
-        case seconds(Double)
-        case hour, day, week, month, year
-
-        public func next(after date: Date) -> Date {
-            let part: Calendar.Component
-            switch self {
-            case .seconds(let seconds): return date.addingTimeInterval(seconds)
-            case .hour: part = .hour
-            case .day: part = .day
-            case .week: part = .weekOfYear
-            case .month: part = .month
-            case .year: part = .year
-            }
-            return Calendar.current.date(byAdding: part, value: 1, to: date) ?? date.addingTimeInterval(86_400)
-        }
-    }
-
     public var id: String
     public var title = ""
     public var subtitle = ""
@@ -46,11 +27,10 @@ package struct TepNotification: Codable, Equatable, Sendable {
     public var isQuiet = false
     public var thread = ""
     public var actions: [Action] = []
-    /// Whether the app wants to hear that it was closed.
+    /// Whether the app wants to hear that it was closed. Not every system tells.
     public var tellsDismissal = false
-    /// `nil`: now.
-    public var date: Date?
-    public var every: Interval?
+    /// When it comes; none: now. Of one that repeats, the next ones, as many as the host plans.
+    public var dates: [Date] = []
 
     public init(id: String) { self.id = id }
 }
@@ -67,7 +47,7 @@ package protocol TepNotificationHost: AnyObject {
     /// Whether the person is looking at the app.
     var isAppActive: Bool { get }
     func show(_ notification: TepNotification)
-    /// For later, in place of one with the same name. If the app is active then, the host calls `TepPlatformNotifications.due` and shows nothing.
+    /// For its `dates`, in place of one with the same name. If the app is active then, the host calls `TepPlatformNotifications.due` and shows nothing.
     func schedule(_ notification: TepNotification)
     func cancel(_ ids: [String])
     /// Takes them from the system's list.
@@ -75,6 +55,8 @@ package protocol TepNotificationHost: AnyObject {
     func setBadge(_ count: Int)
     /// Whether the system itself plans, so that they also come while the app isn't running.
     var plansWithoutApp: Bool { get }
+    /// How many dates it wants of one that repeats. It gets new ones when the app starts, and after each `due`.
+    var mostDates: Int { get }
 }
 
 @MainActor
