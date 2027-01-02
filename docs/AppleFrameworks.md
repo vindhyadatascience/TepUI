@@ -10,7 +10,7 @@ For what TepUI's own SwiftUI covers, see [What works where](conformance/COMPATIB
 Go down this list and stop at the first one that fits:
 
 1. **TepUI has a stand-in.** Add the product and leave your code alone. See [Stand-ins](#stand-ins).
-2. **A Swift package does the same on every platform.** Swap the import, as with `CryptoKit` and `swift-crypto`.
+2. **A Swift package does the same on every platform.** Depend on it instead.
 3. **SwiftUI can do it.** `ShareLink`, `Link`, `.fileImporter` and `PhotosPicker` replace a lot of UIKit code.
 4. **Each system has its own way.** Put a small protocol in front of it and write one adapter per platform. See
    [Services](#services-one-protocol-an-adapter-per-platform).
@@ -173,10 +173,18 @@ adapter; TepUI doesn't wrap them.
 | **AuthenticationServices** | service that returns your own session type ([below](#signing-in)) | browser sign-in; Credential Manager for passkeys | browser sign-in | browser sign-in |
 | **LocalAuthentication** | service | `BiometricPrompt` | `UserConsentVerifier` | leave out |
 | **Security** (Keychain) | service with read, write and delete | Android Keystore | Credential Locker | Secret Service (libsecret) |
-| **CryptoKit** | [`swift-crypto`](https://github.com/apple/swift-crypto): `import Crypto` | same | same | same |
+| **CryptoKit** | TepUI's stand-in, which is Apple's [`swift-crypto`](https://github.com/apple/swift-crypto) | same | same | same |
 
-`SecRandomCopyBytes` needs no adapter: `SystemRandomNumberGenerator` is in the standard library. `swift-crypto` has nothing
-for the Secure Enclave.
+`SecRandomCopyBytes` needs no adapter: `SystemRandomNumberGenerator` is in the standard library. It has nothing
+for the Secure Enclave: `SecureEnclave.isAvailable` is `false`.
+
+`CryptoKit` needs a word more than the other stand-ins, so that only apps that use it download `swift-crypto`:
+
+```swift
+.package(url: "https://github.com/vindhyadatascience/TepUI.git", .upToNextMinor(from: "0.2.0"), traits: ["CryptoKit"]),
+```
+
+`tepui adopt` writes that for an app that imports it.
 
 ### Notifications, widgets and system features
 
@@ -503,7 +511,7 @@ device, so your code has a condition around them already. Put `#if os(iOS)` or t
 
 These products let the import stay as it is: `SwiftUI`, `Combine`, `Charts`, `PhotosUI`, `AVKit`,
 `UniformTypeIdentifiers`, `OSLog`, `os`, `CoreGraphics`, `CoreTransferable`, `Accessibility`, `StoreKit` (`requestReview`
-only), `CoreLocation` (coordinates and distances), `CoreMedia` (`CMTime`), `TipKit`, `MapKit` (maps, not search) and `SwiftData`. `TepWebKit`, `TepUIKit` and `TepAppKit` have names of their own.
+only), `CoreLocation` (coordinates and distances), `CoreMedia` (`CMTime`), `TipKit`, `MapKit` (maps, not search), `CryptoKit` and `SwiftData`. `TepWebKit`, `TepUIKit` and `TepAppKit` have names of their own.
 [Getting Started](GettingStarted.md#3-choosing-your-import-strategy) shows how to add them.
 
 The `Charts` stand-in draws bars, lines, areas, points, rules, rectangles and sectors, with stacks, axis marks, scales,

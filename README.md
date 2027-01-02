@@ -64,7 +64,7 @@ swift run tepui adopt ../MyApp               # a Package.swift and an Android pr
 
 ## What you get
 
-- **The modules you import.** Off Apple platforms, TepUI provides `SwiftUI`, `SwiftData`, `Combine`, `Charts`, `PhotosUI`, `AVKit`, `MapKit`, `TipKit`, `StoreKit`, `CoreLocation`, `CoreMedia`, `CoreGraphics`, `CoreTransferable`, `UniformTypeIdentifiers`, `Accessibility`, `OSLog` and `os`. Each covers part of the original. `TepWebKit`, `TepUIKit` and `TepAppKit` have names of their own. See [a screen that uses them](Examples/DropInSwiftUISample/DropInSampleView.swift).
+- **The modules you import.** Off Apple platforms, TepUI provides `SwiftUI`, `SwiftData`, `Combine`, `Charts`, `PhotosUI`, `AVKit`, `MapKit`, `TipKit`, `StoreKit`, `CryptoKit`, `CoreLocation`, `CoreMedia`, `CoreGraphics`, `CoreTransferable`, `UniformTypeIdentifiers`, `Accessibility`, `OSLog` and `os`. Each covers part of the original. `TepWebKit`, `TepUIKit` and `TepAppKit` have names of their own. See [a screen that uses them](Examples/DropInSwiftUISample/DropInSampleView.swift).
 - **Native code where you want it.** A view, or a whole screen, can be written in Kotlin or C#, and get data from Swift and send some back ([`TepNativeViewRepresentable`](docs/conformance/scenes.md)). TepUI views can also be part of an existing Compose app.
 - **Layouts that adapt.** `TepAdaptive` has a few views, such as `AdaptiveShell` and `AdaptiveTable`, that suit a phone as well as a desktop without `#if os(...)`.
 - **Graphics on the GPU.** [`TepWebGPU`](Packages/TepWebGPU/README.md) is a package of its own for drawing with WebGPU, on every platform.

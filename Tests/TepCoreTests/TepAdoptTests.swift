@@ -84,6 +84,21 @@ struct TepAdoptTests {
         }
     }
 
+    @Test("CryptoKit is asked for where it is used, and only there")
+    func cryptoKit() throws {
+        try withCopy { root in
+            func manifest() throws -> String {
+                try #require(TepAdoption(project: "\(root)/Harvest.xcodeproj").files.first { $0.path.hasSuffix("Package.swift") }).contents
+            }
+            #expect(try !manifest().contains("CryptoKit"))
+            let file = "\(root)/Harvest/Crop.swift"
+            try ("import CryptoKit\n" + String(contentsOfFile: file, encoding: .utf8)).write(toFile: file, atomically: true, encoding: .utf8)
+            let text = try manifest()
+            #expect(text.contains(#"TepUI.git", .upToNextMinor(from: "\#(TepCLI.version)"), traits: ["CryptoKit"])"#))
+            #expect(text.contains(#".product(name: "CryptoKit", package: "TepUI", condition: elsewhere)"#))
+        }
+    }
+
     @Test("A package that is there is not replaced")
     func existing() throws {
         try withCopy { root in

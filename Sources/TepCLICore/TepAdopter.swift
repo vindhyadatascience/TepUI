@@ -49,6 +49,7 @@ struct TepAdoption {
     static let standIns: Set = [
         "SwiftUI", "Combine", "UniformTypeIdentifiers", "OSLog", "os", "CoreGraphics", "CoreTransferable", "Accessibility", "StoreKit",
         "Charts", "AVKit", "PhotosUI", "SwiftData", "CoreLocation", "CoreMedia", "TipKit", "MapKit",
+        "CryptoKit",
     ]
     /// Imports that need nothing.
     static let everywhere: Set = [
@@ -123,7 +124,7 @@ struct TepAdoption {
 
         let entry = Self.entry(in: app.sources)
         let modules = Set(parts.map(\.module))
-        var apple: [String: [String]] = [:], sourceCount = 0, written: [TepPackageFileWrite] = []
+        var apple: [String: [String]] = [:], sourceCount = 0, written: [TepPackageFileWrite] = [], usesCryptoKit = false
         let layouts = parts.map { Layout($0, root: root) }
         // Folders that aren't there yet.
         var coming = zip(parts, layouts).flatMap { part, layout in layout.others.indices.map { "TepUI/\(part.module)Resources\($0 + 2)" } }
@@ -131,6 +132,7 @@ struct TepAdoption {
         for (part, layout) in zip(parts, layouts) {
             sourceCount += layout.swiftFiles.count
             let imports = Imports(layout.swiftFiles.map { "\(root)/\($0)" })
+            usesCryptoKit = usesCryptoKit || imports.all.contains("CryptoKit")
             for (name, files) in imports.unguarded where !Self.standIns.contains(name) && !Self.everywhere.contains(name) {
                 if !modules.contains(name), !["UIKit", "AppKit"].contains(name) { apple[name, default: []] += files }
             }
@@ -179,6 +181,11 @@ struct TepAdoption {
             \(missing.count == 1 ? "A local package needs" : "\(missing.count) local packages need") TepUI's modules too: \(names). With --change-packages this command \
             adds them at the end of \(missing.count == 1 ? "its" : "each") Package.swift.
             """)
+        }
+
+        // Last, because local packages get TepUI without it. One that asks is enough for all.
+        if usesCryptoKit || local.contains(where: { $0.modules.values.contains { $0.contains("CryptoKit") } }) {
+            manifest.dependencies[0] = "\(manifest.dependencies[0].dropLast()), traits: [\"CryptoKit\"])"
         }
 
         // A package's modules can have other names than its products, so say only what is Apple's for sure.
@@ -344,7 +351,7 @@ struct TepAdoption {
         "ARKit", "AVFAudio", "AVFoundation", "Accelerate", "ActivityKit", "AdServices", "AlarmKit", "AppIntents", "AppTrackingTransparency", "AudioToolbox",
         "AuthenticationServices", "BackgroundTasks", "CallKit", "Carbon", "CarPlay", "ClockKit", "CloudKit", "Cocoa", "CommonCrypto", "Contacts", "ContactsUI",
         "CoreAudio", "CoreBluetooth", "CoreData", "CoreFoundation", "CoreHaptics", "CoreImage", "CoreML", "CoreMotion", "CoreNFC", "CoreServices",
-        "CoreSpotlight", "CoreTelephony", "CoreText", "CoreVideo", "CryptoKit", "DeviceActivity", "EventKit", "EventKitUI", "FamilyControls",
+        "CoreSpotlight", "CoreTelephony", "CoreText", "CoreVideo", "DeviceActivity", "EventKit", "EventKitUI", "FamilyControls",
         "FileProvider", "FoundationModels", "GameController", "GameKit", "HealthKit", "HomeKit", "IOKit", "ImageIO", "ImagePlayground", "Intents",
         "IntentsUI", "JavaScriptCore", "LocalAuthentication", "MLKit", "MediaPlayer", "MessageUI", "Messages", "Metal", "MetalKit", "MultipeerConnectivity",
         "MusicKit", "NaturalLanguage", "Network", "NetworkExtension", "NotificationCenter", "ObjectiveC", "PDFKit", "PassKit", "PencilKit", "Photos",

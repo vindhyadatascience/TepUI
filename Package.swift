@@ -374,6 +374,13 @@ if includeSwiftUIShim {
     )
     packageTargets.append(
         .target(
+            name: "CryptoKit",
+            dependencies: [.product(name: "Crypto", package: "swift-crypto", condition: .when(traits: ["CryptoKit"]))],
+            path: "Sources/CryptoKitShim"
+        )
+    )
+    packageTargets.append(
+        .target(
             name: "TipKit",
             dependencies: ["TepTipKit"],
             path: "Sources/TipKitShim"
@@ -456,7 +463,7 @@ var packageProducts: [Product] = [
 let shimProducts = [
     "SwiftUI", "Combine", "UniformTypeIdentifiers", "OSLog", "os", "CoreGraphics",
     "CoreTransferable", "Accessibility", "StoreKit", "Charts", "AVKit", "PhotosUI", "SwiftData",
-    "CoreLocation", "CoreMedia", "TipKit", "MapKit",
+    "CoreLocation", "CoreMedia", "TipKit", "MapKit", "CryptoKit",
 ]
 if !includeSwiftUIShim {
     packageTargets.append(.target(name: "TepAppleSDKStub", path: "Sources/TepAppleSDKStub"))
@@ -472,5 +479,8 @@ let package = Package(
         .iOS(.v17),
     ],
     products: packageProducts,
+    traits: [.trait(name: "CryptoKit", description: "The product CryptoKit, off Apple platforms. It needs Apple's swift-crypto.")],
+    // Only downloaded with the trait.
+    dependencies: includeSwiftUIShim ? [.package(url: "https://github.com/apple/swift-crypto.git", from: "3.15.0")] : [],
     targets: packageTargets
 )
