@@ -17,4 +17,4 @@ where `tepui package` finds the launcher for Windows.
    `TepWinUI-Host-win-arm64.zip` to the draft.
 5. Publish the draft, which makes the tag.
 6. In a new folder, try `tepui init` and package the app for each system. Linux or a Mac downloads the launcher for Windows, so make an
-   installer there too, with `--swift-dll`, and install it on Windows.
+   installer there too, with `--swift-dll` and without `--host-pack`, into a folder that doesn't exist yet, and install it on Windows.

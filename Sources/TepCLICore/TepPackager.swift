@@ -888,7 +888,7 @@ public enum TepPackagePlanner {
             let packURL = TepWindowsRuntimePack.defaultDownloadURL(for: spec.arch)
             commands.append(TepPlannedCommand(
                 executable: "curl",
-                arguments: ["-fSL", "-o", packZip, packURL],
+                arguments: ["-fSL", "--create-dirs", "-o", packZip, packURL],
                 description: "Download prebuilt TepWinUI.Host runtime pack (\(rid))"
             ))
             commands.append(TepPlannedCommand(

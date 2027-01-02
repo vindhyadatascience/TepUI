@@ -504,7 +504,7 @@ struct TepCLITests {
             host: macHost
         )
         #expect(armZipPlan.outputArtifactPath == "dist/SampleApp-win-arm64.zip")
-        #expect(armZipPlan.commands.contains { $0.executable == "curl" && $0.arguments.contains(where: { $0.contains("TepWinUI-Host-win-arm64.zip") }) })
+        #expect(armZipPlan.commands.contains { $0.executable == "curl" && $0.arguments.contains("--create-dirs") && $0.arguments.contains(where: { $0.contains("TepWinUI-Host-win-arm64.zip") }) })
         #expect(armZipPlan.commands.contains { $0.executable == "zip" && $0.workingDirectory == "dist/.tepui-stage/windows-win-arm64" && $0.arguments.last == "SampleApp" })
 
         // Native Windows host uses signtool when signing

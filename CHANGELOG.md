@@ -3,6 +3,10 @@
 TepUI follows [semantic versioning](https://semver.org). Until 1.0.0, a new minor version (0.2.0) can change names that are
 TepUI's own, and says so here; a patch version (0.1.1) doesn't. The names and signatures of SwiftUI stay those of SwiftUI.
 
+## Not released yet
+
+- Fixed: on a Mac or Linux, `tepui package --target windows` without `--host-pack` couldn't save the launcher that it downloads.
+
 ## 0.1.0 (2027-01-01)
 
 The first release.
