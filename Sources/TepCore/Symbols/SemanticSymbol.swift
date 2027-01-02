@@ -97,905 +97,908 @@ package struct SemanticSymbol: Equatable, Hashable, Sendable {
         return symbol.materialIconName != "help_outline" || symbol.freedesktopIconName != "image-missing-symbolic"
     }
 
-    private static func entry(
-        _ name: String, _ glyph: String?, _ freedesktop: String, _ material: String,
-        fluent: UInt32?, filled: UInt32?, preferFilled: Bool = false
-    ) -> (String, SemanticSymbol) {
-        (name, SemanticSymbol(
-            sfSymbol: name, fluentGlyph: glyph ?? placeholderGlyph, freedesktopIconName: freedesktop,
-            materialIconName: material, fluentIconRegular: fluent, fluentIconFilled: filled, prefersFilled: preferFilled
-        ))
-    }
-
     /// Segoe glyph for unknown symbols and those Segoe Fluent Icons has no counterpart for.
     static let placeholderGlyph = "\u{E946}"
 
     /// Common SF Symbols. Every glyph was checked by rendering it: Segoe Fluent Icons (`nil` where
     /// it has no faithful counterpart, e.g. `bookmark`, `map`) and Fluent UI System Icons at 20px
     /// (`Tools/symbols/*.json` map icon names to codepoints at the bundled fonts' revision).
-    public static let table: [String: SemanticSymbol] = Dictionary([
-        entry("plus",                               "\u{E710}", "list-add-symbolic", "add", fluent: 0x0F109, filled: 0x0F109),
-        entry("minus",                              "\u{E738}", "list-remove-symbolic", "remove", fluent: 0x0EBD0, filled: 0x0EBCA),
-        entry("xmark",                              "\u{E711}", "window-close-symbolic", "close", fluent: 0x0F369, filled: 0x0F369),
-        entry("checkmark",                          "\u{E73E}", "object-select-symbolic", "check", fluent: 0x0F294, filled: 0x0F294),
-        entry("magnifyingglass",                    "\u{E721}", "system-search-symbolic", "search", fluent: 0x0F68F, filled: 0x0F699),
-        entry("plus.magnifyingglass",               "\u{E8A3}", "zoom-in-symbolic", "zoom_in", fluent: 0x0F8C4, filled: 0x0F8DC),
-        entry("minus.magnifyingglass",              "\u{E71F}", "zoom-out-symbolic", "zoom_out", fluent: 0x0F8C6, filled: 0x0F8DE),
-        entry("gear",                               "\u{E713}", "emblem-system-symbolic", "settings", fluent: 0x0F6A9, filled: 0x0F6B2),
-        entry("gearshape",                          "\u{E713}", "emblem-system-symbolic", "settings", fluent: 0x0F6A9, filled: 0x0F6B2),
-        entry("gearshape.2",                        "\u{E713}", "emblem-system-symbolic", "settings", fluent: 0x0F6A9, filled: 0x0F6B2),
-        entry("wrench",                             "\u{E90F}", "preferences-system-symbolic", "build", fluent: 0x0EE86, filled: 0x0EE86),
-        entry("wrench.and.screwdriver",             "\u{E90F}", "preferences-system-symbolic", "build", fluent: 0x0EE87, filled: 0x0EE87),
-        entry("hammer",                             "\u{E90F}", "preferences-system-symbolic", "build", fluent: 0x0EE86, filled: 0x0EE86),
-        entry("slider.horizontal.3",                "\u{E9E9}", "preferences-other-symbolic", "tune", fluent: 0x0F587, filled: 0x0F591),
-        entry("sidebar.left",                       "\u{E700}", "sidebar-show-symbolic", "menu", fluent: 0x0E8B0, filled: 0x0E8BE),
-        entry("sidebar.leading",                    "\u{E700}", "sidebar-show-symbolic", "menu", fluent: 0x0E8B0, filled: 0x0E8BE),
-        entry("line.3.horizontal",                  "\u{E700}", "open-menu-symbolic", "menu", fluent: 0x0F560, filled: 0x0F56A),
-        entry("line.3.horizontal.decrease",         "\u{E71C}", "view-filter-symbolic", "filter_list", fluent: 0x0F406, filled: 0x0F405),
-        entry("line.3.horizontal.decrease.circle",  "\u{E71C}", "view-filter-symbolic", "filter_list", fluent: 0x0F406, filled: 0x0F405),
-        entry("ellipsis",                           "\u{E712}", "view-more-horizontal-symbolic", "more_horiz", fluent: 0x0E824, filled: 0x0E832),
-        entry("ellipsis.circle",                    "\u{E712}", "view-more-horizontal-symbolic", "more_horiz", fluent: 0x0E821, filled: 0x0E82F),
-        entry("chevron.left",                       "\u{E76B}", "go-previous-symbolic", "chevron_left", fluent: 0x0F2AA, filled: 0x0F2AA),
-        entry("chevron.right",                      "\u{E76C}", "go-next-symbolic", "chevron_right", fluent: 0x0F2B0, filled: 0x0F2B0),
-        entry("chevron.up",                         "\u{E70E}", "go-up-symbolic", "expand_less", fluent: 0x0F2B6, filled: 0x0F2B6),
-        entry("chevron.down",                       "\u{E70D}", "go-down-symbolic", "expand_more", fluent: 0x0F2A3, filled: 0x0F2A3),
-        entry("arrow.left",                         "\u{E72B}", "go-previous-symbolic", "arrow_back", fluent: 0x0F15B, filled: 0x0F15B),
-        entry("arrow.right",                        "\u{E72A}", "go-next-symbolic", "arrow_forward", fluent: 0x0F181, filled: 0x0F181),
-        entry("arrow.backward",                     "\u{E72B}", "go-previous-symbolic", "arrow_back", fluent: 0x0F15B, filled: 0x0F15B),
-        entry("arrow.forward",                      "\u{E72A}", "go-next-symbolic", "arrow_forward", fluent: 0x0F181, filled: 0x0F181),
-        entry("arrow.up",                           "\u{E74A}", "go-up-symbolic", "arrow_upward", fluent: 0x0F19B, filled: 0x0F19B),
-        entry("arrow.down",                         "\u{E74B}", "go-down-symbolic", "arrow_downward", fluent: 0x0F148, filled: 0x0F148),
-        entry("arrow.clockwise",                    "\u{E72C}", "view-refresh-symbolic", "refresh", fluent: 0x0F13D, filled: 0x0F13D),
-        entry("arrow.counterclockwise",             "\u{E7A7}", "edit-undo-symbolic", "undo", fluent: 0x0F13F, filled: 0x0F13F),
-        entry("arrow.uturn.backward",               "\u{E7A7}", "edit-undo-symbolic", "undo", fluent: 0x0F199, filled: 0x0F199),
-        entry("arrow.uturn.forward",                "\u{E7A6}", "edit-redo-symbolic", "redo", fluent: 0x0F16E, filled: 0x0F16E),
-        entry("arrow.up.arrow.down",                "\u{E8CB}", "view-sort-ascending-symbolic", "swap_vert", fluent: 0x0F18A, filled: 0x0F18A),
-        entry("arrow.triangle.2.circlepath",        "\u{E895}", "emblem-synchronizing-symbolic", "sync", fluent: 0x0F190, filled: 0x0F190),
-        entry("arrow.down.circle",                  "\u{E896}", "folder-download-symbolic", "download", fluent: 0x0F12C, filled: 0x0F12C),
-        entry("arrow.down.to.line",                 "\u{E896}", "folder-download-symbolic", "download", fluent: 0x0F150, filled: 0x0F150),
-        entry("arrow.up.to.line",                   "\u{E898}", "send-to-symbolic", "upload", fluent: 0x0F1A4, filled: 0x0F1A4),
-        entry("arrow.up.right.square",              "\u{E8A7}", "window-new-symbolic", "open_in_new", fluent: 0x0F582, filled: 0x0F58C),
-        entry("arrow.up.forward.app",               "\u{E8A7}", "window-new-symbolic", "open_in_new", fluent: 0x0F582, filled: 0x0F58C),
-        entry("arrow.up.left.and.arrow.down.right", "\u{E740}", "view-fullscreen-symbolic", "fullscreen", fluent: 0x0E684, filled: 0x0E691),
-        entry("arrow.down.right.and.arrow.up.left", "\u{E73F}", "view-restore-symbolic", "fullscreen_exit", fluent: 0x0E687, filled: 0x0E694),
-        entry("square.and.arrow.up",                "\u{E72D}", "document-send-symbolic", "share", fluent: 0x0F6B5, filled: 0x0F6BE),
-        entry("square.and.arrow.down",              "\u{E896}", "document-save-symbolic", "download", fluent: 0x0F150, filled: 0x0F150),
-        entry("trash",                              "\u{E74D}", "user-trash-symbolic", "delete", fluent: 0x0F34C, filled: 0x0F34C),
-        entry("pencil",                             "\u{E70F}", "document-edit-symbolic", "edit", fluent: 0x0F3DD, filled: 0x0F3DC),
-        entry("square.and.pencil",                  "\u{E70F}", "document-edit-symbolic", "edit_note", fluent: 0x0F314, filled: 0x0F314),
-        entry("doc.on.doc",                         "\u{E8C8}", "edit-copy-symbolic", "content_copy", fluent: 0x0F32B, filled: 0x0F32B),
-        entry("doc.on.clipboard",                   "\u{E77F}", "edit-paste-symbolic", "content_paste", fluent: 0x0F2D5, filled: 0x0F2D5),
-        entry("scissors",                           "\u{E8C6}", "edit-cut-symbolic", "content_cut", fluent: 0x0F33A, filled: 0x0F33A),
-        entry("paperplane",                         "\u{E724}", "mail-send-symbolic", "send", fluent: 0x0F699, filled: 0x0F6A2),
-        entry("paperclip",                          "\u{E723}", "mail-attachment-symbolic", "attach_file", fluent: 0x0F1A9, filled: 0x0F1A9),
-        entry("link",                               "\u{E71B}", "insert-link-symbolic", "link", fluent: 0x0F4E4, filled: 0x0F4EE),
-        entry("printer",                            "\u{E749}", "printer-symbolic", "print", fluent: 0x0F62A, filled: 0x0F634),
-        entry("square.and.arrow.down.on.square",    "\u{E74E}", "document-save-symbolic", "save", fluent: 0x0F67F, filled: 0x0F689),
-        entry("tray",                               "\u{E7B8}", "mail-inbox-symbolic", "inbox", fluent: 0x0F514, filled: 0x0F51E),
-        entry("tray.full",                          "\u{E7B8}", "mail-inbox-symbolic", "inbox", fluent: 0x0F514, filled: 0x0F51E),
-        entry("archivebox",                         "\u{E7B8}", "package-x-generic-symbolic", "archive", fluent: 0x0F139, filled: 0x0F139),
-        entry("shippingbox",                        "\u{E7B8}", "package-x-generic-symbolic", "inventory_2", fluent: 0x0E1BB, filled: 0x0E1CF),
-        entry("tag",                                "\u{E8EC}", "tag-symbolic", "sell", fluent: 0x0F77C, filled: 0x0F794),
-        entry("flag",                               "\u{E7C1}", "flag-symbolic", "flag", fluent: 0x0F40B, filled: 0x0F40A),
-        entry("pin",                                "\u{E718}", "view-pin-symbolic", "push_pin", fluent: 0x0F601, filled: 0x0F60B),
-        entry("pin.slash",                          "\u{E77A}", "view-pin-symbolic", "push_pin", fluent: 0x0F603, filled: 0x0F60D),
-        entry("lock",                               "\u{E72E}", "changes-prevent-symbolic", "lock", fluent: 0x0E78F, filled: 0x0E79D),
-        entry("lock.open",                          "\u{E785}", "changes-allow-symbolic", "lock_open", fluent: 0x0E795, filled: 0x0E7A3),
-        entry("key",                                "\u{E8D7}", "dialog-password-symbolic", "key", fluent: 0x0F4B6, filled: 0x0F4C0),
-        entry("eye",                                "\u{E7B3}", "view-reveal-symbolic", "visibility", fluent: 0x0E5F2, filled: 0x0E5FF),
-        entry("eye.slash",                          "\u{ED1A}", "view-conceal-symbolic", "visibility_off", fluent: 0x0E5F5, filled: 0x0E602),
-        entry("bell",                               "\u{EA8F}", "preferences-system-notifications-symbolic", "notifications", fluent: 0x0F114, filled: 0x0F114),
-        entry("bell.slash",                         "\u{E7ED}", "notifications-disabled-symbolic", "notifications_off", fluent: 0x0F118, filled: 0x0F118),
-        entry("heart",                              "\u{EB51}", "emblem-favorite-symbolic", "favorite_border", fluent: 0x0F479, filled: 0x0F47D),
-        entry("heart.fill",                         "\u{EB52}", "emblem-favorite-symbolic", "favorite", fluent: 0x0F479, filled: 0x0F47D, preferFilled: true),
-        entry("star",                               "\u{E734}", "tepui-f70f-symbolic", "star_border", fluent: 0x0F70F, filled: 0x0F718),
-        entry("star.fill",                          "\u{E735}", "starred-symbolic", "star", fluent: 0x0F70F, filled: 0x0F718, preferFilled: true),
-        entry("hand.thumbsup",                      "\u{E8E1}", "emblem-ok-symbolic", "thumb_up", fluent: 0x0F81F, filled: 0x0F838),
-        entry("hand.thumbsdown",                    "\u{E8E0}", "action-unavailable-symbolic", "thumb_down", fluent: 0x0F81D, filled: 0x0F836),
-        entry("bubble.left",                        "\u{E8BD}", "chat-message-new-symbolic", "chat_bubble_outline", fluent: 0x0F286, filled: 0x0F286),
-        entry("message",                            "\u{E8BD}", "chat-message-new-symbolic", "chat_bubble_outline", fluent: 0x0F286, filled: 0x0F286),
-        entry("bubble.left.and.bubble.right",       "\u{E8F2}", "chat-symbolic", "forum", fluent: 0x0F8C8, filled: 0x0F8E0),
-        entry("envelope",                           "\u{E715}", "mail-unread-symbolic", "mail", fluent: 0x0F506, filled: 0x0F510),
-        entry("envelope.open",                      "\u{E8C3}", "mail-read-symbolic", "drafts", fluent: 0x0F521, filled: 0x0F52B),
-        entry("phone",                              "\u{E717}", "call-start-symbolic", "call", fluent: 0x0E270, filled: 0x0E284),
-        entry("video",                              "\u{E714}", "camera-video-symbolic", "videocam", fluent: 0x0F84C, filled: 0x0F864),
-        entry("camera",                             "\u{E722}", "camera-photo-symbolic", "photo_camera", fluent: 0x0F254, filled: 0x0F254),
-        entry("mic",                                "\u{E720}", "audio-input-microphone-symbolic", "mic", fluent: 0x0E7F9, filled: 0x0E807),
-        entry("mic.slash",                          "\u{EC54}", "microphone-disabled-symbolic", "mic_off", fluent: 0x0E7FE, filled: 0x0E80C),
-        entry("speaker.wave.2",                     "\u{E767}", "audio-volume-high-symbolic", "volume_up", fluent: 0x0EB42, filled: 0x0EB4B),
-        entry("speaker.slash",                      "\u{E74F}", "audio-volume-muted-symbolic", "volume_off", fluent: 0x0EB4A, filled: 0x0EB53),
-        entry("speaker",                            "\u{E7F5}", "audio-speakers-symbolic", "speaker", fluent: 0x0EB38, filled: 0x0EB41),
-        entry("headphones",                         "\u{E7F6}", "audio-headphones-symbolic", "headphones", fluent: 0x0E6EE, filled: 0x0E6FB),
-        entry("play",                               "\u{E768}", "media-playback-start-symbolic", "play_arrow", fluent: 0x0F605, filled: 0x0F60F),
-        entry("pause",                              "\u{E769}", "media-playback-pause-symbolic", "pause", fluent: 0x0F5A1, filled: 0x0F5AB),
-        entry("stop",                               "\u{E71A}", "media-playback-stop-symbolic", "stop", fluent: 0x0F72A, filled: 0x0F742),
-        entry("forward.end",                        "\u{E893}", "media-skip-forward-symbolic", "skip_next", fluent: 0x0F569, filled: 0x0F573),
-        entry("backward.end",                       "\u{E892}", "media-skip-backward-symbolic", "skip_previous", fluent: 0x0F628, filled: 0x0F632),
-        entry("shuffle",                            "\u{E8B1}", "media-playlist-shuffle-symbolic", "shuffle", fluent: 0x0EF36, filled: 0x0EF36),
-        entry("repeat",                             "\u{E8EE}", "media-playlist-repeat-symbolic", "repeat", fluent: 0x0F171, filled: 0x0F171),
-        entry("music.note",                         "\u{E8D6}", "audio-x-generic-symbolic", "music_note", fluent: 0x0E854, filled: 0x0E862),
-        entry("photo",                              "\u{E91B}", "image-x-generic-symbolic", "image", fluent: 0x0F488, filled: 0x0F48F),
-        entry("photo.on.rectangle",                 "\u{E91B}", "image-x-generic-symbolic", "photo_library", fluent: 0x0E725, filled: 0x0E732),
-        entry("film",                               "\u{E8B2}", "video-x-generic-symbolic", "movie", fluent: 0x0EEFB, filled: 0x0EEFB),
-        entry("tv",                                 "\u{E7F4}", "video-display-symbolic", "tv", fluent: 0x0EDC2, filled: 0x0EDC2),
-        entry("display",                            "\u{E7F4}", "video-display-symbolic", "desktop_windows", fluent: 0x0F359, filled: 0x0F359),
-        entry("desktopcomputer",                    "\u{E7F4}", "computer-symbolic", "desktop_windows", fluent: 0x0F359, filled: 0x0F359),
-        entry("laptopcomputer",                     "\u{E7F8}", "computer-symbolic", "laptop", fluent: 0x0F4C3, filled: 0x0F4CD),
-        entry("iphone",                             "\u{E8EA}", "phone-symbolic", "smartphone", fluent: 0x0F5E0, filled: 0x0F5EA),
-        entry("keyboard",                           "\u{E765}", "input-keyboard-symbolic", "keyboard", fluent: 0x0F4B8, filled: 0x0F4C2),
-        entry("gamecontroller",                     "\u{E7FC}", "input-gaming-symbolic", "sports_esports", fluent: 0x0E68A, filled: 0x0E697),
-        entry("person",                             "\u{E77B}", "avatar-default-symbolic", "person", fluent: 0x0F5BD, filled: 0x0F5C7),
-        entry("person.circle",                      "\u{E77B}", "avatar-default-symbolic", "account_circle", fluent: 0x0E928, filled: 0x0E93A),
-        entry("person.crop.circle",                 "\u{E77B}", "avatar-default-symbolic", "account_circle", fluent: 0x0E928, filled: 0x0E93A),
-        entry("person.2",                           "\u{E716}", "system-users-symbolic", "group", fluent: 0x0F5A8, filled: 0x0F5B2),
-        entry("person.badge.plus",                  "\u{E8FA}", "contact-new-symbolic", "person_add", fluent: 0x0F5C2, filled: 0x0F5CC),
-        entry("house",                              "\u{E80F}", "go-home-symbolic", "home", fluent: 0x0F480, filled: 0x0F487),
-        entry("globe",                              "\u{E774}", "web-browser-symbolic", "language", fluent: 0x0F45A, filled: 0x0F45E),
-        entry("mappin",                             "\u{E707}", "mark-location-symbolic", "place", fluent: 0x0F4F8, filled: 0x0F502),
-        entry("mappin.and.ellipse",                 "\u{E707}", "mark-location-symbolic", "place", fluent: 0x0F4F8, filled: 0x0F502),
-        entry("location",                           "\u{E81D}", "find-location-symbolic", "near_me", fluent: 0xF0065, filled: 0xF0069),
-        entry("car",                                "\u{E804}", "car-symbolic", "directions_car", fluent: 0x0F848, filled: 0x0F860),
-        entry("airplane",                           "\u{E709}", "airplane-mode-symbolic", "flight", fluent: 0x0F10F, filled: 0x0F10F),
-        entry("calendar",                           "\u{E787}", "x-office-calendar-symbolic", "calendar_today", fluent: 0x0E24E, filled: 0x0E262),
-        entry("clock",                              "\u{E823}", "preferences-system-time-symbolic", "schedule", fluent: 0x0F2DD, filled: 0x0F2DD),
-        entry("clock.arrow.circlepath",             "\u{E81C}", "document-open-recent-symbolic", "history", fluent: 0x0F47E, filled: 0x0F485),
-        entry("timer",                              "\u{E916}", "timer-symbolic", "timer", fluent: 0x0ED88, filled: 0x0ED88),
-        entry("stopwatch",                          "\u{E916}", "timer-symbolic", "timer", fluent: 0x0ED88, filled: 0x0ED88),
-        entry("alarm",                              "\u{EA8F}", "alarm-symbolic", "alarm", fluent: 0x0F2E1, filled: 0x0F2E1),
-        entry("cart",                               "\u{E7BF}", "shopping-cart-symbolic", "shopping_cart", fluent: 0x0E2AC, filled: 0x0E2C0),
-        entry("bag",                                "\u{E719}", "shopping-bag-symbolic", "shopping_bag", fluent: 0x0F76F, filled: 0x0F787),
-        entry("creditcard",                         "\u{E8C7}", "credit-card-symbolic", "credit_card", fluent: 0x0F5A4, filled: 0x0F5AE),
-        entry("book",                               "\u{E82D}", "accessories-dictionary-symbolic", "menu_book", fluent: 0x0F8FD, filled: 0x0E172),
-        entry("books.vertical",                     "\u{E8F1}", "accessories-dictionary-symbolic", "library_books", fluent: 0x0E762, filled: 0x0E770),
-        entry("doc",                                "\u{E8A5}", "text-x-generic-symbolic", "description", fluent: 0x0F378, filled: 0x0F378),
-        entry("doc.text",                           "\u{E8A5}", "text-x-generic-symbolic", "description", fluent: 0x0E557, filled: 0x0E563),
-        entry("note.text",                          "\u{E70B}", "accessories-text-editor-symbolic", "sticky_note_2", fluent: 0x0F56B, filled: 0x0F575),
-        entry("folder",                             "\u{E8B7}", "folder-symbolic", "folder", fluent: 0x0F418, filled: 0x0F41C),
-        entry("folder.badge.plus",                  "\u{E8F4}", "folder-new-symbolic", "create_new_folder", fluent: 0x0F41C, filled: 0x0F420),
-        entry("externaldrive",                      "\u{EDA2}", "drive-harddisk-symbolic", "storage", fluent: 0x0E6E3, filled: 0x0E6F0),
-        entry("cloud",                              "\u{E753}", "weather-overcast-symbolic", "cloud", fluent: 0x0F2E4, filled: 0x0F2E4),
-        entry("icloud",                             "\u{E753}", "weather-overcast-symbolic", "cloud", fluent: 0x0F2E4, filled: 0x0F2E4),
-        entry("sun.max",                            "\u{E706}", "weather-clear-symbolic", "light_mode", fluent: 0x0F8A1, filled: 0x0F8B9),
-        entry("moon",                               "\u{E708}", "weather-clear-night-symbolic", "dark_mode", fluent: 0x0F87D, filled: 0x0F895),
-        entry("bolt",                               "\u{E945}", "thunderbolt-symbolic", "bolt", fluent: 0x0E618, filled: 0x0E625),
-        entry("wifi",                               "\u{E701}", "network-wireless-symbolic", "wifi", fluent: 0x0F8AC, filled: 0x0F8C4),
-        entry("network",                            "\u{E968}", "network-wired-symbolic", "lan", fluent: 0x0E6B6, filled: 0x0E6C3),
-        entry("antenna.radiowaves.left.and.right",  "\u{E704}", "network-cellular-symbolic", "podcasts", fluent: 0x0F271, filled: 0x0F271),
-        entry("battery.100",                        "\u{E83F}", "battery-full-symbolic", "battery_full", fluent: 0x0E143, filled: 0x0E14E),
-        entry("power",                              "\u{E7E8}", "system-shutdown-symbolic", "power_settings_new", fluent: 0x0F60E, filled: 0x0F618),
-        entry("lightbulb",                          "\u{EA80}", "dialog-information-symbolic", "lightbulb", fluent: 0x0F4D6, filled: 0x0F4E0),
-        entry("shield",                             "\u{EA18}", "security-high-symbolic", "shield", fluent: 0x0F6BE, filled: 0x0F6C7),
-        entry("qrcode",                             "\u{ED14}", "qr-code-symbolic", "qr_code", fluent: 0x0E9EC, filled: 0x0E9F4),
-        entry("paintbrush",                         "\u{E790}", "applications-graphics-symbolic", "brush", fluent: 0x0F592, filled: 0x0F59C),
-        entry("paintpalette",                       "\u{E790}", "applications-graphics-symbolic", "palette", fluent: 0x0F2F5, filled: 0x0F2F5),
-        entry("crop",                               "\u{E7A8}", "edit-cut-symbolic", "crop", fluent: 0x0E42B, filled: 0x0E437),
-        entry("rotate.right",                       "\u{E7AD}", "object-rotate-right-symbolic", "rotate_right", fluent: 0x0F185, filled: 0x0F185),
-        entry("info.circle",                        "\u{E946}", "dialog-information-symbolic", "info", fluent: 0x0F4A3, filled: 0x0F4AA),
-        entry("questionmark.circle",                "\u{E9CE}", "dialog-question-symbolic", "help_outline", fluent: 0x0F63D, filled: 0x0F647),
-        entry("exclamationmark.circle",             "\u{E783}", "dialog-error-symbolic", "error_outline", fluent: 0x0F3F1, filled: 0x0F3F0),
-        entry("exclamationmark.triangle",           "\u{E7BA}", "dialog-warning-symbolic", "warning", fluent: 0x0F869, filled: 0x0F881),
-        entry("checkmark.circle",                   "\u{E930}", "emblem-ok-symbolic", "check_circle", fluent: 0x0F298, filled: 0x0F298),
-        entry("xmark.circle",                       "\u{EA39}", "window-close-symbolic", "cancel", fluent: 0x0F36D, filled: 0x0F36D),
-        entry("circle",                             "\u{EA3A}", "radio-symbolic", "radio_button_unchecked", fluent: 0x0F2BB, filled: 0x0F2BB),
-        entry("circle.fill",                        "\u{EA3B}", "media-record-symbolic", "circle", fluent: 0x0F2BB, filled: 0x0F2BB, preferFilled: true),
-        entry("square",                             "\u{E739}", "checkbox-symbolic", "check_box_outline_blank", fluent: 0x0F291, filled: 0x0F291),
-        entry("checkmark.square",                   "\u{E73A}", "checkbox-checked-symbolic", "check_box", fluent: 0x0F28D, filled: 0x0F28D),
-        entry("list.bullet",                        "\u{E8FD}", "view-list-symbolic", "format_list_bulleted", fluent: 0x0ECD9, filled: 0x0ECD7),
-        entry("square.grid.2x2",                    "\u{F0E2}", "view-grid-symbolic", "grid_view", fluent: 0x0F462, filled: 0x0F466),
-        entry("text.alignleft",                     "\u{E8E4}", "format-justify-left-symbolic", "format_align_left", fluent: 0x0F79F, filled: 0x0F7B7),
-        entry("textformat",                         "\u{E8D2}", "format-text-symbolic", "text_fields", fluent: 0x0F7E4, filled: 0x0F7FC),
-        entry("textformat.size",                    "\u{E8E9}", "format-text-symbolic", "format_size", fluent: 0x0F7E6, filled: 0x0F7FE),
-        entry("bold",                               "\u{E8DD}", "format-text-bold-symbolic", "format_bold", fluent: 0x0F7A4, filled: 0x0F7BC),
-        entry("italic",                             "\u{E8DB}", "format-text-italic-symbolic", "format_italic", fluent: 0x0F7F4, filled: 0x0F80C),
-        entry("underline",                          "\u{E8DC}", "format-text-underline-symbolic", "format_underlined", fluent: 0x0F80A, filled: 0x0F823),
-        entry("delete.left",                        "\u{E750}", "edit-clear-symbolic", "backspace", fluent: 0x0F1B1, filled: 0x0F1B1),
-        entry("chart.bar",                          "\u{E9F9}", "utilities-system-monitor-symbolic", "bar_chart", fluent: 0x0F33F, filled: 0x0F33F),
-        entry("chart.pie",                          "\u{EB05}", "utilities-system-monitor-symbolic", "pie_chart", fluent: 0x0F344, filled: 0x0F344),
-        entry("chart.line.uptrend.xyaxis",          "\u{E9D2}", "utilities-system-monitor-symbolic", "show_chart", fluent: 0x0E45D, filled: 0x0E469),
-        entry("sparkles",                           "\u{F4A5}", "starred-symbolic", "auto_awesome", fluent: 0x0EB33, filled: 0x0EB3C),
-        entry("cube",                               "\u{F158}", "package-x-generic-symbolic", "view_in_ar", fluent: 0x0F335, filled: 0x0F335),
-        entry("flame",                              "\u{ECAD}", "weather-severe-alert-symbolic", "local_fire_department", fluent: 0x0EF69, filled: 0x0EF69),
-        entry("building.columns",                   "\u{EC08}", "bank-symbolic", "account_balance", fluent: 0x0E20D, filled: 0x0E221),
-        entry("square.stack.3d.up",                 "\u{E81E}", "view-paged-symbolic", "layers", fluent: 0x0F4CB, filled: 0x0F4D5),
-        entry("checklist",                          "\u{E9D5}", "view-list-bullet-symbolic", "checklist", fluent: 0x0EC92, filled: 0x0EC90),
-        entry("list.clipboard",                     "\u{F0E3}", "edit-paste-symbolic", "assignment", fluent: 0x0E361, filled: 0x0E376),
-        entry("bookmark",                           nil       , "user-bookmarks-symbolic", "bookmark_border", fluent: 0x0F1F5, filled: 0x0F1F5),
-        entry("bookmark.fill",                      nil       , "user-bookmarks-symbolic", "bookmark", fluent: 0x0F1F5, filled: 0x0F1F5, preferFilled: true),
-        entry("map",                                nil       , "map-symbolic", "map", fluent: 0x0E7DA, filled: 0x0E7E8),
-        entry("fork.knife",                         "\u{ED56}", "restaurant-symbolic", "restaurant", fluent: 0x0F443, filled: 0x0F447),
-        entry("cup.and.saucer",                     "\u{EC32}", "cafe-symbolic", "local_cafe", fluent: 0x0F3C4, filled: 0x0F3C4),
-        entry("birthday.cake",                      nil       , "cake-symbolic", "cake", fluent: 0x0E66B, filled: 0x0E678),
-        entry("wifi.slash",                         "\u{F384}", "network-wireless-offline-symbolic", "wifi_off", fluent: 0x0EE59, filled: 0x0EE59),
-        entry("briefcase",                          "\u{E821}", "applications-office-symbolic", "work", fluent: 0x0F1FC, filled: 0x0F1FC),
-        entry("graduationcap",                      "\u{E7BE}", "applications-science-symbolic", "school", fluent: 0x0E6E6, filled: 0x0E6F3),
-        entry("stethoscope",                        "\u{E95E}", "heart-symbolic", "medical_services", fluent: 0x0F724, filled: 0x0F73C),
-        entry("megaphone",                          "\u{E789}", "audio-volume-high-symbolic", "campaign", fluent: 0x0F537, filled: 0x0F541),
-        entry("hand.raised",                        nil       , "action-unavailable-symbolic", "front_hand", fluent: 0x0E6DB, filled: 0x0E6E8),
-        entry("gift",                               "\u{E7BF}", "package-x-generic-symbolic", "card_giftcard", fluent: 0x0F455, filled: 0x0F459),
-        entry("trophy",                             "\u{E734}", "starred-symbolic", "emoji_events", fluent: 0x0F836, filled: 0x0F84E),
-        entry("leaf",                               nil       , "emoji-nature-symbolic", "eco", fluent: 0x0F4D1, filled: 0x0F4DB),
-        entry("drop",                               nil       , "weather-showers-symbolic", "water_drop", fluent: 0x0E590, filled: 0x0E59C),
-        entry("snowflake",                          nil       , "weather-snow-symbolic", "ac_unit", fluent: 0x0F89B, filled: 0x0F8B3),
-        entry("umbrella",                           nil       , "weather-showers-symbolic", "umbrella", fluent: 0x0EDCC, filled: 0x0EDCC),
-        entry("bed.double",                         nil       , "night-light-symbolic", "bed", fluent: 0x0F1D9, filled: 0x0F1D9),
-        entry("figure.walk",                        "\u{E805}", "avatar-default-symbolic", "directions_walk", fluent: 0x0F087, filled: 0x0F087),
-        entry("figure.run",                         "\u{E805}", "avatar-default-symbolic", "directions_run", fluent: 0x0EEDC, filled: 0x0EEDC),
-        entry("bicycle",                            nil       , "bicycle-symbolic", "directions_bike", fluent: 0x0EDD2, filled: 0x0EDD2),
-        entry("bus",                                "\u{EB47}", "bus-symbolic", "directions_bus", fluent: 0x0EDD4, filled: 0x0EDD4),
-        entry("tram",                               "\u{EB4D}", "train-symbolic", "directions_transit", fluent: 0x0EDE6, filled: 0x0EDE6),
-        entry("ferry",                              "\u{EB48}", "ferry-symbolic", "directions_boat", fluent: 0x0EDE3, filled: 0x0EDE3),
-        entry("fuelpump",                           nil       , "gas-station-symbolic", "local_gas_station", fluent: 0x0E690, filled: 0x0E69D),
-        entry("cpu",                                "\u{E950}", "computer-symbolic", "memory", fluent: 0x0E4AC, filled: 0x0E4B8),
-        entry("terminal",                           "\u{E756}", "utilities-terminal-symbolic", "terminal", fluent: 0x0EE6F, filled: 0x0EE6F),
-        entry("chevron.left.forwardslash.chevron.right", "\u{E943}", "text-x-script-symbolic", "code", fluent: 0x0F2EF, filled: 0x0F2EF),
-        entry("barcode",                            "\u{EC5A}", "qr-code-symbolic", "qr_code_scanner", fluent: 0x0F1BA, filled: 0x0F1BA),
-        entry("banknote",                           "\u{E8C7}", "credit-card-symbolic", "payments", fluent: 0x0F54F, filled: 0x0F559),
-        entry("hourglass",                          nil       , "preferences-system-time-symbolic", "hourglass_empty", fluent: 0x0EF6B, filled: 0x0EF6B),
-        entry("wand.and.stars",                     nil       , "applications-graphics-symbolic", "auto_fix_high", fluent: 0x0EE37, filled: 0x0EE37),
-        entry("eyedropper",                         nil       , "color-select-symbolic", "colorize", fluent: 0x0E5FD, filled: 0x0E60A),
-        entry("ruler",                              nil       , "accessories-calculator-symbolic", "straighten", fluent: 0x0F67C, filled: 0x0F686),
-        entry("signature",                          nil       , "document-edit-symbolic", "draw", fluent: 0x0F6DC, filled: 0x0F6E5),
-        entry("text.quote",                         nil       , "format-indent-more-symbolic", "format_quote", fluent: 0x0F800, filled: 0x0F819),
-        entry("list.number",                        "\u{E8FD}", "view-list-ordered-symbolic", "format_list_numbered", fluent: 0x0F7F9, filled: 0x0F812),
-        entry("tablecells",                         "\u{F0E2}", "view-grid-symbolic", "table_chart", fluent: 0x0F75D, filled: 0x0F775),
-        entry("macwindow",                          "\u{E737}", "window-new-symbolic", "web_asset", fluent: 0x0F8B5, filled: 0x0F8CD),
-        entry("video.slash",                        "\u{EA14}", "camera-disabled-symbolic", "videocam_off", fluent: 0x0F851, filled: 0x0F869),
-        entry("phone.down",                         "\u{E778}", "call-stop-symbolic", "call_end", fluent: 0x0F247, filled: 0x0F247),
-        entry("icloud.and.arrow.down",              "\u{EBD3}", "folder-download-symbolic", "cloud_download", fluent: 0x0E38D, filled: 0x0E3A2),
-        entry("icloud.and.arrow.up",                "\u{EC8E}", "send-to-symbolic", "cloud_upload", fluent: 0x0E393, filled: 0x0E3A8),
-        entry("checkmark.shield",                   "\u{EA18}", "security-high-symbolic", "verified_user", fluent: 0x0EAC8, filled: 0x0EAD1),
-        entry("cloud.rain",                         "\u{E753}", "weather-showers-symbolic", "umbrella", fluent: 0x0F886, filled: 0x0F89E),
-        entry("cloud.sun",                          "\u{E706}", "weather-few-clouds-symbolic", "wb_cloudy", fluent: 0x0F880, filled: 0x0F898),
-        entry("thermometer.medium",                 "\u{E9CA}", "sensors-temperature-symbolic", "thermostat", fluent: 0x0F78F, filled: 0x0F7A7),
-        entry("pawprint",                           nil       , "emoji-nature-symbolic", "pets", fluent: 0x0F120, filled: 0x0F120),
-        entry("cross.case",                         "\u{E95E}", "applications-science-symbolic", "medical_services", fluent: 0x0F1EF, filled: 0x0F1EF),
-        entry("pills",                              nil       , "help-about-symbolic", "medication", fluent: 0x0F6F1, filled: 0x0F6FA),
-        entry("waveform.path.ecg",                  "\u{E95E}", "utilities-system-monitor-symbolic", "monitor_heart", fluent: 0x0E701, filled: 0x0E70E),
-        entry("person.crop.rectangle",              "\u{E77B}", "x-office-address-book-symbolic", "badge", fluent: 0x0F31F, filled: 0x0F31F),
-        entry("doc.badge.plus",                     "\u{E7C3}", "document-new-symbolic", "note_add", fluent: 0x0E4DB, filled: 0x0E4E7),
-        entry("arrow.down.doc",                     "\u{E896}", "document-save-symbolic", "file_download", fluent: 0x0E4E0, filled: 0x0E4EC),
-        entry("arrow.up.doc",                       "\u{E898}", "document-send-symbolic", "file_upload", fluent: 0x0E4E8, filled: 0x0E4F4),
-        entry("building.2",                         "\u{E80F}", "go-home-symbolic", "apartment", fluent: 0x0E20B, filled: 0x0E21F),
-        entry("sidebar.right",                      "\u{E8A0}", "sidebar-show-right-symbolic", "view_sidebar", fluent: 0x0E8BD, filled: 0x0E8CF),
-        entry("rectangle.split.2x1",                "\u{E89F}", "view-dual-symbolic", "view_column", fluent: 0xF0499, filled: 0xF04CD),
-        entry("arrow.up.left",                        nil       , "go-up-symbolic", "north_west", fluent: 0x0E12C, filled: 0x0E12C),
-        entry("arrow.up.right",                       nil       , "go-up-symbolic", "north_east", fluent: 0x0E12E, filled: 0x0E12F),
-        entry("arrow.down.left",                      nil       , "go-down-symbolic", "south_west", fluent: 0x0E0BB, filled: 0x0E0BB),
-        entry("arrow.down.right",                     nil       , "go-down-symbolic", "south_east", fluent: 0xF0725, filled: 0xF07A2),
-        entry("arrow.left.arrow.right",               nil       , "object-flip-horizontal-symbolic", "swap_horiz", fluent: 0x0F18D, filled: 0x0F18D),
-        entry("arrow.up.circle",                      nil       , "go-up-symbolic", "arrow_circle_up", fluent: 0x0E0A2, filled: 0x0E0A2),
-        entry("arrow.left.circle",                    nil       , "go-previous-symbolic", "arrow_circle_left", fluent: 0x0E094, filled: 0x0E094),
-        entry("arrow.right.circle",                   nil       , "go-next-symbolic", "arrow_circle_right", fluent: 0x0E09B, filled: 0x0E09B),
-        entry("arrow.turn.up.left",                   nil       , "mail-reply-sender-symbolic", "reply", fluent: 0x0F177, filled: 0x0F177),
-        entry("arrowshape.turn.up.left",             nil       , "mail-reply-sender-symbolic", "reply", fluent: 0x0F177, filled: 0x0F177),
-        entry("arrowshape.turn.up.left.fill",        nil       , "mail-reply-sender-symbolic", "reply", fluent: 0x0F177, filled: 0x0F177),
-        entry("arrow.turn.up.right",                  nil       , "mail-forward-symbolic", "forward", fluent: 0x0F157, filled: 0x0F157),
-        entry("chevron.up.chevron.down",              nil       , "pan-up-symbolic", "unfold_more", fluent: 0x0E32F, filled: 0x0E344),
-        entry("arrow.uturn.left",                     nil       , "edit-undo-symbolic", "undo", fluent: 0x0F199, filled: 0x0F199),
-        entry("arrow.uturn.right",                    nil       , "edit-redo-symbolic", "redo", fluent: 0x0F16E, filled: 0x0F16E),
-        entry("arrow.clockwise.circle",               nil       , "view-refresh-symbolic", "refresh", fluent: 0x0F13D, filled: 0x0F13D),
-        entry("arrow.counterclockwise.circle",        nil       , "edit-undo-symbolic", "replay", fluent: 0x0F13F, filled: 0x0F13F),
-        entry("speaker.wave.1",                       nil       , "audio-volume-low-symbolic", "volume_down", fluent: 0x0EB3D, filled: 0x0EB46),
-        entry("speaker.badge.exclamationmark",        nil       , "audio-volume-muted-symbolic", "volume_off", fluent: 0x0EB4A, filled: 0x0EB53),
-        entry("play.circle",                          nil       , "media-playback-start-symbolic", "play_circle", fluent: 0x0E994, filled: 0x0E9A6),
-        entry("pause.circle",                         nil       , "media-playback-pause-symbolic", "pause_circle", fluent: 0x0F6BC, filled: 0x0F6C5),
-        entry("stop.circle",                          nil       , "media-playback-stop-symbolic", "stop_circle", fluent: 0x0F72A, filled: 0x0F742),
-        entry("record.circle",                        nil       , "media-record-symbolic", "fiber_manual_record", fluent: 0x0F661, filled: 0x0F66B),
-        entry("music.note.list",                      nil       , "audio-x-generic-symbolic", "queue_music", fluent: 0x0E854, filled: 0x0E862),
-        entry("hifispeaker",                          nil       , "audio-speakers-symbolic", "speaker", fluent: 0xF04E0, filled: 0xF0559),
-        entry("waveform",                             nil       , "audio-x-generic-symbolic", "graphic_eq", fluent: 0x0EB2F, filled: 0x0EB38),
-        entry("captions.bubble",                      nil       , "media-view-subtitles-symbolic", "closed_caption", fluent: 0x0E379, filled: 0x0E38E),
-        entry("camera.rotate",                        nil       , "camera-photo-symbolic", "cameraswitch", fluent: 0x0E2A2, filled: 0x0E2B6),
-        entry("photo.badge.plus",                     nil       , "insert-image-symbolic", "add_photo_alternate", fluent: 0x0E71A, filled: 0x0E727),
-        entry("video.badge.plus",                     nil       , "camera-video-symbolic", "video_call", fluent: 0x0EDF5, filled: 0x0EDF5),
-        entry("mic.badge.plus",                       nil       , "audio-input-microphone-symbolic", "mic", fluent: 0xF02C2, filled: 0xF02D5),
-        entry("doc.richtext",                         nil       , "x-office-document-symbolic", "article", fluent: 0x0E557, filled: 0x0E563),
-        entry("doc.zipper",                           nil       , "package-x-generic-symbolic", "folder_zip", fluent: 0x0F435, filled: 0x0F439),
-        entry("doc.badge.gearshape",                  nil       , "text-x-generic-symbolic", "settings_applications", fluent: 0x0E542, filled: 0x0E54E),
-        entry("folder.badge.minus",                   nil       , "folder-symbolic", "folder_off", fluent: 0x0E65C, filled: 0x0E669),
-        entry("internaldrive",                        nil       , "drive-harddisk-symbolic", "storage", fluent: 0x0EBC3, filled: 0x0EBBD),
-        entry("opticaldisc",                          nil       , "media-optical-symbolic", "album", fluent: 0x0F0BA, filled: 0x0F0BA),
-        entry("slider.horizontal.below.rectangle",    nil       , "preferences-other-symbolic", "tune", fluent: 0x0F587, filled: 0x0F591),
-        entry("text.aligncenter",                     nil       , "format-justify-center-symbolic", "format_align_center", fluent: 0x0F799, filled: 0x0F7B1),
-        entry("text.alignright",                      nil       , "format-justify-right-symbolic", "format_align_right", fluent: 0x0F7A1, filled: 0x0F7B9),
-        entry("strikethrough",                        nil       , "format-text-strikethrough-symbolic", "strikethrough_s", fluent: 0x0ED5F, filled: 0x0ED5F),
-        entry("increase.indent",                      nil       , "format-indent-more-symbolic", "format_indent_increase", fluent: 0x0ED2D, filled: 0x0ED2E),
-        entry("decrease.indent",                      nil       , "format-indent-less-symbolic", "format_indent_decrease", fluent: 0x0ED23, filled: 0x0ED24),
-        entry("highlighter",                          nil       , "document-edit-symbolic", "border_color", fluent: 0x0F47C, filled: 0x0F480),
-        entry("eraser",                               nil       , "edit-clear-symbolic", "auto_fix_normal", fluent: 0x0E5E4, filled: 0x0E5F1),
-        entry("book.closed",                          nil       , "accessories-dictionary-symbolic", "book", fluent: 0x0F8FD, filled: 0x0E172),
-        entry("newspaper",                            nil       , "internet-news-reader-symbolic", "newspaper", fluent: 0x0F565, filled: 0x0F56F),
-        entry("rectangle.and.pencil.and.ellipsis",    nil       , "document-edit-symbolic", "edit_note", fluent: 0x0F3DD, filled: 0x0F3DC),
-        entry("list.dash",                            nil       , "view-list-symbolic", "format_list_bulleted", fluent: 0xF0290, filled: 0xF02A3),
-        entry("text.magnifyingglass",                 nil       , "edit-find-symbolic", "find_in_page", fluent: 0x0F3AE, filled: 0x0F3AE),
-        entry("text.badge.plus",                      nil       , "list-add-symbolic", "post_add", fluent: 0x0F795, filled: 0x0F7AD),
-        entry("envelope.badge",                       nil       , "mail-unread-symbolic", "mark_email_unread", fluent: 0x0F526, filled: 0x0F530),
-        entry("tray.and.arrow.down",                  nil       , "mail-inbox-symbolic", "move_to_inbox", fluent: 0x0E7B8, filled: 0x0E7C6),
-        entry("tray.and.arrow.up",                    nil       , "mail-outbox-symbolic", "outbox", fluent: 0x0E7BB, filled: 0x0E7C9),
-        entry("person.badge.minus",                   nil       , "list-remove-symbolic", "person_remove", fluent: 0x0E92D, filled: 0x0E93F),
-        entry("person.3",                             nil       , "system-users-symbolic", "groups", fluent: 0x0F5B8, filled: 0x0F5C2),
-        entry("person.crop.circle.badge.checkmark",   nil       , "avatar-default-symbolic", "verified_user", fluent: 0x0E924, filled: 0x0E936),
-        entry("at",                                   nil       , "mail-send-symbolic", "alternate_email", fluent: 0x0F53C, filled: 0x0F546),
-        entry("number",                               nil       , "view-list-symbolic", "tag", fluent: 0x0F57D, filled: 0x0F587),
-        entry("face.smiling",                         nil       , "face-smile-symbolic", "sentiment_satisfied", fluent: 0x0F3E0, filled: 0x0F3DF),
-        entry("link.badge.plus",                      nil       , "insert-link-symbolic", "add_link", fluent: 0xF0406, filled: 0xF0419),
-        entry("ipad",                                 nil       , "tablet-symbolic", "tablet", fluent: 0x0F779, filled: 0x0F791),
-        entry("applewatch",                           nil       , "preferences-system-time-symbolic", "watch", fluent: 0x0F775, filled: 0x0F78D),
-        entry("computermouse",                        nil       , "input-mouse-symbolic", "mouse", fluent: 0x0E48C, filled: 0x0E498),
-        entry("scanner",                              nil       , "scanner-symbolic", "scanner", fluent: 0x0EA54, filled: 0x0EA5C),
-        entry("server.rack",                          nil       , "network-server-symbolic", "dns", fluent: 0x0F769, filled: 0x0F781),
-        entry("battery.25",                           nil       , "battery-low-symbolic", "battery_2_bar", fluent: 0x0F1BF, filled: 0x0F1BF),
-        entry("battery.50",                           nil       , "battery-good-symbolic", "battery_4_bar", fluent: 0x0F1C5, filled: 0x0F1C5),
-        entry("battery.75",                           nil       , "battery-good-symbolic", "battery_6_bar", fluent: 0x0F1CB, filled: 0x0F1CB),
-        entry("battery.100.bolt",                     nil       , "battery-full-charging-symbolic", "battery_charging_full", fluent: 0x0F1CF, filled: 0x0F1CF),
-        entry("flashlight.on.fill",                   nil       , "display-brightness-symbolic", "flashlight_on", fluent: 0x0E629, filled: 0x0E636, preferFilled: true),
-        entry("flashlight.off.fill",                  nil       , "display-brightness-symbolic", "flashlight_off", fluent: 0x0E62A, filled: 0x0E637, preferFilled: true),
-        entry("bolt.slash",                           nil       , "battery-caution-symbolic", "flash_off", fluent: 0x0E624, filled: 0x0E631),
-        entry("lock.shield",                          nil       , "security-high-symbolic", "admin_panel_settings", fluent: 0x0EAD0, filled: 0x0EAD9),
-        entry("shield.slash",                         nil       , "security-low-symbolic", "gpp_bad", fluent: 0x0F6C0, filled: 0x0F6C9),
-        entry("touchid",                              nil       , "auth-fingerprint-symbolic", "fingerprint", fluent: 0x0E611, filled: 0x0E61E),
-        entry("faceid",                               nil       , "avatar-default-symbolic", "face", fluent: 0x0F6D9, filled: 0x0F6E2),
-        entry("bell.badge.fill",                      nil       , "preferences-system-notifications-symbolic", "notifications_active", fluent: 0x0E018, filled: 0x0E018, preferFilled: true),
-        entry("eye.trianglebadge.exclamationmark",    nil       , "view-reveal-symbolic", "visibility", fluent: 0x0E5F8, filled: 0x0E605),
-        entry("nosign",                               nil       , "action-unavailable-symbolic", "block", fluent: 0x0F62D, filled: 0x0F637),
-        entry("ant",                                  nil       , "applications-development-symbolic", "bug_report", fluent: 0x0E206, filled: 0x0E21A),
-        entry("command",                              nil       , "input-keyboard-symbolic", "keyboard_command_key", fluent: 0x0E751, filled: 0x0E75F),
-        entry("option",                               nil       , "input-keyboard-symbolic", "keyboard_option_key", fluent: 0x0E754, filled: 0x0E762),
-        entry("globe.americas",                       nil       , "preferences-desktop-locale-symbolic", "public", fluent: 0x0F3DA, filled: 0x0F3D9),
-        entry("key.horizontal",                       nil       , "dialog-password-symbolic", "key", fluent: 0x0F4B6, filled: 0x0F4C0),
-        entry("rectangle.portrait.and.arrow.right",   nil       , "system-log-out-symbolic", "logout", fluent: 0x0EAFA, filled: 0x0EB03),
-        entry("rectangle.portrait.and.arrow.forward", nil       , "system-log-in-symbolic", "login", fluent: 0x0E0BF, filled: 0x0E0BF),
-        entry("plus.square",                          nil       , "list-add-symbolic", "add_box", fluent: 0x0E007, filled: 0x0E007),
-        entry("minus.square",                         nil       , "list-remove-symbolic", "indeterminate_check_box", fluent: 0x0EBD9, filled: 0x0EBD3),
-        entry("circle.lefthalf.filled",               nil       , "weather-clear-night-symbolic", "contrast", fluent: 0x0E452, filled: 0x0E45E),
-        entry("rectangle.split.1x2",                  nil       , "view-dual-symbolic", "view_stream", fluent: 0xF04A8, filled: 0xF0509),
-        entry("square.grid.3x3",                      nil       , "view-app-grid-symbolic", "apps", fluent: 0x0E6C4, filled: 0x0E6D1),
-        entry("rectangle.grid.1x2",                   nil       , "view-list-symbolic", "view_agenda", fluent: 0xF04A8, filled: 0xF0509),
-        entry("rectangle.3.group",                    nil       , "view-paged-symbolic", "workspaces", fluent: 0x0F122, filled: 0x0F122),
-        entry("uiwindow.split.2x1",                   nil       , "window-new-symbolic", "splitscreen", fluent: 0x0F8B8, filled: 0x0F8D0),
-        entry("dock.rectangle",                       nil       , "view-paged-symbolic", "dock", fluent: 0x0E4D0, filled: 0x0E4DC),
-        entry("menubar.dock.rectangle",               nil       , "view-paged-symbolic", "dock", fluent: 0x0E4D1, filled: 0x0E4DD),
-        entry("menubar.rectangle",                    nil       , "open-menu-symbolic", "web", fluent: 0x0EE74, filled: 0x0EE74),
-        entry("sidebar.trailing",                     nil       , "sidebar-show-right-symbolic", "view_sidebar", fluent: 0x0E8BD, filled: 0x0E8CF),
-        entry("magnifyingglass.circle",               nil       , "edit-find-symbolic", "search", fluent: 0x0F68F, filled: 0x0F699),
-        entry("cart.badge.plus",                      nil       , "emblem-default-symbolic", "add_shopping_cart", fluent: 0x0E2AC, filled: 0x0E2C0),
-        entry("storefront",                           nil       , "go-home-symbolic", "storefront", fluent: 0x0E22E, filled: 0x0E242),
-        entry("dollarsign.circle",                    nil       , "credit-card-symbolic", "paid", fluent: 0x0F54F, filled: 0x0F559),
-        entry("dollarsign",                           nil       , "credit-card-symbolic", "attach_money", fluent: 0x0E43E, filled: 0x0E44A),
-        entry("eurosign",                             nil       , "credit-card-symbolic", "euro", fluent: 0x0E43E, filled: 0x0E44A),
-        entry("sterlingsign",                         nil       , "credit-card-symbolic", "currency_pound", fluent: 0x0F54F, filled: 0x0F559),
-        entry("yensign",                              nil       , "credit-card-symbolic", "currency_yen", fluent: 0x0F54F, filled: 0x0F559),
-        entry("chart.xyaxis.line",                    nil       , "utilities-system-monitor-symbolic", "timeline", fluent: 0x0E458, filled: 0x0E464),
-        entry("chart.bar.xaxis",                      nil       , "utilities-system-monitor-symbolic", "bar_chart", fluent: 0x0E457, filled: 0x0E463),
-        entry("chart.bar.doc.horizontal",             nil       , "utilities-system-monitor-symbolic", "bar_chart", fluent: 0x0E457, filled: 0x0E463),
-        entry("sparkle",                              "\u{F4A5}", "starred-symbolic", "auto_awesome", fluent: 0x0EB33, filled: 0x0EB3C),
-        entry("star.bubble",                          "\u{F4A5}", "starred-symbolic", "auto_awesome", fluent: 0x0EB33, filled: 0x0EB3C),
-        entry("questionmark.bubble.fill",             "\u{E897}", "dialog-question-symbolic", "live_help", fluent: 0x0F220, filled: 0x0F220),
-        entry("testtube.2",                           nil       , "applications-science-symbolic", "science", fluent: 0x0F1D7, filled: 0x0F1D7),
-        entry("figure.child",                         nil       , "avatar-default-symbolic", "accessibility_new", fluent: 0x0F103, filled: 0x0F103),
-        entry("waveform.path",                        "\u{E9D2}", "utilities-system-monitor-symbolic", "show_chart", fluent: 0x0E45D, filled: 0x0E469),
-        entry("doc.slash",                            nil       , "dialog-warning-symbolic", "description", fluent: 0x0E52E, filled: 0x0E53A),
-        entry("externaldrive.badge.exclamationmark",  nil       , "drive-harddisk-symbolic", "storage", fluent: 0x0E475, filled: 0x0E481),
-        entry("gauge.with.dots.needle.67percent",     nil       , "utilities-system-monitor-symbolic", "speed", fluent: 0x0F4C7, filled: 0x0F4D1),
-        entry("flask",                                nil       , "applications-science-symbolic", "science", fluent: 0x0F1D7, filled: 0x0F1D7),
-        entry("atom",                                 nil       , "applications-science-symbolic", "hub", fluent: 0x0F659, filled: 0x0F663),
-        entry("scale.3d",                             nil       , "accessories-calculator-symbolic", "balance", fluent: 0x0EA50, filled: 0x0EA58),
-        entry("compass.drawing",                      nil       , "find-location-symbolic", "explore", fluent: 0x0F310, filled: 0x0F310),
-        entry("scope",                                nil       , "find-location-symbolic", "gps_fixed", fluent: 0x0F781, filled: 0x0F799),
-        entry("wind",                                 nil       , "weather-windy-symbolic", "air", fluent: 0x0F89E, filled: 0x0F8B6),
-        entry("cloud.bolt",                           nil       , "weather-storm-symbolic", "thunderstorm", fluent: 0x0F8A4, filled: 0x0F8BC),
-        entry("cloud.snow",                           nil       , "weather-snow-symbolic", "ac_unit", fluent: 0x0F892, filled: 0x0F8AA),
-        entry("cloud.drizzle",                        nil       , "weather-showers-scattered-symbolic", "grain", fluent: 0x0EE3E, filled: 0x0EE3E),
-        entry("cloud.fog",                            nil       , "weather-fog-symbolic", "filter_drama", fluent: 0x0F874, filled: 0x0F88C),
-        entry("tornado",                              nil       , "weather-storm-symbolic", "tornado", fluent: 0x0F89E, filled: 0x0F8B6),
-        entry("sunrise",                              nil       , "weather-clear-symbolic", "wb_twilight", fluent: 0x0EE52, filled: 0x0EE52),
-        entry("sunset",                               nil       , "weather-clear-symbolic", "wb_twilight", fluent: 0x0EE52, filled: 0x0EE52),
-        entry("moon.stars",                           nil       , "weather-clear-night-symbolic", "nights_stay", fluent: 0x0F87D, filled: 0x0F895),
-        entry("hourglass.tophalf.filled",             nil       , "preferences-system-time-symbolic", "hourglass_top", fluent: 0x0EF6D, filled: 0x0EF6D),
-        entry("calendar.badge.plus",                  nil       , "x-office-calendar-symbolic", "event_available", fluent: 0x0F211, filled: 0x0F211),
-        entry("calendar.badge.clock",                 nil       , "x-office-calendar-symbolic", "schedule", fluent: 0x0F21D, filled: 0x0F21D),
-        entry("calendar.circle",                      nil       , "x-office-calendar-symbolic", "calendar_month", fluent: 0xF0284, filled: 0xF0297),
-        entry("tag.fill",                             nil       , "mail-mark-important-symbolic", "label", fluent: 0x0F77C, filled: 0x0F794, preferFilled: true),
-        entry("flag.checkered",                       nil       , "flag-symbolic", "tour", fluent: 0x0F070, filled: 0x0F070),
-        entry("rosette",                              nil       , "starred-symbolic", "workspace_premium", fluent: 0x0EA27, filled: 0x0EA2F),
-        entry("crown",                                nil       , "starred-symbolic", "workspace_premium", fluent: 0x0F06F, filled: 0x0F06F),
-        entry("puzzlepiece",                          nil       , "applications-games-symbolic", "extension", fluent: 0x0E9E9, filled: 0x0E9F1),
-        entry("ticket",                               nil       , "emblem-default-symbolic", "confirmation_number", fluent: 0x0ED7C, filled: 0x0ED7C),
-        entry("suitcase",                             nil       , "applications-office-symbolic", "luggage", fluent: 0x0E79B, filled: 0x0E7A9),
-        entry("archivebox.fill",                      nil       , "folder-symbolic", "archive", fluent: 0x0F139, filled: 0x0F139, preferFilled: true),
-        entry("eyedropper.halffull",                  nil       , "color-select-symbolic", "colorize", fluent: 0x0E5FD, filled: 0x0E60A),
-        entry("wand.and.rays",                        nil       , "applications-graphics-symbolic", "auto_fix_high", fluent: 0x0EE37, filled: 0x0EE37),
-        entry("0.circle",                             nil       , "accessories-calculator-symbolic", "filter_none", fluent: 0xF0343, filled: 0xF0356),
-        entry("1.circle",                             nil       , "accessories-calculator-symbolic", "looks_one", fluent: 0x0E885, filled: 0x0E893),
-        entry("2.circle",                             nil       , "accessories-calculator-symbolic", "looks_two", fluent: 0xF024F, filled: 0xF0262),
-        entry("3.circle",                             nil       , "accessories-calculator-symbolic", "looks_3", fluent: 0xF0255, filled: 0xF0268),
-        entry("4.circle",                             nil       , "accessories-calculator-symbolic", "looks_4", fluent: 0xF025B, filled: 0xF026E),
-        entry("5.circle",                             nil       , "accessories-calculator-symbolic", "looks_5", fluent: 0xF0261, filled: 0xF0274),
-        entry("6.circle",                             nil       , "accessories-calculator-symbolic", "looks_6", fluent: 0xF0349, filled: 0xF035C),
-        entry("7.circle",                             nil       , "accessories-calculator-symbolic", "filter_7", fluent: 0xF034F, filled: 0xF0362),
-        entry("8.circle",                             nil       , "accessories-calculator-symbolic", "filter_8", fluent: 0xF0355, filled: 0xF0368),
-        entry("9.circle",                             nil       , "accessories-calculator-symbolic", "filter_9", fluent: 0xF035B, filled: 0xF036E),
-        entry("equal",                                nil       , "list-drag-handle-symbolic", "drag_handle", fluent: 0x0EF7F, filled: 0x0EF7F),
-        entry("multiply",                             nil       , "accessories-calculator-symbolic", "close", fluent: 0x0F369, filled: 0x0F369),
-        entry("divide",                               nil       , "accessories-calculator-symbolic", "calculate", fluent: 0x0F20A, filled: 0x0F20A),
-        entry("sum",                                  nil       , "accessories-calculator-symbolic", "functions", fluent: 0x0E7E6, filled: 0x0E7F4),
-        entry("function",                             nil       , "accessories-calculator-symbolic", "functions", fluent: 0x0E7E2, filled: 0x0E7F0),
-        entry("infinity",                             nil       , "accessories-calculator-symbolic", "all_inclusive", fluent: 0x0EA27, filled: 0x0EA2F),
-        entry("plus.forwardslash.minus",              nil       , "accessories-calculator-symbolic", "exposure", fluent: 0x0E00B, filled: 0x0E00B),
-        entry("triangle",                             nil       , "media-playback-start-symbolic", "change_history", fluent: 0x0EDA6, filled: 0x0EDA6),
-        entry("diamond",                              nil       , "emblem-default-symbolic", "diamond", fluent: 0x0E4BB, filled: 0x0E4C7),
-        entry("hexagon",                              nil       , "emblem-default-symbolic", "hexagon", fluent: 0xF02B4, filled: 0xF02C7),
-        entry("pentagon",                             nil       , "emblem-default-symbolic", "pentagon", fluent: 0x0E8E8, filled: 0x0E8FA),
-        entry("octagon",                              nil       , "process-stop-symbolic", "stop", fluent: 0x0F72A, filled: 0x0F742),
-        entry("oval",                                 nil       , "radio-symbolic", "lens", fluent: 0x0E8A2, filled: 0x0E8B0),
-        entry("capsule",                              nil       , "radio-symbolic", "medication", fluent: 0x0F6F1, filled: 0x0F6FA),
-        entry("rhombus",                              nil       , "emblem-default-symbolic", "diamond", fluent: 0x0EA20, filled: 0x0EA28),
-        entry("seal",                                 nil       , "emblem-ok-symbolic", "verified", fluent: 0x0F27E, filled: 0x0F27E),
-        entry("checkmark.seal",                       nil       , "emblem-ok-symbolic", "verified", fluent: 0x0E30A, filled: 0x0E31F),
-        entry("xmark.seal",                           nil       , "window-close-symbolic", "cancel", fluent: 0x0F36D, filled: 0x0F36D),
-        entry("arrow.triangle.branch",                nil       , "network-transmit-symbolic", "call_split", fluent: 0x0E1D9, filled: 0x0E1ED),
-        entry("arrow.triangle.merge",                 nil       , "network-receive-symbolic", "call_merge", fluent: 0x0E7F7, filled: 0x0E805),
-        entry("arrow.triangle.swap",                  nil       , "object-flip-horizontal-symbolic", "swap_horiz", fluent: 0x0F18D, filled: 0x0F18D),
-        entry("arrow.triangle.pull",                  nil       , "view-refresh-symbolic", "compare_arrows", fluent: 0x0E1DB, filled: 0x0E1EF),
-        entry("arrow.down.left.video",                nil       , "camera-video-symbolic", "videocam", fluent: 0x0F84C, filled: 0x0F864),
-        entry("arrow.up.and.down",                    nil       , "pan-up-symbolic", "height", fluent: 0x0E084, filled: 0x0E084),
-        entry("arrow.left.and.right",                 nil       , "pan-start-symbolic", "sync_alt", fluent: 0xF02A1, filled: 0xF02B4),
-        entry("rotate.left",                          nil       , "object-rotate-left-symbolic", "rotate_left", fluent: 0x0F187, filled: 0x0F187),
-        entry("gobackward",                           nil       , "edit-undo-symbolic", "replay", fluent: 0x0F13F, filled: 0x0F13F),
-        entry("goforward",                            nil       , "edit-redo-symbolic", "forward_10", fluent: 0x0F13D, filled: 0x0F13D),
-        entry("gobackward.10",                        nil       , "media-seek-backward-symbolic", "replay_10", fluent: 0x0EAFB, filled: 0x0EB04),
-        entry("goforward.10",                         nil       , "media-seek-forward-symbolic", "forward_10", fluent: 0x0EB00, filled: 0x0EB09),
-        entry("gobackward.30",                        nil       , "media-seek-backward-symbolic", "replay_30", fluent: 0x0F674, filled: 0x0F67E),
-        entry("goforward.30",                         nil       , "media-seek-forward-symbolic", "forward_30", fluent: 0x0F3FE, filled: 0x0F3FD),
-        entry("pip.enter",                            nil       , "view-restore-symbolic", "picture_in_picture_alt", fluent: 0x0E97D, filled: 0x0E98F),
-        entry("pip.exit",                             nil       , "view-fullscreen-symbolic", "picture_in_picture", fluent: 0x0E980, filled: 0x0E992),
-        entry("airplayvideo",                         nil       , "video-display-symbolic", "cast", fluent: 0x0F26C, filled: 0x0F26C),
-        entry("airplayaudio",                         nil       , "audio-speakers-symbolic", "cast_connected", fluent: 0x0EB42, filled: 0x0EB4B),
-        entry("subtitles",                            nil       , "media-view-subtitles-symbolic", "subtitles", fluent: 0x0EBCC, filled: 0x0EBC6),
-        entry("music.mic",                            nil       , "audio-input-microphone-symbolic", "mic", fluent: 0x0E7F9, filled: 0x0E807),
-        entry("guitars",                              nil       , "audio-x-generic-symbolic", "music_note", fluent: 0x0E851, filled: 0x0E85F),
-        entry("pianokeys",                            nil       , "audio-x-generic-symbolic", "piano", fluent: 0x0E854, filled: 0x0E862),
-        entry("radio",                                nil       , "audio-x-generic-symbolic", "radio", fluent: 0x0F644, filled: 0x0F64E),
-        entry("tuningfork",                           nil       , "audio-x-generic-symbolic", "graphic_eq", fluent: 0x0E851, filled: 0x0E85F),
-        entry("paintbrush.pointed",                   nil       , "applications-graphics-symbolic", "brush", fluent: 0x0F592, filled: 0x0F59C),
-        entry("scribble",                             nil       , "applications-graphics-symbolic", "gesture", fluent: 0x0E575, filled: 0x0E581),
-        entry("lasso",                                nil       , "applications-graphics-symbolic", "gesture", fluent: 0x0E756, filled: 0x0E764),
-        entry("selection.pin.in.out",                 nil       , "edit-select-all-symbolic", "select_all", fluent: 0x0F697, filled: 0x0F6A0),
-        entry("text.justify",                         nil       , "format-justify-fill-symbolic", "format_align_justify", fluent: 0x0F79D, filled: 0x0F7B5),
-        entry("text.word.spacing",                    nil       , "format-text-symbolic", "space_bar", fluent: 0x0ED0C, filled: 0x0ED0D),
-        entry("textformat.abc",                       nil       , "format-text-symbolic", "abc", fluent: 0x0F7E4, filled: 0x0F7FC),
-        entry("textformat.123",                       nil       , "format-text-symbolic", "pin", fluent: 0x0F57A, filled: 0x0F584),
-        entry("character.cursor.ibeam",               nil       , "format-text-symbolic", "text_fields", fluent: 0x0E443, filled: 0x0E44F),
-        entry("paragraphsign",                        nil       , "format-text-symbolic", "subject", fluent: 0x0ED42, filled: 0x0ED42),
-        entry("list.bullet.indent",                   nil       , "view-list-symbolic", "format_list_bulleted", fluent: 0x0F7AE, filled: 0x0F7C6),
-        entry("list.bullet.rectangle",                nil       , "view-list-symbolic", "list_alt", fluent: 0x0F8CB, filled: 0x0F8E3),
-        entry("pencil.tip",                           nil       , "document-edit-symbolic", "create", fluent: 0x0E8D7, filled: 0x0E8E9),
-        entry("pencil.and.outline",                   nil       , "document-edit-symbolic", "edit", fluent: 0x0F3DD, filled: 0x0F3DC),
-        entry("paperclip.badge.ellipsis",             nil       , "mail-attachment-symbolic", "attach_file", fluent: 0x0F1A9, filled: 0x0F1A9),
-        entry("folder.badge.gearshape",               nil       , "folder-symbolic", "folder_special", fluent: 0x0F42E, filled: 0x0F432),
-        entry("folder.badge.person.crop",             nil       , "folder-remote-symbolic", "folder_shared", fluent: 0x0EECE, filled: 0x0EECE),
-        entry("doc.text.magnifyingglass",             nil       , "edit-find-symbolic", "find_in_page", fluent: 0x0F3AE, filled: 0x0F3AE),
-        entry("doc.badge.arrow.up",                   nil       , "document-send-symbolic", "upload_file", fluent: 0x0E4E8, filled: 0x0E4F4),
-        entry("doc.badge.clock",                      nil       , "document-open-recent-symbolic", "history", fluent: 0x0E548, filled: 0x0E554),
-        entry("doc.badge.ellipsis",                   nil       , "text-x-generic-symbolic", "description", fluent: 0x0F378, filled: 0x0F378),
-        entry("cylinder",                             nil       , "drive-harddisk-symbolic", "storage", fluent: 0x0E466, filled: 0x0E472),
-        entry("cylinder.split.1x2",                   nil       , "drive-harddisk-symbolic", "storage", fluent: 0x0E466, filled: 0x0E472),
-        entry("memorychip",                           nil       , "computer-symbolic", "memory", fluent: 0x0E9F3, filled: 0x0E9FB),
-        entry("archivebox.circle",                    nil       , "package-x-generic-symbolic", "archive", fluent: 0x0F139, filled: 0x0F139),
-        entry("tray.2",                               nil       , "mail-inbox-symbolic", "all_inbox", fluent: 0x0ED9E, filled: 0x0ED9E),
-        entry("magazine",                             nil       , "accessories-dictionary-symbolic", "menu_book", fluent: 0x0E178, filled: 0x0E18C),
-        entry("text.book.closed",                     nil       , "accessories-dictionary-symbolic", "book", fluent: 0x0F8FD, filled: 0x0E172),
-        entry("person.crop.circle.badge.plus",        nil       , "contact-new-symbolic", "person_add", fluent: 0x0F5C2, filled: 0x0F5CC),
-        entry("person.crop.circle.badge.minus",       nil       , "list-remove-symbolic", "person_remove", fluent: 0x0E92D, filled: 0x0E93F),
-        entry("person.crop.circle.badge.xmark",       nil       , "action-unavailable-symbolic", "person_off", fluent: 0x0F5D4, filled: 0x0F5DE),
-        entry("person.crop.square",                   nil       , "avatar-default-symbolic", "account_box", fluent: 0x0F31F, filled: 0x0F31F),
-        entry("person.wave.2",                        nil       , "audio-input-microphone-symbolic", "record_voice_over", fluent: 0x0F5DE, filled: 0x0F5E8),
-        entry("figure.stand",                         nil       , "preferences-desktop-accessibility-symbolic", "accessibility_new", fluent: 0x0F103, filled: 0x0F103),
-        entry("accessibility",                        nil       , "preferences-desktop-accessibility-symbolic", "accessibility", fluent: 0x0F103, filled: 0x0F103),
-        entry("hand.point.up",                        nil       , "input-touchpad-symbolic", "touch_app", fluent: 0x0EC8D, filled: 0x0EC8B),
-        entry("hand.tap",                             nil       , "input-touchpad-symbolic", "touch_app", fluent: 0x0EC8D, filled: 0x0EC8B),
-        entry("hand.wave",                            nil       , "face-smile-symbolic", "waving_hand", fluent: 0x0EF04, filled: 0x0EF04),
-        entry("bubble.right",                         nil       , "chat-message-new-symbolic", "chat_bubble_outline", fluent: 0x0F286, filled: 0x0F286),
-        entry("ellipsis.bubble",                      nil       , "chat-message-new-symbolic", "sms", fluent: 0x0F286, filled: 0x0F286),
-        entry("ellipses.bubble",                      nil       , "chat-message-new-symbolic", "sms", fluent: 0x0F286, filled: 0x0F286),
-        entry("arrowtriangle.up",                     "\u{E74A}", "go-up-symbolic", "arrow_drop_up", fluent: 0x0F19B, filled: 0x0F19B),
-        entry("arrowtriangle.up.circle",              "\u{E74A}", "go-up-symbolic", "arrow_circle_up", fluent: 0x0F19B, filled: 0x0F19B),
-        entry("arrowtriangle.down",                   "\u{E74B}", "go-down-symbolic", "arrow_drop_down", fluent: 0x0F192, filled: 0x0F192),
-        entry("arrowtriangle.down.circle",            "\u{E74B}", "go-down-symbolic", "arrow_circle_down", fluent: 0x0F192, filled: 0x0F192),
-        entry("arrowtriangle.left",                   "\u{E72B}", "go-previous-symbolic", "arrow_left", fluent: 0x0F194, filled: 0x0F194),
-        entry("arrowtriangle.right",                  "\u{E72A}", "go-next-symbolic", "arrow_right", fluent: 0x0F198, filled: 0x0F198),
-        entry("quote.bubble",                         nil       , "chat-message-new-symbolic", "comment", fluent: 0x0F286, filled: 0x0F286),
-        entry("phone.arrow.up.right",                 nil       , "call-start-symbolic", "call_made", fluent: 0x0E286, filled: 0x0E29A),
-        entry("phone.arrow.down.left",                nil       , "call-start-symbolic", "call_received", fluent: 0x0E280, filled: 0x0E294),
-        entry("phone.badge.plus",                     nil       , "call-start-symbolic", "add_ic_call", fluent: 0x0E276, filled: 0x0E28A),
-        entry("voicemail",                            nil       , "mail-unread-symbolic", "voicemail", fluent: 0x0F863, filled: 0x0F87B),
-        entry("teletype",                             nil       , "call-start-symbolic", "tty", fluent: 0x0E270, filled: 0x0E284),
-        entry("heart.text.square",                    nil       , "emblem-favorite-symbolic", "monitor_heart", fluent: 0x0E701, filled: 0x0E70E),
-        entry("bandage",                              nil       , "help-about-symbolic", "healing", fluent: 0x0F6F1, filled: 0x0F6FA),
-        entry("syringe",                              nil       , "help-about-symbolic", "vaccines", fluent: 0x0EBE2, filled: 0x0EBDC),
-        entry("lungs",                                nil       , "emoji-body-symbolic", "air", fluent: 0x0F724, filled: 0x0F73C),
-        entry("brain",                                nil       , "applications-science-symbolic", "psychology", fluent: 0x0F1EE, filled: 0x0F1EE),
-        entry("figure.mind.and.body",                 nil       , "avatar-default-symbolic", "self_improvement", fluent: 0x0F5BD, filled: 0x0F5C7),
-        entry("bed.double.fill",                      nil       , "night-light-symbolic", "bed", fluent: 0x0F1D9, filled: 0x0F1D9, preferFilled: true),
-        entry("sofa",                                 nil       , "go-home-symbolic", "weekend", fluent: 0x0E426, filled: 0x0E432),
-        entry("lamp.desk",                            nil       , "display-brightness-symbolic", "light", fluent: 0x0F4D6, filled: 0x0F4E0),
-        entry("fan",                                  nil       , "weather-windy-symbolic", "mode_fan_off", fluent: 0x0F89E, filled: 0x0F8B6),
-        entry("thermometer.snowflake",                nil       , "weather-snow-symbolic", "ac_unit", fluent: 0x0F78F, filled: 0x0F7A7),
-        entry("thermometer.sun",                      nil       , "weather-clear-symbolic", "thermostat", fluent: 0x0F78F, filled: 0x0F7A7),
-        entry("humidity",                             nil       , "weather-showers-symbolic", "water_drop", fluent: 0x0E590, filled: 0x0E59C),
-        entry("aqi.medium",                           nil       , "weather-windy-symbolic", "air", fluent: 0x0F871, filled: 0x0F889),
-        entry("tree",                                 nil       , "weather-clear-symbolic", "park", fluent: 0x0EDA3, filled: 0x0EDA3),
-        entry("mountain.2",                           nil       , "image-x-generic-symbolic", "landscape", fluent: 0xF00E8, filled: 0xF00E7),
-        entry("tent",                                 nil       , "go-home-symbolic", "festival", fluent: 0x0ECA4, filled: 0x0ECA2),
-        entry("beach.umbrella",                       nil       , "weather-clear-symbolic", "beach_access", fluent: 0x0E149, filled: 0x0E154),
-        entry("flashlight.on.circle",                 nil       , "display-brightness-symbolic", "flashlight_on", fluent: 0x0E629, filled: 0x0E636),
-        entry("car.2",                                nil       , "car-symbolic", "directions_car", fluent: 0x0F848, filled: 0x0F860),
-        entry("airplane.departure",                   nil       , "airplane-mode-symbolic", "flight_takeoff", fluent: 0x0F112, filled: 0x0F112),
-        entry("airplane.arrival",                     nil       , "airplane-mode-symbolic", "flight_land", fluent: 0x0E0EE, filled: 0x0E0EE),
-        entry("signpost.right",                       nil       , "find-location-symbolic", "signpost", fluent: 0x0F365, filled: 0x0F365),
-        entry("mappin.slash",                         nil       , "mark-location-symbolic", "location_off", fluent: 0x0E789, filled: 0x0E797),
-        entry("location.north",                       nil       , "find-location-symbolic", "navigation", fluent: 0x0F560, filled: 0x0F56A),
-        entry("globe.europe.africa",                  nil       , "preferences-desktop-locale-symbolic", "public", fluent: 0x0F45A, filled: 0x0F45E),
-        entry("globe.asia.australia",                 nil       , "preferences-desktop-locale-symbolic", "public", fluent: 0x0F45A, filled: 0x0F45E),
-        entry("bag.badge.plus",                       nil       , "emblem-default-symbolic", "shopping_bag", fluent: 0x0F76F, filled: 0x0F787),
-        entry("giftcard",                             nil       , "package-x-generic-symbolic", "card_giftcard", fluent: 0x0F4CE, filled: 0x0F4D8),
-        entry("wallet.pass",                          nil       , "credit-card-symbolic", "wallet", fluent: 0x0EE2C, filled: 0x0EE2C),
-        entry("barcode.viewfinder",                   nil       , "qr-code-symbolic", "qr_code_scanner", fluent: 0x0F1BA, filled: 0x0F1BA),
-        entry("viewfinder",                           nil       , "camera-photo-symbolic", "center_focus_strong", fluent: 0x0EA54, filled: 0x0EA5C),
-        entry("camera.viewfinder",                    nil       , "camera-photo-symbolic", "photo_camera", fluent: 0x0EA56, filled: 0x0EA5E),
-        entry("camera.filters",                       nil       , "applications-graphics-symbolic", "filter_vintage", fluent: 0x0F2F5, filled: 0x0F2F5),
-        entry("livephoto",                            nil       , "camera-photo-symbolic", "motion_photos_on", fluent: 0x0F4F0, filled: 0x0F4FA),
-        entry("sparkles.tv",                          nil       , "video-display-symbolic", "tv", fluent: 0x0EDC2, filled: 0x0EDC2),
-        entry("alarm.waves.left.and.right",           nil       , "alarm-symbolic", "alarm_on", fluent: 0x0F2E1, filled: 0x0F2E1),
-        entry("deskclock",                            nil       , "preferences-system-time-symbolic", "schedule", fluent: 0x0F2DD, filled: 0x0F2DD),
-        entry("calendar.day.timeline.left",           nil       , "x-office-calendar-symbolic", "view_agenda", fluent: 0x0F213, filled: 0x0F213),
-        entry("checklist.checked",                    nil       , "emblem-ok-symbolic", "fact_check", fluent: 0x0EC99, filled: 0x0EC97),
-        entry("checkmark.rectangle",                  nil       , "checkbox-checked-symbolic", "check_box", fluent: 0x0F28D, filled: 0x0F28D),
-        entry("xmark.rectangle",                      nil       , "window-close-symbolic", "disabled_by_default", fluent: 0x0E4C4, filled: 0x0E4D0),
-        entry("exclamationmark.octagon",              nil       , "dialog-error-symbolic", "report", fluent: 0x0F3F1, filled: 0x0F3F0),
-        entry("exclamationmark.bubble",               nil       , "dialog-warning-symbolic", "feedback", fluent: 0x0E2F4, filled: 0x0E308),
-        entry("questionmark.bubble",                  nil       , "dialog-question-symbolic", "live_help", fluent: 0x0F220, filled: 0x0F220),
-        entry("shield.lefthalf.filled",               nil       , "security-high-symbolic", "security", fluent: 0x0F6BE, filled: 0x0F6C7),
-        entry("lock.slash",                           nil       , "changes-allow-symbolic", "lock_open", fluent: 0x0E795, filled: 0x0E7A3),
-        entry("key.viewfinder",                       nil       , "dialog-password-symbolic", "vpn_key", fluent: 0x0F4B6, filled: 0x0F4C0),
-        entry("network.badge.shield.half.filled",     nil       , "security-high-symbolic", "vpn_lock", fluent: 0x0E6BB, filled: 0x0E6C8),
-        entry("wifi.router",                          nil       , "network-wireless-symbolic", "router", fluent: 0x0EA3B, filled: 0x0EA43),
-        entry("cable.connector",                      nil       , "drive-removable-media-symbolic", "usb", fluent: 0x0EDCF, filled: 0x0EDCF),
-        entry("powerplug",                            nil       , "battery-full-charging-symbolic", "power", fluent: 0x0E999, filled: 0x0E9AB),
-        entry("bolt.batteryblock",                    nil       , "battery-full-charging-symbolic", "battery_charging_full", fluent: 0x0F1CF, filled: 0x0F1CF),
-        entry("gauge.open.with.lines.needle.33percent", nil       , "utilities-system-monitor-symbolic", "speed", fluent: 0x0F4C7, filled: 0x0F4D1),
-        entry("apple.terminal",                       nil       , "utilities-terminal-symbolic", "terminal", fluent: 0x0EE6F, filled: 0x0EE6F),
-        entry("curlybraces",                          nil       , "text-x-script-symbolic", "data_object", fluent: 0x0E1D5, filled: 0x0E1E9),
-        entry("brackets",                             nil       , "text-x-script-symbolic", "data_array", fluent: 0x0F2EF, filled: 0x0F2EF),
-        entry("chevron.left.2",                       nil       , "go-first-symbolic", "keyboard_double_arrow_left", fluent: 0x0E32A, filled: 0x0E33F),
-        entry("chevron.right.2",                      nil       , "go-last-symbolic", "keyboard_double_arrow_right", fluent: 0x0E32B, filled: 0x0E340),
-        entry("chevron.up.2",                         nil       , "go-top-symbolic", "keyboard_double_arrow_up", fluent: 0x0E32D, filled: 0x0E342),
-        entry("chevron.down.2",                       nil       , "go-bottom-symbolic", "keyboard_double_arrow_down", fluent: 0x0E329, filled: 0x0E33E),
-        entry("arrow.uturn.up",                        nil       , "edit-undo-symbolic", "u_turn_right", fluent: 0x0F021, filled: 0x0F021),
-        entry("arrow.uturn.down",                      nil       , "edit-undo-symbolic", "u_turn_left", fluent: 0x0F067, filled: 0x0F067),
-        entry("arrow.clockwise.icloud",                nil       , "emblem-synchronizing-symbolic", "cloud_sync", fluent: 0x0E3AE, filled: 0x0E3C3),
-        entry("arrow.counterclockwise.icloud",         nil       , "emblem-synchronizing-symbolic", "cloud_sync", fluent: 0x0E3AE, filled: 0x0E3C3),
-        entry("return",                                nil       , "insert-text-symbolic", "keyboard_return", fluent: 0x0E0C0, filled: 0x0E0C0),
-        entry("escape",                                nil       , "window-close-symbolic", "exit_to_app", fluent: 0x0E4C4, filled: 0x0E4D0),
-        entry("control",                               nil       , "input-keyboard-symbolic", "keyboard_control_key", fluent: 0x0F2B6, filled: 0x0F2B6),
-        entry("shift",                                 nil       , "go-up-symbolic", "north", fluent: 0x0E751, filled: 0x0E75F),
-        entry("capslock",                              nil       , "go-up-symbolic", "keyboard_capslock", fluent: 0x0E753, filled: 0x0E761),
-        entry("delete.forward",                        nil       , "edit-clear-symbolic", "backspace", fluent: 0x0F1B1, filled: 0x0F1B1),
-        entry("eject",                                 nil       , "media-eject-symbolic", "eject", fluent: 0x0E0BE, filled: 0x0E0BE),
-        entry("macwindow.badge.plus",                  nil       , "window-new-symbolic", "add_to_queue", fluent: 0x0F8BD, filled: 0x0F8D5),
-        entry("rectangle.split.3x1",                   nil       , "view-column-symbolic", "view_column", fluent: 0xF0496, filled: 0xF04C1),
-        entry("rectangle.split.2x2",                   nil       , "view-grid-symbolic", "grid_view", fluent: 0x0F462, filled: 0x0F466),
-        entry("rectangle.stack",                       nil       , "view-paged-symbolic", "layers", fluent: 0x0F792, filled: 0x0F7AA),
-        entry("rectangle.portrait",                    nil       , "orientation-portrait-left-symbolic", "crop_portrait", fluent: 0xF08FA, filled: 0xF0977),
-        entry("rectangle.landscape",                   nil       , "orientation-landscape-symbolic", "crop_landscape", fluent: 0x0EA09, filled: 0x0EA11),
-        entry("rectangle.inset.filled.and.person.filled", nil       , "video-display-symbolic", "present_to_all", fluent: 0x0E9C7, filled: 0x0E9CF),
-        entry("sidebar.squares.left",                  nil       , "sidebar-show-symbolic", "view_sidebar", fluent: 0x0E8B0, filled: 0x0E8BE),
-        entry("sidebar.squares.right",                 nil       , "sidebar-show-right-symbolic", "view_sidebar", fluent: 0x0E8BD, filled: 0x0E8CF),
-        entry("aspectratio",                           nil       , "zoom-fit-best-symbolic", "aspect_ratio", fluent: 0x0EA16, filled: 0x0EA1E),
-        entry("crop.rotate",                           nil       , "object-rotate-right-symbolic", "crop_rotate", fluent: 0x0F493, filled: 0x0F49A),
-        entry("skew",                                  nil       , "applications-graphics-symbolic", "transform", fluent: 0x0F6AD, filled: 0x0F6B6),
-        entry("app",                                   nil       , "application-x-executable-symbolic", "apps", fluent: 0x0F133, filled: 0x0F133),
-        entry("app.badge",                             nil       , "application-x-executable-symbolic", "apps", fluent: 0x0F136, filled: 0x0F136),
-        entry("square.on.square",                      nil       , "edit-copy-symbolic", "content_copy", fluent: 0x0F32B, filled: 0x0F32B),
-        entry("circle.grid.3x3",                       nil       , "view-grid-symbolic", "dialpad", fluent: 0x0F35E, filled: 0x0F35E),
-        entry("switch.2",                              nil       , "preferences-system-symbolic", "tune", fluent: 0x0ED90, filled: 0x0ED90),
-        entry("slider.vertical.3",                     nil       , "preferences-system-symbolic", "tune", fluent: 0x0F587, filled: 0x0F591),
-        entry("text.badge.checkmark",                  nil       , "emblem-ok-symbolic", "playlist_add_check", fluent: 0x0F7B9, filled: 0x0F7D1),
-        entry("list.star",                             nil       , "starred-symbolic", "star", fluent: 0x0ECE2, filled: 0x0ECE0),
-        entry("character.book.closed",                 nil       , "accessories-dictionary-symbolic", "menu_book", fluent: 0x0E175, filled: 0x0E189),
-        entry("scribble.variable",                     nil       , "applications-graphics-symbolic", "gesture", fluent: 0x0F4A7, filled: 0x0F4AE),
-        entry("swatchpalette",                         nil       , "applications-graphics-symbolic", "palette", fluent: 0x0F2F7, filled: 0x0F2F7),
-        entry("doc.append",                            nil       , "document-edit-symbolic", "post_add", fluent: 0x0E4DB, filled: 0x0E4E7),
-        entry("externaldrive.badge.plus",              nil       , "drive-harddisk-symbolic", "storage", fluent: 0x0E6E3, filled: 0x0E6F0),
-        entry("externaldrive.connected.to.line.below", nil       , "network-server-symbolic", "dns", fluent: 0x0F769, filled: 0x0F781),
-        entry("cpu.fill",                              nil       , "computer-symbolic", "memory", fluent: 0x0E4AC, filled: 0x0E4B8),
-        entry("tablecells.badge.ellipsis",             nil       , "x-office-spreadsheet-symbolic", "table_view", fluent: 0x0EC4E, filled: 0x0EC48),
-        entry("chart.dots.scatter",                    nil       , "utilities-system-monitor-symbolic", "scatter_plot", fluent: 0x0E459, filled: 0x0E465),
-        entry("chart.line.downtrend.xyaxis",           nil       , "utilities-system-monitor-symbolic", "trending_down", fluent: 0x0E45D, filled: 0x0E469),
-        entry("chart.line.flattrend.xyaxis",           nil       , "utilities-system-monitor-symbolic", "trending_flat", fluent: 0x0E458, filled: 0x0E464),
-        entry("waveform.circle",                       nil       , "audio-input-microphone-symbolic", "graphic_eq", fluent: 0x0EB2F, filled: 0x0EB38),
-        entry("film.stack",                            nil       , "video-x-generic-symbolic", "movie", fluent: 0x0E82C, filled: 0x0E83A),
-        entry("video.bubble",                          nil       , "camera-video-symbolic", "video_chat", fluent: 0x0EDF9, filled: 0x0EDF9),
-        entry("play.rectangle",                        nil       , "media-playback-start-symbolic", "smart_display", fluent: 0x0F605, filled: 0x0F60F),
-        entry("pause.rectangle",                       nil       , "media-playback-pause-symbolic", "pause_presentation", fluent: 0x0F5A1, filled: 0x0F5AB),
-        entry("playpause",                             nil       , "media-playback-start-symbolic", "play_arrow", fluent: 0x0F605, filled: 0x0F60F),
-        entry("repeat.1",                              nil       , "media-playlist-repeat-song-symbolic", "repeat_one", fluent: 0x0EF33, filled: 0x0EF33),
-        entry("goforward.15",                          nil       , "media-seek-forward-symbolic", "forward_10", fluent: 0x0EB00, filled: 0x0EB09),
-        entry("gobackward.15",                         nil       , "media-seek-backward-symbolic", "replay_10", fluent: 0x0EAFB, filled: 0x0EB04),
-        entry("music.quarternote.3",                   nil       , "audio-x-generic-symbolic", "music_note", fluent: 0x0E854, filled: 0x0E862),
-        entry("headphones.circle",                     nil       , "audio-headphones-symbolic", "headphones", fluent: 0x0E6EE, filled: 0x0E6FB),
-        entry("photo.stack",                           nil       , "image-x-generic-symbolic", "photo_library", fluent: 0x0E725, filled: 0x0E732),
-        entry("photo.artframe",                        nil       , "image-x-generic-symbolic", "filter_frames", fluent: 0x0F488, filled: 0x0F48F),
-        entry("camera.metering.center.weighted",       nil       , "camera-photo-symbolic", "center_focus_weak", fluent: 0x0F254, filled: 0x0F254),
-        entry("battery.0",                             nil       , "battery-empty-symbolic", "battery_0_bar", fluent: 0x0F1BB, filled: 0x0F1BB),
-        entry("antenna.radiowaves.left.and.right.slash", nil       , "network-wireless-offline-symbolic", "signal_wifi_off", fluent: 0x0EE59, filled: 0x0EE59),
-        entry("dot.radiowaves.left.and.right",         nil       , "network-wireless-symbolic", "podcasts", fluent: 0x0F4F0, filled: 0x0F4FA),
-        entry("cellularbars",                          nil       , "network-cellular-signal-excellent-symbolic", "signal_cellular_alt", fluent: 0x0F271, filled: 0x0F271),
-        entry("simcard",                               nil       , "network-cellular-symbolic", "sim_card", fluent: 0x0F6E3, filled: 0x0F6EC),
-        entry("airpods",                               nil       , "audio-headphones-symbolic", "headphones", fluent: 0x0E6EE, filled: 0x0E6FB),
-        entry("homepod",                               nil       , "audio-speakers-symbolic", "speaker", fluent: 0x0EB42, filled: 0x0EB4B),
-        entry("printer.filled.and.paper",              nil       , "printer-symbolic", "print", fluent: 0x0F62A, filled: 0x0F634),
-        entry("keyboard.chevron.compact.down",         nil       , "input-keyboard-symbolic", "keyboard_hide", fluent: 0x0E74B, filled: 0x0E759),
-        entry("phone.connection",                      nil       , "call-start-symbolic", "phone_in_talk", fluent: 0x0E278, filled: 0x0E28C),
-        entry("envelope.arrow.triangle.branch",        nil       , "mail-forward-symbolic", "forward_to_inbox", fluent: 0x0E7AA, filled: 0x0E7B8),
-        entry("paperplane.circle",                     nil       , "mail-send-symbolic", "send", fluent: 0x0F699, filled: 0x0F6A2),
-        entry("bubble.left.and.exclamationmark.bubble.right", nil       , "dialog-warning-symbolic", "feedback", fluent: 0x0E2F4, filled: 0x0E308),
-        entry("ellipsis.message",                      nil       , "mail-message-new-symbolic", "chat", fluent: 0x0F286, filled: 0x0F286),
-        entry("person.text.rectangle",                 nil       , "avatar-default-symbolic", "badge", fluent: 0x0F31F, filled: 0x0F31F),
-        entry("person.badge.clock",                    nil       , "avatar-default-symbolic", "manage_accounts", fluent: 0x0E92B, filled: 0x0E93D),
-        entry("person.badge.key",                      nil       , "avatar-default-symbolic", "vpn_key", fluent: 0x0E933, filled: 0x0E945),
-        entry("person.badge.shield.checkmark",         nil       , "security-high-symbolic", "verified_user", fluent: 0x0F6D9, filled: 0x0F6E2),
-        entry("hand.draw",                             nil       , "document-edit-symbolic", "draw", fluent: 0x0E6D7, filled: 0x0E6E4),
-        entry("eurosign.circle",                       nil       , "emblem-money-symbolic", "euro", fluent: 0x0F54F, filled: 0x0F559),
-        entry("sterlingsign.circle",                   nil       , "emblem-money-symbolic", "currency_pound", fluent: 0x0F54F, filled: 0x0F559),
-        entry("yensign.circle",                        nil       , "emblem-money-symbolic", "currency_yen", fluent: 0x0F54F, filled: 0x0F559),
-        entry("percent",                               nil       , "accessories-calculator-symbolic", "percent", fluent: 0x0E7E6, filled: 0x0E7F4),
-        entry("number.circle",                         nil       , "accessories-calculator-symbolic", "pin", fluent: 0x0E88C, filled: 0x0E89A),
-        entry("cart.badge.minus",                      nil       , "emblem-default-symbolic", "remove_shopping_cart", fluent: 0x0E2AC, filled: 0x0E2C0),
-        entry("basket",                                nil       , "emblem-default-symbolic", "shopping_basket", fluent: 0x0F76F, filled: 0x0F787),
-        entry("shippingbox.and.arrow.backward",        nil       , "package-x-generic-symbolic", "inventory_2", fluent: 0x0E1BD, filled: 0x0E1D1),
-        entry("truck.box",                             nil       , "package-x-generic-symbolic", "local_shipping", fluent: 0x0EDEC, filled: 0x0EDEC),
-        entry("receipt",                               nil       , "x-office-document-symbolic", "receipt", fluent: 0x0E9FE, filled: 0x0EA06),
-        entry("qrcode.viewfinder",                     nil       , "qr-code-symbolic", "qr_code_scanner", fluent: 0x0E9EC, filled: 0x0E9F4),
-        entry("location.north.line",                   nil       , "find-location-symbolic", "navigation", fluent: 0xF0065, filled: 0xF0069),
-        entry("location.slash",                        nil       , "location-services-disabled-symbolic", "location_off", fluent: 0x0E789, filled: 0x0E797),
-        entry("signpost.left",                         nil       , "find-location-symbolic", "signpost", fluent: 0x0F365, filled: 0x0F365),
-        entry("ev.charger",                            nil       , "battery-full-charging-symbolic", "ev_station", fluent: 0x0F1CF, filled: 0x0F1CF),
-        entry("parkingsign",                           nil       , "find-location-symbolic", "local_parking", fluent: 0x0F002, filled: 0x0F002),
-        entry("scooter",                               nil       , "find-location-symbolic", "electric_scooter", fluent: 0x0EDD2, filled: 0x0EDD2),
-        entry("sun.min",                               nil       , "weather-clear-symbolic", "wb_sunny", fluent: 0x0EE52, filled: 0x0EE52),
-        entry("sun.haze",                              nil       , "weather-fog-symbolic", "filter_drama", fluent: 0x0EE41, filled: 0x0EE41),
-        entry("cloud.moon",                            nil       , "weather-few-clouds-night-symbolic", "nights_stay", fluent: 0x0F883, filled: 0x0F89B),
-        entry("cloud.heavyrain",                       nil       , "weather-showers-symbolic", "water_drop", fluent: 0x0F889, filled: 0x0F8A1),
-        entry("cloud.hail",                            nil       , "weather-snow-symbolic", "ac_unit", fluent: 0x0F877, filled: 0x0F88F),
-        entry("cloud.sleet",                           nil       , "weather-snow-symbolic", "ac_unit", fluent: 0x0F88F, filled: 0x0F8A7),
-        entry("hare",                                  nil       , "emoji-nature-symbolic", "pets", fluent: 0x0E051, filled: 0x0E051),
-        entry("tortoise",                              nil       , "emoji-nature-symbolic", "pets", fluent: 0x0E055, filled: 0x0E055),
-        entry("bird",                                  nil       , "emoji-nature-symbolic", "pets", fluent: 0x0F126, filled: 0x0F126),
-        entry("fish",                                  nil       , "emblem-default-symbolic", "set_meal", fluent: 0x0EEFF, filled: 0x0EEFF),
-        entry("ladybug",                               nil       , "dialog-warning-symbolic", "bug_report", fluent: 0x0E206, filled: 0x0E21A),
-        entry("lock.rotation",                         nil       , "object-rotate-right-symbolic", "screen_lock_rotation", fluent: 0x0E963, filled: 0x0E975),
-        entry("opticid",                               nil       , "dialog-password-symbolic", "visibility", fluent: 0x0E5F2, filled: 0x0E5FF),
-        entry("exclamationmark.shield",                nil       , "security-low-symbolic", "gpp_maybe", fluent: 0x0F6C2, filled: 0x0F6CB),
-        entry("bolt.shield",                           nil       , "security-high-symbolic", "security", fluent: 0x0EAC8, filled: 0x0EAD1),
-        entry("bookmark.slash",                        nil       , "user-bookmarks-symbolic", "bookmark_remove", fluent: 0x0E198, filled: 0x0E1AC),
-        entry("flag.slash",                            nil       , "flag-symbolic", "flag", fluent: 0x0E616, filled: 0x0E623),
-        entry("tag.slash",                             nil       , "tag-symbolic", "label_off", fluent: 0x0EC80, filled: 0x0EC7E),
-        entry("star.leadinghalf.filled",               nil       , "semi-starred-symbolic", "star_half", fluent: 0x0EBAE, filled: 0x0F723),
-        entry("heart.slash",                           nil       , "emblem-favorite-symbolic", "heart_broken", fluent: 0x0E6FD, filled: 0x0E70A),
-        entry("bell.and.waves.left.and.right",         nil       , "preferences-system-notifications-symbolic", "notifications_active", fluent: 0x0F11E, filled: 0x0F11E),
-        entry("clock.badge.checkmark",                 nil       , "preferences-system-time-symbolic", "schedule", fluent: 0x0F2E1, filled: 0x0F2E1),
-        entry("clock.badge.exclamationmark",           nil       , "preferences-system-time-symbolic", "schedule", fluent: 0x0F2E1, filled: 0x0F2E1),
-        entry("calendar.badge.exclamationmark",        nil       , "x-office-calendar-symbolic", "event_busy", fluent: 0x0E249, filled: 0x0E25D),
-        entry("hand.raised.slash",                     nil       , "action-unavailable-symbolic", "do_not_touch", fluent: 0x0E6DB, filled: 0x0E6E8),
-        entry("house.and.flag",                        nil       , "go-home-symbolic", "home", fluent: 0x0F480, filled: 0x0F487),
-        entry("backpack",                              nil       , "emblem-default-symbolic", "backpack", fluent: 0x0F8F2, filled: 0x0E142),
-        entry("medal",                                 nil       , "starred-symbolic", "military_tech", fluent: 0x0EA2F, filled: 0x0EA37),
-        entry("dice",                                  nil       , "applications-games-symbolic", "casino", fluent: 0x0E68A, filled: 0x0E697),
-        entry("theatermasks",                          nil       , "applications-multimedia-symbolic", "theater_comedy", fluent: 0x0E82C, filled: 0x0E83A),
-        entry("binoculars",                            nil       , "edit-find-symbolic", "search", fluent: 0x0F68F, filled: 0x0F699),
-        entry("hourglass.bottomhalf.filled",           nil       , "preferences-system-time-symbolic", "hourglass_bottom", fluent: 0x0EF6D, filled: 0x0EF6D),
-        entry("metronome",                             nil       , "preferences-system-time-symbolic", "timer", fluent: 0x0F2DD, filled: 0x0F2DD),
-        entry("level",                                 nil       , "applications-engineering-symbolic", "straighten", fluent: 0x0F67C, filled: 0x0F686),
-        entry("screwdriver",                           nil       , "preferences-system-symbolic", "build", fluent: 0x0EE87, filled: 0x0EE87),
-        entry("wrench.adjustable",                     nil       , "preferences-system-symbolic", "build", fluent: 0x0EE86, filled: 0x0EE86),
-        entry("circle.dotted",                         nil       , "media-record-symbolic", "radio_button_unchecked", fluent: 0xF0111, filled: 0xF0110),
-        entry("circle.dashed",                         nil       , "media-record-symbolic", "radio_button_unchecked", fluent: 0xF0111, filled: 0xF0110),
-        entry("circle.righthalf.filled",               nil       , "display-brightness-symbolic", "contrast", fluent: 0x0F2BD, filled: 0x0F2BD),
-        entry("circle.tophalf.filled",                 nil       , "display-brightness-symbolic", "contrast", fluent: 0x0F2BD, filled: 0x0F2BD),
-        entry("circle.bottomhalf.filled",              nil       , "display-brightness-symbolic", "contrast", fluent: 0x0F2BD, filled: 0x0F2BD),
-        entry("square.dashed",                         nil       , "edit-select-all-symbolic", "select_all", fluent: 0x0F697, filled: 0x0F6A0),
-        entry("square.lefthalf.filled",                nil       , "view-dual-symbolic", "vertical_split", fluent: 0x0EB86, filled: 0x0EB8F),
-        entry("square.righthalf.filled",               nil       , "view-dual-symbolic", "vertical_split", fluent: 0x0EB75, filled: 0x0EB7E),
-        entry("square.split.1x2",                      nil       , "view-dual-symbolic", "horizontal_split", fluent: 0xF04A8, filled: 0xF0509),
-        entry("square.split.2x1",                      nil       , "view-dual-symbolic", "vertical_split", fluent: 0xF0499, filled: 0xF04CD),
-        entry("square.split.2x2",                      nil       , "view-grid-symbolic", "grid_view", fluent: 0x0F462, filled: 0x0F466),
-        entry("gearshape.arrow.triangle.2.circlepath", nil       , "emblem-synchronizing-symbolic", "settings_backup_restore", fluent: 0x0F6A9, filled: 0x0F6B2),
-        entry("network.slash",                         nil       , "network-offline-symbolic", "wifi_off", fluent: 0x0E6B9, filled: 0x0E6C6),
-        entry("wifi.exclamationmark",                  nil       , "network-wireless-acquiring-symbolic", "wifi_tethering_error", fluent: 0x0EE5C, filled: 0x0EE5C),
-        entry("bolt.horizontal",                       nil       , "battery-full-charging-symbolic", "bolt", fluent: 0x0E618, filled: 0x0E625),
-        entry("bolt.horizontal.circle",                nil       , "battery-full-charging-symbolic", "bolt", fluent: 0x0E618, filled: 0x0E625),
-        entry("bolt.car",                              nil       , "battery-full-charging-symbolic", "electric_car", fluent: 0x0EDE0, filled: 0x0EDE0),
-        entry("power.circle",                          nil       , "system-shutdown-symbolic", "power_settings_new", fluent: 0x0F60E, filled: 0x0F618),
-        entry("sleep",                                 nil       , "weather-clear-night-symbolic", "bedtime", fluent: 0x0EB0C, filled: 0x0EB15),
-        entry("zzz",                                   nil       , "weather-clear-night-symbolic", "bedtime", fluent: 0x0EB0C, filled: 0x0EB15),
-        entry("moon.zzz",                              nil       , "weather-clear-night-symbolic", "nights_stay", fluent: 0x0F87D, filled: 0x0F895),
-        entry("externaldrive.fill.badge.checkmark",    nil       , "drive-harddisk-symbolic", "storage", fluent: 0x0E6E3, filled: 0x0E6F0),
-        entry("camera.macro",                          nil       , "camera-photo-symbolic", "macro_off", fluent: 0x0F254, filled: 0x0F254),
-        entry("camera.on.rectangle",                   nil       , "camera-photo-symbolic", "photo_camera", fluent: 0x0F254, filled: 0x0F254),
-        entry("camera.shutter.button",                 nil       , "camera-photo-symbolic", "camera", fluent: 0x0F254, filled: 0x0F254),
-        entry("photo.on.rectangle.angled",             nil       , "image-x-generic-symbolic", "photo_library", fluent: 0x0E725, filled: 0x0E732),
-        entry("photo.tv",                              nil       , "video-display-symbolic", "tv", fluent: 0x0EDC2, filled: 0x0EDC2),
-        entry("film.circle",                           nil       , "video-x-generic-symbolic", "movie", fluent: 0x0E82C, filled: 0x0E83A),
-        entry("tv.circle",                             nil       , "video-display-symbolic", "tv", fluent: 0x0EDC2, filled: 0x0EDC2),
-        entry("play.square",                           nil       , "media-playback-start-symbolic", "smart_display", fluent: 0x0F605, filled: 0x0F60F),
-        entry("pause.square",                          nil       , "media-playback-pause-symbolic", "pause_circle", fluent: 0x0F5A1, filled: 0x0F5AB),
-        entry("stop.square",                           nil       , "media-playback-stop-symbolic", "stop_circle", fluent: 0x0F72A, filled: 0x0F742),
-        entry("backward.frame",                        nil       , "media-seek-backward-symbolic", "skip_previous", fluent: 0xF02DE, filled: 0xF02F1),
-        entry("forward.frame",                         nil       , "media-seek-forward-symbolic", "skip_next", fluent: 0xF02DC, filled: 0xF02EF),
-        entry("speaker.wave.3",                        nil       , "audio-volume-high-symbolic", "volume_up", fluent: 0x0EB42, filled: 0x0EB4B),
-        entry("mic.circle",                            nil       , "audio-input-microphone-symbolic", "mic", fluent: 0x0E7F9, filled: 0x0E807),
-        entry("waveform.slash",                        nil       , "audio-volume-muted-symbolic", "graphic_eq", fluent: 0x0E7FE, filled: 0x0E80C),
-        entry("person.2.circle",                       nil       , "system-users-symbolic", "groups", fluent: 0x0F5B0, filled: 0x0F5BA),
-        entry("person.2.slash",                        nil       , "system-users-symbolic", "group_off", fluent: 0x0F5B4, filled: 0x0F5BE),
-        entry("person.3.sequence",                     nil       , "system-users-symbolic", "groups", fluent: 0x0F5B8, filled: 0x0F5C2),
-        entry("person.crop.circle.badge.exclamationmark", nil       , "dialog-warning-symbolic", "person", fluent: 0xF040C, filled: 0xF041F),
-        entry("person.crop.circle.badge.questionmark", nil       , "dialog-question-symbolic", "person_search", fluent: 0x0F5D6, filled: 0x0F5E0),
-        entry("shared.with.you",                       nil       , "folder-publicshare-symbolic", "people", fluent: 0x0F5B8, filled: 0x0F5C2),
-        entry("rectangle.stack.person.crop",           nil       , "system-users-symbolic", "recent_actors", fluent: 0x0E40D, filled: 0x0E419),
-        entry("envelope.circle",                       nil       , "mail-unread-symbolic", "mail", fluent: 0x0F506, filled: 0x0F510),
-        entry("envelope.open.badge.clock",             nil       , "mail-read-symbolic", "schedule_send", fluent: 0x0F510, filled: 0x0F51A),
-        entry("paperclip.circle",                      nil       , "mail-attachment-symbolic", "attach_file", fluent: 0x0F1A9, filled: 0x0F1A9),
-        entry("phone.circle",                          nil       , "call-start-symbolic", "call", fluent: 0x0E270, filled: 0x0E284),
-        entry("phone.down.circle",                     nil       , "call-stop-symbolic", "call_end", fluent: 0x0F247, filled: 0x0F247),
-        entry("video.circle",                          nil       , "camera-video-symbolic", "videocam", fluent: 0x0F84C, filled: 0x0F864),
-        entry("video.slash.circle",                    nil       , "camera-disabled-symbolic", "videocam_off", fluent: 0x0F851, filled: 0x0F869),
-        entry("message.badge",                         nil       , "mail-message-new-symbolic", "mark_chat_unread", fluent: 0x0E2EB, filled: 0x0E2FF),
-        entry("doc.plaintext",                         nil       , "text-x-generic-symbolic", "article", fluent: 0x0E557, filled: 0x0E563),
-        entry("doc.text.image",                        nil       , "x-office-document-symbolic", "article", fluent: 0xF0176, filled: 0xF0176),
-        entry("doc.questionmark",                      nil       , "dialog-question-symbolic", "find_in_page", fluent: 0x0E531, filled: 0x0E53D),
-        entry("doc.viewfinder",                        nil       , "scanner-symbolic", "document_scanner", fluent: 0x0F3AE, filled: 0x0F3AE),
-        entry("folder.circle",                         nil       , "folder-symbolic", "folder", fluent: 0x0F418, filled: 0x0F41C),
-        entry("folder.badge.questionmark",             nil       , "folder-symbolic", "folder", fluent: 0x0F418, filled: 0x0F41C),
-        entry("book.circle",                           nil       , "accessories-dictionary-symbolic", "menu_book", fluent: 0x0F8FD, filled: 0x0E172),
-        entry("book.pages",                            nil       , "accessories-dictionary-symbolic", "auto_stories", fluent: 0x0E178, filled: 0x0E18C),
-        entry("books.vertical.circle",                 nil       , "accessories-dictionary-symbolic", "library_books", fluent: 0x0E762, filled: 0x0E770),
-        entry("bookmark.circle",                       nil       , "user-bookmarks-symbolic", "bookmark", fluent: 0x0F1F5, filled: 0x0F1F5),
-        entry("newspaper.circle",                      nil       , "x-office-document-symbolic", "newspaper", fluent: 0x0F565, filled: 0x0F56F),
-        entry("note",                                  nil       , "text-x-generic-symbolic", "sticky_note_2", fluent: 0x0F56B, filled: 0x0F575),
-        entry("note.text.badge.plus",                  nil       , "document-new-symbolic", "note_add", fluent: 0x0F56E, filled: 0x0F578),
-        entry("list.bullet.clipboard",                 nil       , "edit-paste-symbolic", "assignment", fluent: 0x0E348, filled: 0x0E35D),
-        entry("clipboard",                             nil       , "edit-paste-symbolic", "content_paste", fluent: 0x0F2C9, filled: 0x0F2C9),
-        entry("calendar.badge.minus",                  nil       , "x-office-calendar-symbolic", "event_busy", fluent: 0x0F219, filled: 0x0F219),
-        entry("clock.arrow.2.circlepath",              nil       , "emblem-synchronizing-symbolic", "update", fluent: 0x0F190, filled: 0x0F190),
-        entry("heart.circle",                          nil       , "emblem-favorite-symbolic", "favorite", fluent: 0x0E6FF, filled: 0x0E70C),
-        entry("bolt.heart",                            nil       , "emblem-favorite-symbolic", "monitor_heart", fluent: 0x0E701, filled: 0x0E70E),
-        entry("eye.circle",                            nil       , "view-reveal-symbolic", "visibility", fluent: 0x0E5F2, filled: 0x0E5FF),
-        entry("brain.head.profile",                    nil       , "emblem-default-symbolic", "psychology", fluent: 0x0F1EE, filled: 0x0F1EE),
-        entry("figure.wave",                           nil       , "avatar-default-symbolic", "waving_hand", fluent: 0x0F5D2, filled: 0x0F5DC),
-        entry("dumbbell",                              nil       , "emblem-default-symbolic", "fitness_center", fluent: 0x0E5AF, filled: 0x0E5BC),
-        entry("sportscourt",                           nil       , "applications-games-symbolic", "sports", fluent: 0x0EB66, filled: 0x0EB6F),
-        entry("soccerball",                            nil       , "applications-games-symbolic", "sports_soccer", fluent: 0x0EB71, filled: 0x0EB7A),
-        entry("basketball",                            nil       , "applications-games-symbolic", "sports_basketball", fluent: 0x0EB6C, filled: 0x0EB75),
-        entry("baseball",                              nil       , "applications-games-symbolic", "sports_baseball", fluent: 0x0EB6A, filled: 0x0EB73),
-        entry("football",                              nil       , "applications-games-symbolic", "sports_football", fluent: 0x0EB68, filled: 0x0EB71),
-        entry("tennisball",                            nil       , "applications-games-symbolic", "sports_tennis", fluent: 0x0EB71, filled: 0x0EB7A),
-        entry("leaf.circle",                           nil       , "emoji-nature-symbolic", "eco", fluent: 0x0F4D1, filled: 0x0F4DB),
-        entry("drop.circle",                           nil       , "weather-showers-symbolic", "water_drop", fluent: 0x0E590, filled: 0x0E59C),
-        entry("carrot",                                nil       , "emblem-default-symbolic", "restaurant", fluent: 0x0EEFD, filled: 0x0EEFD),
-        entry("wineglass",                             nil       , "emblem-default-symbolic", "wine_bar", fluent: 0x0E58B, filled: 0x0E597),
-        entry("mug",                                   nil       , "emblem-default-symbolic", "local_cafe", fluent: 0x0F3C4, filled: 0x0F3C4),
-        entry("house.circle",                          nil       , "go-home-symbolic", "home", fluent: 0x0F480, filled: 0x0F487),
-        entry("door.left.hand.open",                   nil       , "application-exit-symbolic", "meeting_room", fluent: 0x0E562, filled: 0x0E56E),
-        entry("door.left.hand.closed",                 nil       , "application-exit-symbolic", "door_front", fluent: 0x0E562, filled: 0x0E56E),
-        entry("lightbulb.circle",                      nil       , "display-brightness-symbolic", "lightbulb", fluent: 0x0F4D6, filled: 0x0F4E0),
-        entry("lightbulb.slash",                       nil       , "display-brightness-symbolic", "lightbulb", fluent: 0x0F4D6, filled: 0x0F4E0),
-        entry("bathtub",                               nil       , "go-home-symbolic", "bathtub", fluent: 0x0F04D, filled: 0x0F04D),
-        entry("shield.checkered",                      nil       , "security-high-symbolic", "shield", fluent: 0x0F6BE, filled: 0x0F6C7),
-        entry("xmark.shield",                          nil       , "security-low-symbolic", "gpp_bad", fluent: 0x0F6C0, filled: 0x0F6C9),
-        entry("info.bubble",                           nil       , "dialog-information-symbolic", "info", fluent: 0x0F4A3, filled: 0x0F4AA),
-        entry("questionmark.app",                      nil       , "dialog-question-symbolic", "help_center", fluent: 0x0F63D, filled: 0x0F647),
-        entry("plus.app",                              nil       , "list-add-symbolic", "add_box", fluent: 0x0E007, filled: 0x0E007),
-        entry("multiply.circle",                       nil       , "window-close-symbolic", "cancel", fluent: 0x0F36D, filled: 0x0F36D),
-        entry("divide.circle",                         nil       , "accessories-calculator-symbolic", "calculate", fluent: 0x0E7E6, filled: 0x0E7F4),
-        entry("equal.circle",                          nil       , "accessories-calculator-symbolic", "drag_handle", fluent: 0x0E5E1, filled: 0x0E5EE),
-        entry("a.circle",                              nil       , "accessories-character-map-symbolic", "text_fields", fluent: 0x0F7E4, filled: 0x0F7FC),
-        entry("b.circle",                              nil       , "accessories-character-map-symbolic", "format_bold", fluent: 0x0F7A4, filled: 0x0F7BC),
-        entry("i.circle",                              nil       , "accessories-character-map-symbolic", "format_italic", fluent: 0x0F7F4, filled: 0x0F80C),
-        entry("u.circle",                              nil       , "accessories-character-map-symbolic", "format_underlined", fluent: 0x0F80A, filled: 0x0F823),
-        entry("text.cursor",                           nil       , "insert-text-symbolic", "text_fields", fluent: 0x0E448, filled: 0x0E454),
-        entry("text.insert",                           nil       , "insert-text-symbolic", "post_add", fluent: 0x0EF80, filled: 0x0EF80),
-        entry("text.append",                           nil       , "insert-text-symbolic", "post_add", fluent: 0x0EF80, filled: 0x0EF80),
-        entry("text.redaction",                        nil       , "view-conceal-symbolic", "visibility_off", fluent: 0x0E5F5, filled: 0x0E602),
-        entry("line.3.horizontal.circle",              nil       , "open-menu-symbolic", "menu", fluent: 0x0F560, filled: 0x0F56A),
-        entry("ellipsis.vertical.bubble",              nil       , "mail-message-new-symbolic", "more_vert", fluent: 0x0F286, filled: 0x0F286),
-        entry("arrow.up.arrow.down.circle",            nil       , "view-sort-ascending-symbolic", "swap_vert", fluent: 0x0F18A, filled: 0x0F18A),
-        entry("arrow.left.arrow.right.circle",         nil       , "object-flip-horizontal-symbolic", "swap_horiz", fluent: 0x0F18D, filled: 0x0F18D),
-        entry("arrow.left.to.line",                    nil       , "go-first-symbolic", "first_page", fluent: 0x0F16C, filled: 0x0F16C),
-        entry("arrow.right.to.line",                   nil       , "go-last-symbolic", "last_page", fluent: 0x0F16A, filled: 0x0F16A),
-        entry("arrow.up.forward.square",               nil       , "window-new-symbolic", "open_in_new", fluent: 0x0F582, filled: 0x0F58C),
-        entry("arrow.up.right.video",                  nil       , "camera-video-symbolic", "videocam", fluent: 0x0F84C, filled: 0x0F864),
-        entry("arrow.triangle.2.circlepath.camera",    nil       , "camera-photo-symbolic", "flip_camera_android", fluent: 0x0E2A2, filled: 0x0E2B6),
-        entry("arrow.triangle.2.circlepath.circle",    nil       , "emblem-synchronizing-symbolic", "sync", fluent: 0x0F193, filled: 0x0F193),
-        entry("checkmark.bubble",                      nil       , "emblem-ok-symbolic", "mark_chat_read", fluent: 0xF0C0F, filled: 0xF0C8C),
-        entry("checkmark.diamond",                     nil       , "emblem-ok-symbolic", "verified", fluent: 0x0F298, filled: 0x0F298),
-        entry("xmark.diamond",                         nil       , "dialog-error-symbolic", "cancel", fluent: 0x0F36D, filled: 0x0F36D),
-        entry("exclamationmark.circle.fill",           nil       , "dialog-warning-symbolic", "error", fluent: 0x0F3F1, filled: 0x0F3F0),
-        entry("questionmark.diamond",                  nil       , "dialog-question-symbolic", "help", fluent: 0x0F63D, filled: 0x0F647),
-        entry("plus.diamond",                          nil       , "list-add-symbolic", "add_circle", fluent: 0x0F10C, filled: 0x0F10C),
-        entry("minus.diamond",                         nil       , "list-remove-symbolic", "remove_circle", fluent: 0x0F7B0, filled: 0x0F7C8),
-        entry("plus.square.on.square",                 nil       , "edit-copy-symbolic", "library_add", fluent: 0x0E41F, filled: 0x0E42B),
-        entry("plus.rectangle.on.folder",              nil       , "folder-new-symbolic", "create_new_folder", fluent: 0x0F41C, filled: 0x0F420),
-        entry("trash.slash",                           nil       , "user-trash-symbolic", "delete_forever", fluent: 0x0F352, filled: 0x0F352),
-        entry("trash.circle",                          nil       , "user-trash-symbolic", "delete", fluent: 0x0F34C, filled: 0x0F34C),
-        entry("pencil.circle",                         nil       , "document-edit-symbolic", "edit", fluent: 0x0F3DD, filled: 0x0F3DC),
-        entry("pencil.slash",                          nil       , "document-edit-symbolic", "edit_off", fluent: 0x0E5B7, filled: 0x0E5C4),
-        entry("pencil.tip.crop.circle",                nil       , "document-edit-symbolic", "edit", fluent: 0x0E8D7, filled: 0x0E8E9),
-        entry("scissors.badge.ellipsis",               nil       , "edit-cut-symbolic", "content_cut", fluent: 0x0F33A, filled: 0x0F33A),
-        entry("paperplane.fill",                       nil       , "mail-send-symbolic", "send", fluent: 0x0F699, filled: 0x0F6A2),
-        entry("sparkle.magnifyingglass",               nil       , "edit-find-symbolic", "manage_search", fluent: 0xF0636, filled: 0xF06B2),
-        entry("location.magnifyingglass",              nil       , "find-location-symbolic", "location_searching", fluent: 0x0F4F8, filled: 0x0F502),
-        entry("globe.badge.chevron.backward",          nil       , "preferences-system-network-symbolic", "public", fluent: 0x0F45A, filled: 0x0F45E),
-        entry("icloud.circle",                         nil       , "weather-overcast-symbolic", "cloud", fluent: 0x0F2E4, filled: 0x0F2E4),
-        entry("icloud.slash",                          nil       , "network-offline-symbolic", "cloud_off", fluent: 0x0E3A8, filled: 0x0E3BD),
-        entry("checkmark.icloud",                      nil       , "emblem-ok-symbolic", "cloud_done", fluent: 0x0E399, filled: 0x0E3AE),
-        entry("xmark.icloud",                          nil       , "dialog-error-symbolic", "cloud_off", fluent: 0x0E39F, filled: 0x0E3B4),
-        entry("lock.icloud",                           nil       , "security-high-symbolic", "cloud", fluent: 0x0E399, filled: 0x0E3AE),
-        entry("key.icloud",                            nil       , "dialog-password-symbolic", "vpn_key", fluent: 0x0F4B6, filled: 0x0F4C0),
-        entry("person.icloud",                         nil       , "avatar-default-symbolic", "cloud", fluent: 0x0F2E4, filled: 0x0F2E4),
-        entry("bolt.icloud",                           nil       , "battery-full-charging-symbolic", "cloud_sync", fluent: 0x0E3AE, filled: 0x0E3C3),
-        entry("exclamationmark.icloud",                nil       , "dialog-warning-symbolic", "cloud_off", fluent: 0x0EFDB, filled: 0x0EFDB),
-        entry("display.2",                             nil       , "video-display-symbolic", "desktop_windows", fluent: 0x0F359, filled: 0x0F359),
-        entry("display.trianglebadge.exclamationmark", nil       , "video-display-symbolic", "desktop_access_disabled", fluent: 0x0F359, filled: 0x0F359),
-        entry("laptopcomputer.and.iphone",             nil       , "computer-symbolic", "devices", fluent: 0x0F5EA, filled: 0x0F5F4),
-        entry("ipad.and.iphone",                       nil       , "computer-symbolic", "devices", fluent: 0x0F5F4, filled: 0x0F5FE),
-        entry("iphone.gen3",                           nil       , "phone-symbolic", "smartphone", fluent: 0x0F5E0, filled: 0x0F5EA),
-        entry("iphone.slash",                          nil       , "phone-symbolic", "phonelink_erase", fluent: 0x0E95A, filled: 0x0E96C),
-        entry("macbook",                               nil       , "computer-symbolic", "laptop", fluent: 0x0F4C3, filled: 0x0F4CD),
-        entry("macstudio",                             nil       , "computer-symbolic", "desktop_mac", fluent: 0x0F359, filled: 0x0F359),
-        entry("macpro.gen3",                           nil       , "computer-symbolic", "desktop_windows", fluent: 0x0F359, filled: 0x0F359),
-        entry("homepodmini",                           nil       , "audio-speakers-symbolic", "speaker", fluent: 0x0EB42, filled: 0x0EB4B),
-        entry("appletv",                               nil       , "video-display-symbolic", "tv", fluent: 0x0EDC2, filled: 0x0EDC2),
-        entry("visionpro",                             nil       , "video-display-symbolic", "view_in_ar", fluent: 0x0E6AA, filled: 0x0E6B7),
+    public static let table: [String: SemanticSymbol] = {
+        var table: [String: SemanticSymbol] = [:]
+        // Each is a statement: as one list they cost the compiler gigabytes.
+        func add(
+            _ name: String, _ glyph: String?, _ freedesktop: String, _ material: String,
+            fluent: UInt32?, filled: UInt32?, preferFilled: Bool = false
+        ) {
+            guard table[name] == nil else { return } // Branches often add the same symbol.
+            table[name] = SemanticSymbol(
+                sfSymbol: name, fluentGlyph: glyph ?? placeholderGlyph, freedesktopIconName: freedesktop,
+                materialIconName: material, fluentIconRegular: fluent, fluentIconFilled: filled, prefersFilled: preferFilled
+            )
+        }
+        add("plus",                               "\u{E710}", "list-add-symbolic", "add", fluent: 0x0F109, filled: 0x0F109)
+        add("minus",                              "\u{E738}", "list-remove-symbolic", "remove", fluent: 0x0EBD0, filled: 0x0EBCA)
+        add("xmark",                              "\u{E711}", "window-close-symbolic", "close", fluent: 0x0F369, filled: 0x0F369)
+        add("checkmark",                          "\u{E73E}", "object-select-symbolic", "check", fluent: 0x0F294, filled: 0x0F294)
+        add("magnifyingglass",                    "\u{E721}", "system-search-symbolic", "search", fluent: 0x0F68F, filled: 0x0F699)
+        add("plus.magnifyingglass",               "\u{E8A3}", "zoom-in-symbolic", "zoom_in", fluent: 0x0F8C4, filled: 0x0F8DC)
+        add("minus.magnifyingglass",              "\u{E71F}", "zoom-out-symbolic", "zoom_out", fluent: 0x0F8C6, filled: 0x0F8DE)
+        add("gear",                               "\u{E713}", "emblem-system-symbolic", "settings", fluent: 0x0F6A9, filled: 0x0F6B2)
+        add("gearshape",                          "\u{E713}", "emblem-system-symbolic", "settings", fluent: 0x0F6A9, filled: 0x0F6B2)
+        add("gearshape.2",                        "\u{E713}", "emblem-system-symbolic", "settings", fluent: 0x0F6A9, filled: 0x0F6B2)
+        add("wrench",                             "\u{E90F}", "preferences-system-symbolic", "build", fluent: 0x0EE86, filled: 0x0EE86)
+        add("wrench.and.screwdriver",             "\u{E90F}", "preferences-system-symbolic", "build", fluent: 0x0EE87, filled: 0x0EE87)
+        add("hammer",                             "\u{E90F}", "preferences-system-symbolic", "build", fluent: 0x0EE86, filled: 0x0EE86)
+        add("slider.horizontal.3",                "\u{E9E9}", "preferences-other-symbolic", "tune", fluent: 0x0F587, filled: 0x0F591)
+        add("sidebar.left",                       "\u{E700}", "sidebar-show-symbolic", "menu", fluent: 0x0E8B0, filled: 0x0E8BE)
+        add("sidebar.leading",                    "\u{E700}", "sidebar-show-symbolic", "menu", fluent: 0x0E8B0, filled: 0x0E8BE)
+        add("line.3.horizontal",                  "\u{E700}", "open-menu-symbolic", "menu", fluent: 0x0F560, filled: 0x0F56A)
+        add("line.3.horizontal.decrease",         "\u{E71C}", "view-filter-symbolic", "filter_list", fluent: 0x0F406, filled: 0x0F405)
+        add("line.3.horizontal.decrease.circle",  "\u{E71C}", "view-filter-symbolic", "filter_list", fluent: 0x0F406, filled: 0x0F405)
+        add("ellipsis",                           "\u{E712}", "view-more-horizontal-symbolic", "more_horiz", fluent: 0x0E824, filled: 0x0E832)
+        add("ellipsis.circle",                    "\u{E712}", "view-more-horizontal-symbolic", "more_horiz", fluent: 0x0E821, filled: 0x0E82F)
+        add("chevron.left",                       "\u{E76B}", "go-previous-symbolic", "chevron_left", fluent: 0x0F2AA, filled: 0x0F2AA)
+        add("chevron.right",                      "\u{E76C}", "go-next-symbolic", "chevron_right", fluent: 0x0F2B0, filled: 0x0F2B0)
+        add("chevron.up",                         "\u{E70E}", "go-up-symbolic", "expand_less", fluent: 0x0F2B6, filled: 0x0F2B6)
+        add("chevron.down",                       "\u{E70D}", "go-down-symbolic", "expand_more", fluent: 0x0F2A3, filled: 0x0F2A3)
+        add("arrow.left",                         "\u{E72B}", "go-previous-symbolic", "arrow_back", fluent: 0x0F15B, filled: 0x0F15B)
+        add("arrow.right",                        "\u{E72A}", "go-next-symbolic", "arrow_forward", fluent: 0x0F181, filled: 0x0F181)
+        add("arrow.backward",                     "\u{E72B}", "go-previous-symbolic", "arrow_back", fluent: 0x0F15B, filled: 0x0F15B)
+        add("arrow.forward",                      "\u{E72A}", "go-next-symbolic", "arrow_forward", fluent: 0x0F181, filled: 0x0F181)
+        add("arrow.up",                           "\u{E74A}", "go-up-symbolic", "arrow_upward", fluent: 0x0F19B, filled: 0x0F19B)
+        add("arrow.down",                         "\u{E74B}", "go-down-symbolic", "arrow_downward", fluent: 0x0F148, filled: 0x0F148)
+        add("arrow.clockwise",                    "\u{E72C}", "view-refresh-symbolic", "refresh", fluent: 0x0F13D, filled: 0x0F13D)
+        add("arrow.counterclockwise",             "\u{E7A7}", "edit-undo-symbolic", "undo", fluent: 0x0F13F, filled: 0x0F13F)
+        add("arrow.uturn.backward",               "\u{E7A7}", "edit-undo-symbolic", "undo", fluent: 0x0F199, filled: 0x0F199)
+        add("arrow.uturn.forward",                "\u{E7A6}", "edit-redo-symbolic", "redo", fluent: 0x0F16E, filled: 0x0F16E)
+        add("arrow.up.arrow.down",                "\u{E8CB}", "view-sort-ascending-symbolic", "swap_vert", fluent: 0x0F18A, filled: 0x0F18A)
+        add("arrow.triangle.2.circlepath",        "\u{E895}", "emblem-synchronizing-symbolic", "sync", fluent: 0x0F190, filled: 0x0F190)
+        add("arrow.down.circle",                  "\u{E896}", "folder-download-symbolic", "download", fluent: 0x0F12C, filled: 0x0F12C)
+        add("arrow.down.to.line",                 "\u{E896}", "folder-download-symbolic", "download", fluent: 0x0F150, filled: 0x0F150)
+        add("arrow.up.to.line",                   "\u{E898}", "send-to-symbolic", "upload", fluent: 0x0F1A4, filled: 0x0F1A4)
+        add("arrow.up.right.square",              "\u{E8A7}", "window-new-symbolic", "open_in_new", fluent: 0x0F582, filled: 0x0F58C)
+        add("arrow.up.forward.app",               "\u{E8A7}", "window-new-symbolic", "open_in_new", fluent: 0x0F582, filled: 0x0F58C)
+        add("arrow.up.left.and.arrow.down.right", "\u{E740}", "view-fullscreen-symbolic", "fullscreen", fluent: 0x0E684, filled: 0x0E691)
+        add("arrow.down.right.and.arrow.up.left", "\u{E73F}", "view-restore-symbolic", "fullscreen_exit", fluent: 0x0E687, filled: 0x0E694)
+        add("square.and.arrow.up",                "\u{E72D}", "document-send-symbolic", "share", fluent: 0x0F6B5, filled: 0x0F6BE)
+        add("square.and.arrow.down",              "\u{E896}", "document-save-symbolic", "download", fluent: 0x0F150, filled: 0x0F150)
+        add("trash",                              "\u{E74D}", "user-trash-symbolic", "delete", fluent: 0x0F34C, filled: 0x0F34C)
+        add("pencil",                             "\u{E70F}", "document-edit-symbolic", "edit", fluent: 0x0F3DD, filled: 0x0F3DC)
+        add("square.and.pencil",                  "\u{E70F}", "document-edit-symbolic", "edit_note", fluent: 0x0F314, filled: 0x0F314)
+        add("doc.on.doc",                         "\u{E8C8}", "edit-copy-symbolic", "content_copy", fluent: 0x0F32B, filled: 0x0F32B)
+        add("doc.on.clipboard",                   "\u{E77F}", "edit-paste-symbolic", "content_paste", fluent: 0x0F2D5, filled: 0x0F2D5)
+        add("scissors",                           "\u{E8C6}", "edit-cut-symbolic", "content_cut", fluent: 0x0F33A, filled: 0x0F33A)
+        add("paperplane",                         "\u{E724}", "mail-send-symbolic", "send", fluent: 0x0F699, filled: 0x0F6A2)
+        add("paperclip",                          "\u{E723}", "mail-attachment-symbolic", "attach_file", fluent: 0x0F1A9, filled: 0x0F1A9)
+        add("link",                               "\u{E71B}", "insert-link-symbolic", "link", fluent: 0x0F4E4, filled: 0x0F4EE)
+        add("printer",                            "\u{E749}", "printer-symbolic", "print", fluent: 0x0F62A, filled: 0x0F634)
+        add("square.and.arrow.down.on.square",    "\u{E74E}", "document-save-symbolic", "save", fluent: 0x0F67F, filled: 0x0F689)
+        add("tray",                               "\u{E7B8}", "mail-inbox-symbolic", "inbox", fluent: 0x0F514, filled: 0x0F51E)
+        add("tray.full",                          "\u{E7B8}", "mail-inbox-symbolic", "inbox", fluent: 0x0F514, filled: 0x0F51E)
+        add("archivebox",                         "\u{E7B8}", "package-x-generic-symbolic", "archive", fluent: 0x0F139, filled: 0x0F139)
+        add("shippingbox",                        "\u{E7B8}", "package-x-generic-symbolic", "inventory_2", fluent: 0x0E1BB, filled: 0x0E1CF)
+        add("tag",                                "\u{E8EC}", "tag-symbolic", "sell", fluent: 0x0F77C, filled: 0x0F794)
+        add("flag",                               "\u{E7C1}", "flag-symbolic", "flag", fluent: 0x0F40B, filled: 0x0F40A)
+        add("pin",                                "\u{E718}", "view-pin-symbolic", "push_pin", fluent: 0x0F601, filled: 0x0F60B)
+        add("pin.slash",                          "\u{E77A}", "view-pin-symbolic", "push_pin", fluent: 0x0F603, filled: 0x0F60D)
+        add("lock",                               "\u{E72E}", "changes-prevent-symbolic", "lock", fluent: 0x0E78F, filled: 0x0E79D)
+        add("lock.open",                          "\u{E785}", "changes-allow-symbolic", "lock_open", fluent: 0x0E795, filled: 0x0E7A3)
+        add("key",                                "\u{E8D7}", "dialog-password-symbolic", "key", fluent: 0x0F4B6, filled: 0x0F4C0)
+        add("eye",                                "\u{E7B3}", "view-reveal-symbolic", "visibility", fluent: 0x0E5F2, filled: 0x0E5FF)
+        add("eye.slash",                          "\u{ED1A}", "view-conceal-symbolic", "visibility_off", fluent: 0x0E5F5, filled: 0x0E602)
+        add("bell",                               "\u{EA8F}", "preferences-system-notifications-symbolic", "notifications", fluent: 0x0F114, filled: 0x0F114)
+        add("bell.slash",                         "\u{E7ED}", "notifications-disabled-symbolic", "notifications_off", fluent: 0x0F118, filled: 0x0F118)
+        add("heart",                              "\u{EB51}", "emblem-favorite-symbolic", "favorite_border", fluent: 0x0F479, filled: 0x0F47D)
+        add("heart.fill",                         "\u{EB52}", "emblem-favorite-symbolic", "favorite", fluent: 0x0F479, filled: 0x0F47D, preferFilled: true)
+        add("star",                               "\u{E734}", "tepui-f70f-symbolic", "star_border", fluent: 0x0F70F, filled: 0x0F718)
+        add("star.fill",                          "\u{E735}", "starred-symbolic", "star", fluent: 0x0F70F, filled: 0x0F718, preferFilled: true)
+        add("hand.thumbsup",                      "\u{E8E1}", "emblem-ok-symbolic", "thumb_up", fluent: 0x0F81F, filled: 0x0F838)
+        add("hand.thumbsdown",                    "\u{E8E0}", "action-unavailable-symbolic", "thumb_down", fluent: 0x0F81D, filled: 0x0F836)
+        add("bubble.left",                        "\u{E8BD}", "chat-message-new-symbolic", "chat_bubble_outline", fluent: 0x0F286, filled: 0x0F286)
+        add("message",                            "\u{E8BD}", "chat-message-new-symbolic", "chat_bubble_outline", fluent: 0x0F286, filled: 0x0F286)
+        add("bubble.left.and.bubble.right",       "\u{E8F2}", "chat-symbolic", "forum", fluent: 0x0F8C8, filled: 0x0F8E0)
+        add("envelope",                           "\u{E715}", "mail-unread-symbolic", "mail", fluent: 0x0F506, filled: 0x0F510)
+        add("envelope.open",                      "\u{E8C3}", "mail-read-symbolic", "drafts", fluent: 0x0F521, filled: 0x0F52B)
+        add("phone",                              "\u{E717}", "call-start-symbolic", "call", fluent: 0x0E270, filled: 0x0E284)
+        add("video",                              "\u{E714}", "camera-video-symbolic", "videocam", fluent: 0x0F84C, filled: 0x0F864)
+        add("camera",                             "\u{E722}", "camera-photo-symbolic", "photo_camera", fluent: 0x0F254, filled: 0x0F254)
+        add("mic",                                "\u{E720}", "audio-input-microphone-symbolic", "mic", fluent: 0x0E7F9, filled: 0x0E807)
+        add("mic.slash",                          "\u{EC54}", "microphone-disabled-symbolic", "mic_off", fluent: 0x0E7FE, filled: 0x0E80C)
+        add("speaker.wave.2",                     "\u{E767}", "audio-volume-high-symbolic", "volume_up", fluent: 0x0EB42, filled: 0x0EB4B)
+        add("speaker.slash",                      "\u{E74F}", "audio-volume-muted-symbolic", "volume_off", fluent: 0x0EB4A, filled: 0x0EB53)
+        add("speaker",                            "\u{E7F5}", "audio-speakers-symbolic", "speaker", fluent: 0x0EB38, filled: 0x0EB41)
+        add("headphones",                         "\u{E7F6}", "audio-headphones-symbolic", "headphones", fluent: 0x0E6EE, filled: 0x0E6FB)
+        add("play",                               "\u{E768}", "media-playback-start-symbolic", "play_arrow", fluent: 0x0F605, filled: 0x0F60F)
+        add("pause",                              "\u{E769}", "media-playback-pause-symbolic", "pause", fluent: 0x0F5A1, filled: 0x0F5AB)
+        add("stop",                               "\u{E71A}", "media-playback-stop-symbolic", "stop", fluent: 0x0F72A, filled: 0x0F742)
+        add("forward.end",                        "\u{E893}", "media-skip-forward-symbolic", "skip_next", fluent: 0x0F569, filled: 0x0F573)
+        add("backward.end",                       "\u{E892}", "media-skip-backward-symbolic", "skip_previous", fluent: 0x0F628, filled: 0x0F632)
+        add("shuffle",                            "\u{E8B1}", "media-playlist-shuffle-symbolic", "shuffle", fluent: 0x0EF36, filled: 0x0EF36)
+        add("repeat",                             "\u{E8EE}", "media-playlist-repeat-symbolic", "repeat", fluent: 0x0F171, filled: 0x0F171)
+        add("music.note",                         "\u{E8D6}", "audio-x-generic-symbolic", "music_note", fluent: 0x0E854, filled: 0x0E862)
+        add("photo",                              "\u{E91B}", "image-x-generic-symbolic", "image", fluent: 0x0F488, filled: 0x0F48F)
+        add("photo.on.rectangle",                 "\u{E91B}", "image-x-generic-symbolic", "photo_library", fluent: 0x0E725, filled: 0x0E732)
+        add("film",                               "\u{E8B2}", "video-x-generic-symbolic", "movie", fluent: 0x0EEFB, filled: 0x0EEFB)
+        add("tv",                                 "\u{E7F4}", "video-display-symbolic", "tv", fluent: 0x0EDC2, filled: 0x0EDC2)
+        add("display",                            "\u{E7F4}", "video-display-symbolic", "desktop_windows", fluent: 0x0F359, filled: 0x0F359)
+        add("desktopcomputer",                    "\u{E7F4}", "computer-symbolic", "desktop_windows", fluent: 0x0F359, filled: 0x0F359)
+        add("laptopcomputer",                     "\u{E7F8}", "computer-symbolic", "laptop", fluent: 0x0F4C3, filled: 0x0F4CD)
+        add("iphone",                             "\u{E8EA}", "phone-symbolic", "smartphone", fluent: 0x0F5E0, filled: 0x0F5EA)
+        add("keyboard",                           "\u{E765}", "input-keyboard-symbolic", "keyboard", fluent: 0x0F4B8, filled: 0x0F4C2)
+        add("gamecontroller",                     "\u{E7FC}", "input-gaming-symbolic", "sports_esports", fluent: 0x0E68A, filled: 0x0E697)
+        add("person",                             "\u{E77B}", "avatar-default-symbolic", "person", fluent: 0x0F5BD, filled: 0x0F5C7)
+        add("person.circle",                      "\u{E77B}", "avatar-default-symbolic", "account_circle", fluent: 0x0E928, filled: 0x0E93A)
+        add("person.crop.circle",                 "\u{E77B}", "avatar-default-symbolic", "account_circle", fluent: 0x0E928, filled: 0x0E93A)
+        add("person.2",                           "\u{E716}", "system-users-symbolic", "group", fluent: 0x0F5A8, filled: 0x0F5B2)
+        add("person.badge.plus",                  "\u{E8FA}", "contact-new-symbolic", "person_add", fluent: 0x0F5C2, filled: 0x0F5CC)
+        add("house",                              "\u{E80F}", "go-home-symbolic", "home", fluent: 0x0F480, filled: 0x0F487)
+        add("globe",                              "\u{E774}", "web-browser-symbolic", "language", fluent: 0x0F45A, filled: 0x0F45E)
+        add("mappin",                             "\u{E707}", "mark-location-symbolic", "place", fluent: 0x0F4F8, filled: 0x0F502)
+        add("mappin.and.ellipse",                 "\u{E707}", "mark-location-symbolic", "place", fluent: 0x0F4F8, filled: 0x0F502)
+        add("location",                           "\u{E81D}", "find-location-symbolic", "near_me", fluent: 0xF0065, filled: 0xF0069)
+        add("car",                                "\u{E804}", "car-symbolic", "directions_car", fluent: 0x0F848, filled: 0x0F860)
+        add("airplane",                           "\u{E709}", "airplane-mode-symbolic", "flight", fluent: 0x0F10F, filled: 0x0F10F)
+        add("calendar",                           "\u{E787}", "x-office-calendar-symbolic", "calendar_today", fluent: 0x0E24E, filled: 0x0E262)
+        add("clock",                              "\u{E823}", "preferences-system-time-symbolic", "schedule", fluent: 0x0F2DD, filled: 0x0F2DD)
+        add("clock.arrow.circlepath",             "\u{E81C}", "document-open-recent-symbolic", "history", fluent: 0x0F47E, filled: 0x0F485)
+        add("timer",                              "\u{E916}", "timer-symbolic", "timer", fluent: 0x0ED88, filled: 0x0ED88)
+        add("stopwatch",                          "\u{E916}", "timer-symbolic", "timer", fluent: 0x0ED88, filled: 0x0ED88)
+        add("alarm",                              "\u{EA8F}", "alarm-symbolic", "alarm", fluent: 0x0F2E1, filled: 0x0F2E1)
+        add("cart",                               "\u{E7BF}", "shopping-cart-symbolic", "shopping_cart", fluent: 0x0E2AC, filled: 0x0E2C0)
+        add("bag",                                "\u{E719}", "shopping-bag-symbolic", "shopping_bag", fluent: 0x0F76F, filled: 0x0F787)
+        add("creditcard",                         "\u{E8C7}", "credit-card-symbolic", "credit_card", fluent: 0x0F5A4, filled: 0x0F5AE)
+        add("book",                               "\u{E82D}", "accessories-dictionary-symbolic", "menu_book", fluent: 0x0F8FD, filled: 0x0E172)
+        add("books.vertical",                     "\u{E8F1}", "accessories-dictionary-symbolic", "library_books", fluent: 0x0E762, filled: 0x0E770)
+        add("doc",                                "\u{E8A5}", "text-x-generic-symbolic", "description", fluent: 0x0F378, filled: 0x0F378)
+        add("doc.text",                           "\u{E8A5}", "text-x-generic-symbolic", "description", fluent: 0x0E557, filled: 0x0E563)
+        add("note.text",                          "\u{E70B}", "accessories-text-editor-symbolic", "sticky_note_2", fluent: 0x0F56B, filled: 0x0F575)
+        add("folder",                             "\u{E8B7}", "folder-symbolic", "folder", fluent: 0x0F418, filled: 0x0F41C)
+        add("folder.badge.plus",                  "\u{E8F4}", "folder-new-symbolic", "create_new_folder", fluent: 0x0F41C, filled: 0x0F420)
+        add("externaldrive",                      "\u{EDA2}", "drive-harddisk-symbolic", "storage", fluent: 0x0E6E3, filled: 0x0E6F0)
+        add("cloud",                              "\u{E753}", "weather-overcast-symbolic", "cloud", fluent: 0x0F2E4, filled: 0x0F2E4)
+        add("icloud",                             "\u{E753}", "weather-overcast-symbolic", "cloud", fluent: 0x0F2E4, filled: 0x0F2E4)
+        add("sun.max",                            "\u{E706}", "weather-clear-symbolic", "light_mode", fluent: 0x0F8A1, filled: 0x0F8B9)
+        add("moon",                               "\u{E708}", "weather-clear-night-symbolic", "dark_mode", fluent: 0x0F87D, filled: 0x0F895)
+        add("bolt",                               "\u{E945}", "thunderbolt-symbolic", "bolt", fluent: 0x0E618, filled: 0x0E625)
+        add("wifi",                               "\u{E701}", "network-wireless-symbolic", "wifi", fluent: 0x0F8AC, filled: 0x0F8C4)
+        add("network",                            "\u{E968}", "network-wired-symbolic", "lan", fluent: 0x0E6B6, filled: 0x0E6C3)
+        add("antenna.radiowaves.left.and.right",  "\u{E704}", "network-cellular-symbolic", "podcasts", fluent: 0x0F271, filled: 0x0F271)
+        add("battery.100",                        "\u{E83F}", "battery-full-symbolic", "battery_full", fluent: 0x0E143, filled: 0x0E14E)
+        add("power",                              "\u{E7E8}", "system-shutdown-symbolic", "power_settings_new", fluent: 0x0F60E, filled: 0x0F618)
+        add("lightbulb",                          "\u{EA80}", "dialog-information-symbolic", "lightbulb", fluent: 0x0F4D6, filled: 0x0F4E0)
+        add("shield",                             "\u{EA18}", "security-high-symbolic", "shield", fluent: 0x0F6BE, filled: 0x0F6C7)
+        add("qrcode",                             "\u{ED14}", "qr-code-symbolic", "qr_code", fluent: 0x0E9EC, filled: 0x0E9F4)
+        add("paintbrush",                         "\u{E790}", "applications-graphics-symbolic", "brush", fluent: 0x0F592, filled: 0x0F59C)
+        add("paintpalette",                       "\u{E790}", "applications-graphics-symbolic", "palette", fluent: 0x0F2F5, filled: 0x0F2F5)
+        add("crop",                               "\u{E7A8}", "edit-cut-symbolic", "crop", fluent: 0x0E42B, filled: 0x0E437)
+        add("rotate.right",                       "\u{E7AD}", "object-rotate-right-symbolic", "rotate_right", fluent: 0x0F185, filled: 0x0F185)
+        add("info.circle",                        "\u{E946}", "dialog-information-symbolic", "info", fluent: 0x0F4A3, filled: 0x0F4AA)
+        add("questionmark.circle",                "\u{E9CE}", "dialog-question-symbolic", "help_outline", fluent: 0x0F63D, filled: 0x0F647)
+        add("exclamationmark.circle",             "\u{E783}", "dialog-error-symbolic", "error_outline", fluent: 0x0F3F1, filled: 0x0F3F0)
+        add("exclamationmark.triangle",           "\u{E7BA}", "dialog-warning-symbolic", "warning", fluent: 0x0F869, filled: 0x0F881)
+        add("checkmark.circle",                   "\u{E930}", "emblem-ok-symbolic", "check_circle", fluent: 0x0F298, filled: 0x0F298)
+        add("xmark.circle",                       "\u{EA39}", "window-close-symbolic", "cancel", fluent: 0x0F36D, filled: 0x0F36D)
+        add("circle",                             "\u{EA3A}", "radio-symbolic", "radio_button_unchecked", fluent: 0x0F2BB, filled: 0x0F2BB)
+        add("circle.fill",                        "\u{EA3B}", "media-record-symbolic", "circle", fluent: 0x0F2BB, filled: 0x0F2BB, preferFilled: true)
+        add("square",                             "\u{E739}", "checkbox-symbolic", "check_box_outline_blank", fluent: 0x0F291, filled: 0x0F291)
+        add("checkmark.square",                   "\u{E73A}", "checkbox-checked-symbolic", "check_box", fluent: 0x0F28D, filled: 0x0F28D)
+        add("list.bullet",                        "\u{E8FD}", "view-list-symbolic", "format_list_bulleted", fluent: 0x0ECD9, filled: 0x0ECD7)
+        add("square.grid.2x2",                    "\u{F0E2}", "view-grid-symbolic", "grid_view", fluent: 0x0F462, filled: 0x0F466)
+        add("text.alignleft",                     "\u{E8E4}", "format-justify-left-symbolic", "format_align_left", fluent: 0x0F79F, filled: 0x0F7B7)
+        add("textformat",                         "\u{E8D2}", "format-text-symbolic", "text_fields", fluent: 0x0F7E4, filled: 0x0F7FC)
+        add("textformat.size",                    "\u{E8E9}", "format-text-symbolic", "format_size", fluent: 0x0F7E6, filled: 0x0F7FE)
+        add("bold",                               "\u{E8DD}", "format-text-bold-symbolic", "format_bold", fluent: 0x0F7A4, filled: 0x0F7BC)
+        add("italic",                             "\u{E8DB}", "format-text-italic-symbolic", "format_italic", fluent: 0x0F7F4, filled: 0x0F80C)
+        add("underline",                          "\u{E8DC}", "format-text-underline-symbolic", "format_underlined", fluent: 0x0F80A, filled: 0x0F823)
+        add("delete.left",                        "\u{E750}", "edit-clear-symbolic", "backspace", fluent: 0x0F1B1, filled: 0x0F1B1)
+        add("chart.bar",                          "\u{E9F9}", "utilities-system-monitor-symbolic", "bar_chart", fluent: 0x0F33F, filled: 0x0F33F)
+        add("chart.pie",                          "\u{EB05}", "utilities-system-monitor-symbolic", "pie_chart", fluent: 0x0F344, filled: 0x0F344)
+        add("chart.line.uptrend.xyaxis",          "\u{E9D2}", "utilities-system-monitor-symbolic", "show_chart", fluent: 0x0E45D, filled: 0x0E469)
+        add("sparkles",                           "\u{F4A5}", "starred-symbolic", "auto_awesome", fluent: 0x0EB33, filled: 0x0EB3C)
+        add("cube",                               "\u{F158}", "package-x-generic-symbolic", "view_in_ar", fluent: 0x0F335, filled: 0x0F335)
+        add("flame",                              "\u{ECAD}", "weather-severe-alert-symbolic", "local_fire_department", fluent: 0x0EF69, filled: 0x0EF69)
+        add("building.columns",                   "\u{EC08}", "bank-symbolic", "account_balance", fluent: 0x0E20D, filled: 0x0E221)
+        add("square.stack.3d.up",                 "\u{E81E}", "view-paged-symbolic", "layers", fluent: 0x0F4CB, filled: 0x0F4D5)
+        add("checklist",                          "\u{E9D5}", "view-list-bullet-symbolic", "checklist", fluent: 0x0EC92, filled: 0x0EC90)
+        add("list.clipboard",                     "\u{F0E3}", "edit-paste-symbolic", "assignment", fluent: 0x0E361, filled: 0x0E376)
+        add("bookmark",                           nil       , "user-bookmarks-symbolic", "bookmark_border", fluent: 0x0F1F5, filled: 0x0F1F5)
+        add("bookmark.fill",                      nil       , "user-bookmarks-symbolic", "bookmark", fluent: 0x0F1F5, filled: 0x0F1F5, preferFilled: true)
+        add("map",                                nil       , "map-symbolic", "map", fluent: 0x0E7DA, filled: 0x0E7E8)
+        add("fork.knife",                         "\u{ED56}", "restaurant-symbolic", "restaurant", fluent: 0x0F443, filled: 0x0F447)
+        add("cup.and.saucer",                     "\u{EC32}", "cafe-symbolic", "local_cafe", fluent: 0x0F3C4, filled: 0x0F3C4)
+        add("birthday.cake",                      nil       , "cake-symbolic", "cake", fluent: 0x0E66B, filled: 0x0E678)
+        add("wifi.slash",                         "\u{F384}", "network-wireless-offline-symbolic", "wifi_off", fluent: 0x0EE59, filled: 0x0EE59)
+        add("briefcase",                          "\u{E821}", "applications-office-symbolic", "work", fluent: 0x0F1FC, filled: 0x0F1FC)
+        add("graduationcap",                      "\u{E7BE}", "applications-science-symbolic", "school", fluent: 0x0E6E6, filled: 0x0E6F3)
+        add("stethoscope",                        "\u{E95E}", "heart-symbolic", "medical_services", fluent: 0x0F724, filled: 0x0F73C)
+        add("megaphone",                          "\u{E789}", "audio-volume-high-symbolic", "campaign", fluent: 0x0F537, filled: 0x0F541)
+        add("hand.raised",                        nil       , "action-unavailable-symbolic", "front_hand", fluent: 0x0E6DB, filled: 0x0E6E8)
+        add("gift",                               "\u{E7BF}", "package-x-generic-symbolic", "card_giftcard", fluent: 0x0F455, filled: 0x0F459)
+        add("trophy",                             "\u{E734}", "starred-symbolic", "emoji_events", fluent: 0x0F836, filled: 0x0F84E)
+        add("leaf",                               nil       , "emoji-nature-symbolic", "eco", fluent: 0x0F4D1, filled: 0x0F4DB)
+        add("drop",                               nil       , "weather-showers-symbolic", "water_drop", fluent: 0x0E590, filled: 0x0E59C)
+        add("snowflake",                          nil       , "weather-snow-symbolic", "ac_unit", fluent: 0x0F89B, filled: 0x0F8B3)
+        add("umbrella",                           nil       , "weather-showers-symbolic", "umbrella", fluent: 0x0EDCC, filled: 0x0EDCC)
+        add("bed.double",                         nil       , "night-light-symbolic", "bed", fluent: 0x0F1D9, filled: 0x0F1D9)
+        add("figure.walk",                        "\u{E805}", "avatar-default-symbolic", "directions_walk", fluent: 0x0F087, filled: 0x0F087)
+        add("figure.run",                         "\u{E805}", "avatar-default-symbolic", "directions_run", fluent: 0x0EEDC, filled: 0x0EEDC)
+        add("bicycle",                            nil       , "bicycle-symbolic", "directions_bike", fluent: 0x0EDD2, filled: 0x0EDD2)
+        add("bus",                                "\u{EB47}", "bus-symbolic", "directions_bus", fluent: 0x0EDD4, filled: 0x0EDD4)
+        add("tram",                               "\u{EB4D}", "train-symbolic", "directions_transit", fluent: 0x0EDE6, filled: 0x0EDE6)
+        add("ferry",                              "\u{EB48}", "ferry-symbolic", "directions_boat", fluent: 0x0EDE3, filled: 0x0EDE3)
+        add("fuelpump",                           nil       , "gas-station-symbolic", "local_gas_station", fluent: 0x0E690, filled: 0x0E69D)
+        add("cpu",                                "\u{E950}", "computer-symbolic", "memory", fluent: 0x0E4AC, filled: 0x0E4B8)
+        add("terminal",                           "\u{E756}", "utilities-terminal-symbolic", "terminal", fluent: 0x0EE6F, filled: 0x0EE6F)
+        add("chevron.left.forwardslash.chevron.right", "\u{E943}", "text-x-script-symbolic", "code", fluent: 0x0F2EF, filled: 0x0F2EF)
+        add("barcode",                            "\u{EC5A}", "qr-code-symbolic", "qr_code_scanner", fluent: 0x0F1BA, filled: 0x0F1BA)
+        add("banknote",                           "\u{E8C7}", "credit-card-symbolic", "payments", fluent: 0x0F54F, filled: 0x0F559)
+        add("hourglass",                          nil       , "preferences-system-time-symbolic", "hourglass_empty", fluent: 0x0EF6B, filled: 0x0EF6B)
+        add("wand.and.stars",                     nil       , "applications-graphics-symbolic", "auto_fix_high", fluent: 0x0EE37, filled: 0x0EE37)
+        add("eyedropper",                         nil       , "color-select-symbolic", "colorize", fluent: 0x0E5FD, filled: 0x0E60A)
+        add("ruler",                              nil       , "accessories-calculator-symbolic", "straighten", fluent: 0x0F67C, filled: 0x0F686)
+        add("signature",                          nil       , "document-edit-symbolic", "draw", fluent: 0x0F6DC, filled: 0x0F6E5)
+        add("text.quote",                         nil       , "format-indent-more-symbolic", "format_quote", fluent: 0x0F800, filled: 0x0F819)
+        add("list.number",                        "\u{E8FD}", "view-list-ordered-symbolic", "format_list_numbered", fluent: 0x0F7F9, filled: 0x0F812)
+        add("tablecells",                         "\u{F0E2}", "view-grid-symbolic", "table_chart", fluent: 0x0F75D, filled: 0x0F775)
+        add("macwindow",                          "\u{E737}", "window-new-symbolic", "web_asset", fluent: 0x0F8B5, filled: 0x0F8CD)
+        add("video.slash",                        "\u{EA14}", "camera-disabled-symbolic", "videocam_off", fluent: 0x0F851, filled: 0x0F869)
+        add("phone.down",                         "\u{E778}", "call-stop-symbolic", "call_end", fluent: 0x0F247, filled: 0x0F247)
+        add("icloud.and.arrow.down",              "\u{EBD3}", "folder-download-symbolic", "cloud_download", fluent: 0x0E38D, filled: 0x0E3A2)
+        add("icloud.and.arrow.up",                "\u{EC8E}", "send-to-symbolic", "cloud_upload", fluent: 0x0E393, filled: 0x0E3A8)
+        add("checkmark.shield",                   "\u{EA18}", "security-high-symbolic", "verified_user", fluent: 0x0EAC8, filled: 0x0EAD1)
+        add("cloud.rain",                         "\u{E753}", "weather-showers-symbolic", "umbrella", fluent: 0x0F886, filled: 0x0F89E)
+        add("cloud.sun",                          "\u{E706}", "weather-few-clouds-symbolic", "wb_cloudy", fluent: 0x0F880, filled: 0x0F898)
+        add("thermometer.medium",                 "\u{E9CA}", "sensors-temperature-symbolic", "thermostat", fluent: 0x0F78F, filled: 0x0F7A7)
+        add("pawprint",                           nil       , "emoji-nature-symbolic", "pets", fluent: 0x0F120, filled: 0x0F120)
+        add("cross.case",                         "\u{E95E}", "applications-science-symbolic", "medical_services", fluent: 0x0F1EF, filled: 0x0F1EF)
+        add("pills",                              nil       , "help-about-symbolic", "medication", fluent: 0x0F6F1, filled: 0x0F6FA)
+        add("waveform.path.ecg",                  "\u{E95E}", "utilities-system-monitor-symbolic", "monitor_heart", fluent: 0x0E701, filled: 0x0E70E)
+        add("person.crop.rectangle",              "\u{E77B}", "x-office-address-book-symbolic", "badge", fluent: 0x0F31F, filled: 0x0F31F)
+        add("doc.badge.plus",                     "\u{E7C3}", "document-new-symbolic", "note_add", fluent: 0x0E4DB, filled: 0x0E4E7)
+        add("arrow.down.doc",                     "\u{E896}", "document-save-symbolic", "file_download", fluent: 0x0E4E0, filled: 0x0E4EC)
+        add("arrow.up.doc",                       "\u{E898}", "document-send-symbolic", "file_upload", fluent: 0x0E4E8, filled: 0x0E4F4)
+        add("building.2",                         "\u{E80F}", "go-home-symbolic", "apartment", fluent: 0x0E20B, filled: 0x0E21F)
+        add("sidebar.right",                      "\u{E8A0}", "sidebar-show-right-symbolic", "view_sidebar", fluent: 0x0E8BD, filled: 0x0E8CF)
+        add("rectangle.split.2x1",                "\u{E89F}", "view-dual-symbolic", "view_column", fluent: 0xF0499, filled: 0xF04CD)
+        add("arrow.up.left",                        nil       , "go-up-symbolic", "north_west", fluent: 0x0E12C, filled: 0x0E12C)
+        add("arrow.up.right",                       nil       , "go-up-symbolic", "north_east", fluent: 0x0E12E, filled: 0x0E12F)
+        add("arrow.down.left",                      nil       , "go-down-symbolic", "south_west", fluent: 0x0E0BB, filled: 0x0E0BB)
+        add("arrow.down.right",                     nil       , "go-down-symbolic", "south_east", fluent: 0xF0725, filled: 0xF07A2)
+        add("arrow.left.arrow.right",               nil       , "object-flip-horizontal-symbolic", "swap_horiz", fluent: 0x0F18D, filled: 0x0F18D)
+        add("arrow.up.circle",                      nil       , "go-up-symbolic", "arrow_circle_up", fluent: 0x0E0A2, filled: 0x0E0A2)
+        add("arrow.left.circle",                    nil       , "go-previous-symbolic", "arrow_circle_left", fluent: 0x0E094, filled: 0x0E094)
+        add("arrow.right.circle",                   nil       , "go-next-symbolic", "arrow_circle_right", fluent: 0x0E09B, filled: 0x0E09B)
+        add("arrow.turn.up.left",                   nil       , "mail-reply-sender-symbolic", "reply", fluent: 0x0F177, filled: 0x0F177)
+        add("arrowshape.turn.up.left",             nil       , "mail-reply-sender-symbolic", "reply", fluent: 0x0F177, filled: 0x0F177)
+        add("arrowshape.turn.up.left.fill",        nil       , "mail-reply-sender-symbolic", "reply", fluent: 0x0F177, filled: 0x0F177)
+        add("arrow.turn.up.right",                  nil       , "mail-forward-symbolic", "forward", fluent: 0x0F157, filled: 0x0F157)
+        add("chevron.up.chevron.down",              nil       , "pan-up-symbolic", "unfold_more", fluent: 0x0E32F, filled: 0x0E344)
+        add("arrow.uturn.left",                     nil       , "edit-undo-symbolic", "undo", fluent: 0x0F199, filled: 0x0F199)
+        add("arrow.uturn.right",                    nil       , "edit-redo-symbolic", "redo", fluent: 0x0F16E, filled: 0x0F16E)
+        add("arrow.clockwise.circle",               nil       , "view-refresh-symbolic", "refresh", fluent: 0x0F13D, filled: 0x0F13D)
+        add("arrow.counterclockwise.circle",        nil       , "edit-undo-symbolic", "replay", fluent: 0x0F13F, filled: 0x0F13F)
+        add("speaker.wave.1",                       nil       , "audio-volume-low-symbolic", "volume_down", fluent: 0x0EB3D, filled: 0x0EB46)
+        add("speaker.badge.exclamationmark",        nil       , "audio-volume-muted-symbolic", "volume_off", fluent: 0x0EB4A, filled: 0x0EB53)
+        add("play.circle",                          nil       , "media-playback-start-symbolic", "play_circle", fluent: 0x0E994, filled: 0x0E9A6)
+        add("pause.circle",                         nil       , "media-playback-pause-symbolic", "pause_circle", fluent: 0x0F6BC, filled: 0x0F6C5)
+        add("stop.circle",                          nil       , "media-playback-stop-symbolic", "stop_circle", fluent: 0x0F72A, filled: 0x0F742)
+        add("record.circle",                        nil       , "media-record-symbolic", "fiber_manual_record", fluent: 0x0F661, filled: 0x0F66B)
+        add("music.note.list",                      nil       , "audio-x-generic-symbolic", "queue_music", fluent: 0x0E854, filled: 0x0E862)
+        add("hifispeaker",                          nil       , "audio-speakers-symbolic", "speaker", fluent: 0xF04E0, filled: 0xF0559)
+        add("waveform",                             nil       , "audio-x-generic-symbolic", "graphic_eq", fluent: 0x0EB2F, filled: 0x0EB38)
+        add("captions.bubble",                      nil       , "media-view-subtitles-symbolic", "closed_caption", fluent: 0x0E379, filled: 0x0E38E)
+        add("camera.rotate",                        nil       , "camera-photo-symbolic", "cameraswitch", fluent: 0x0E2A2, filled: 0x0E2B6)
+        add("photo.badge.plus",                     nil       , "insert-image-symbolic", "add_photo_alternate", fluent: 0x0E71A, filled: 0x0E727)
+        add("video.badge.plus",                     nil       , "camera-video-symbolic", "video_call", fluent: 0x0EDF5, filled: 0x0EDF5)
+        add("mic.badge.plus",                       nil       , "audio-input-microphone-symbolic", "mic", fluent: 0xF02C2, filled: 0xF02D5)
+        add("doc.richtext",                         nil       , "x-office-document-symbolic", "article", fluent: 0x0E557, filled: 0x0E563)
+        add("doc.zipper",                           nil       , "package-x-generic-symbolic", "folder_zip", fluent: 0x0F435, filled: 0x0F439)
+        add("doc.badge.gearshape",                  nil       , "text-x-generic-symbolic", "settings_applications", fluent: 0x0E542, filled: 0x0E54E)
+        add("folder.badge.minus",                   nil       , "folder-symbolic", "folder_off", fluent: 0x0E65C, filled: 0x0E669)
+        add("internaldrive",                        nil       , "drive-harddisk-symbolic", "storage", fluent: 0x0EBC3, filled: 0x0EBBD)
+        add("opticaldisc",                          nil       , "media-optical-symbolic", "album", fluent: 0x0F0BA, filled: 0x0F0BA)
+        add("slider.horizontal.below.rectangle",    nil       , "preferences-other-symbolic", "tune", fluent: 0x0F587, filled: 0x0F591)
+        add("text.aligncenter",                     nil       , "format-justify-center-symbolic", "format_align_center", fluent: 0x0F799, filled: 0x0F7B1)
+        add("text.alignright",                      nil       , "format-justify-right-symbolic", "format_align_right", fluent: 0x0F7A1, filled: 0x0F7B9)
+        add("strikethrough",                        nil       , "format-text-strikethrough-symbolic", "strikethrough_s", fluent: 0x0ED5F, filled: 0x0ED5F)
+        add("increase.indent",                      nil       , "format-indent-more-symbolic", "format_indent_increase", fluent: 0x0ED2D, filled: 0x0ED2E)
+        add("decrease.indent",                      nil       , "format-indent-less-symbolic", "format_indent_decrease", fluent: 0x0ED23, filled: 0x0ED24)
+        add("highlighter",                          nil       , "document-edit-symbolic", "border_color", fluent: 0x0F47C, filled: 0x0F480)
+        add("eraser",                               nil       , "edit-clear-symbolic", "auto_fix_normal", fluent: 0x0E5E4, filled: 0x0E5F1)
+        add("book.closed",                          nil       , "accessories-dictionary-symbolic", "book", fluent: 0x0F8FD, filled: 0x0E172)
+        add("newspaper",                            nil       , "internet-news-reader-symbolic", "newspaper", fluent: 0x0F565, filled: 0x0F56F)
+        add("rectangle.and.pencil.and.ellipsis",    nil       , "document-edit-symbolic", "edit_note", fluent: 0x0F3DD, filled: 0x0F3DC)
+        add("list.dash",                            nil       , "view-list-symbolic", "format_list_bulleted", fluent: 0xF0290, filled: 0xF02A3)
+        add("text.magnifyingglass",                 nil       , "edit-find-symbolic", "find_in_page", fluent: 0x0F3AE, filled: 0x0F3AE)
+        add("text.badge.plus",                      nil       , "list-add-symbolic", "post_add", fluent: 0x0F795, filled: 0x0F7AD)
+        add("envelope.badge",                       nil       , "mail-unread-symbolic", "mark_email_unread", fluent: 0x0F526, filled: 0x0F530)
+        add("tray.and.arrow.down",                  nil       , "mail-inbox-symbolic", "move_to_inbox", fluent: 0x0E7B8, filled: 0x0E7C6)
+        add("tray.and.arrow.up",                    nil       , "mail-outbox-symbolic", "outbox", fluent: 0x0E7BB, filled: 0x0E7C9)
+        add("person.badge.minus",                   nil       , "list-remove-symbolic", "person_remove", fluent: 0x0E92D, filled: 0x0E93F)
+        add("person.3",                             nil       , "system-users-symbolic", "groups", fluent: 0x0F5B8, filled: 0x0F5C2)
+        add("person.crop.circle.badge.checkmark",   nil       , "avatar-default-symbolic", "verified_user", fluent: 0x0E924, filled: 0x0E936)
+        add("at",                                   nil       , "mail-send-symbolic", "alternate_email", fluent: 0x0F53C, filled: 0x0F546)
+        add("number",                               nil       , "view-list-symbolic", "tag", fluent: 0x0F57D, filled: 0x0F587)
+        add("face.smiling",                         nil       , "face-smile-symbolic", "sentiment_satisfied", fluent: 0x0F3E0, filled: 0x0F3DF)
+        add("link.badge.plus",                      nil       , "insert-link-symbolic", "add_link", fluent: 0xF0406, filled: 0xF0419)
+        add("ipad",                                 nil       , "tablet-symbolic", "tablet", fluent: 0x0F779, filled: 0x0F791)
+        add("applewatch",                           nil       , "preferences-system-time-symbolic", "watch", fluent: 0x0F775, filled: 0x0F78D)
+        add("computermouse",                        nil       , "input-mouse-symbolic", "mouse", fluent: 0x0E48C, filled: 0x0E498)
+        add("scanner",                              nil       , "scanner-symbolic", "scanner", fluent: 0x0EA54, filled: 0x0EA5C)
+        add("server.rack",                          nil       , "network-server-symbolic", "dns", fluent: 0x0F769, filled: 0x0F781)
+        add("battery.25",                           nil       , "battery-low-symbolic", "battery_2_bar", fluent: 0x0F1BF, filled: 0x0F1BF)
+        add("battery.50",                           nil       , "battery-good-symbolic", "battery_4_bar", fluent: 0x0F1C5, filled: 0x0F1C5)
+        add("battery.75",                           nil       , "battery-good-symbolic", "battery_6_bar", fluent: 0x0F1CB, filled: 0x0F1CB)
+        add("battery.100.bolt",                     nil       , "battery-full-charging-symbolic", "battery_charging_full", fluent: 0x0F1CF, filled: 0x0F1CF)
+        add("flashlight.on.fill",                   nil       , "display-brightness-symbolic", "flashlight_on", fluent: 0x0E629, filled: 0x0E636, preferFilled: true)
+        add("flashlight.off.fill",                  nil       , "display-brightness-symbolic", "flashlight_off", fluent: 0x0E62A, filled: 0x0E637, preferFilled: true)
+        add("bolt.slash",                           nil       , "battery-caution-symbolic", "flash_off", fluent: 0x0E624, filled: 0x0E631)
+        add("lock.shield",                          nil       , "security-high-symbolic", "admin_panel_settings", fluent: 0x0EAD0, filled: 0x0EAD9)
+        add("shield.slash",                         nil       , "security-low-symbolic", "gpp_bad", fluent: 0x0F6C0, filled: 0x0F6C9)
+        add("touchid",                              nil       , "auth-fingerprint-symbolic", "fingerprint", fluent: 0x0E611, filled: 0x0E61E)
+        add("faceid",                               nil       , "avatar-default-symbolic", "face", fluent: 0x0F6D9, filled: 0x0F6E2)
+        add("bell.badge.fill",                      nil       , "preferences-system-notifications-symbolic", "notifications_active", fluent: 0x0E018, filled: 0x0E018, preferFilled: true)
+        add("eye.trianglebadge.exclamationmark",    nil       , "view-reveal-symbolic", "visibility", fluent: 0x0E5F8, filled: 0x0E605)
+        add("nosign",                               nil       , "action-unavailable-symbolic", "block", fluent: 0x0F62D, filled: 0x0F637)
+        add("ant",                                  nil       , "applications-development-symbolic", "bug_report", fluent: 0x0E206, filled: 0x0E21A)
+        add("command",                              nil       , "input-keyboard-symbolic", "keyboard_command_key", fluent: 0x0E751, filled: 0x0E75F)
+        add("option",                               nil       , "input-keyboard-symbolic", "keyboard_option_key", fluent: 0x0E754, filled: 0x0E762)
+        add("globe.americas",                       nil       , "preferences-desktop-locale-symbolic", "public", fluent: 0x0F3DA, filled: 0x0F3D9)
+        add("key.horizontal",                       nil       , "dialog-password-symbolic", "key", fluent: 0x0F4B6, filled: 0x0F4C0)
+        add("rectangle.portrait.and.arrow.right",   nil       , "system-log-out-symbolic", "logout", fluent: 0x0EAFA, filled: 0x0EB03)
+        add("rectangle.portrait.and.arrow.forward", nil       , "system-log-in-symbolic", "login", fluent: 0x0E0BF, filled: 0x0E0BF)
+        add("plus.square",                          nil       , "list-add-symbolic", "add_box", fluent: 0x0E007, filled: 0x0E007)
+        add("minus.square",                         nil       , "list-remove-symbolic", "indeterminate_check_box", fluent: 0x0EBD9, filled: 0x0EBD3)
+        add("circle.lefthalf.filled",               nil       , "weather-clear-night-symbolic", "contrast", fluent: 0x0E452, filled: 0x0E45E)
+        add("rectangle.split.1x2",                  nil       , "view-dual-symbolic", "view_stream", fluent: 0xF04A8, filled: 0xF0509)
+        add("square.grid.3x3",                      nil       , "view-app-grid-symbolic", "apps", fluent: 0x0E6C4, filled: 0x0E6D1)
+        add("rectangle.grid.1x2",                   nil       , "view-list-symbolic", "view_agenda", fluent: 0xF04A8, filled: 0xF0509)
+        add("rectangle.3.group",                    nil       , "view-paged-symbolic", "workspaces", fluent: 0x0F122, filled: 0x0F122)
+        add("uiwindow.split.2x1",                   nil       , "window-new-symbolic", "splitscreen", fluent: 0x0F8B8, filled: 0x0F8D0)
+        add("dock.rectangle",                       nil       , "view-paged-symbolic", "dock", fluent: 0x0E4D0, filled: 0x0E4DC)
+        add("menubar.dock.rectangle",               nil       , "view-paged-symbolic", "dock", fluent: 0x0E4D1, filled: 0x0E4DD)
+        add("menubar.rectangle",                    nil       , "open-menu-symbolic", "web", fluent: 0x0EE74, filled: 0x0EE74)
+        add("sidebar.trailing",                     nil       , "sidebar-show-right-symbolic", "view_sidebar", fluent: 0x0E8BD, filled: 0x0E8CF)
+        add("magnifyingglass.circle",               nil       , "edit-find-symbolic", "search", fluent: 0x0F68F, filled: 0x0F699)
+        add("cart.badge.plus",                      nil       , "emblem-default-symbolic", "add_shopping_cart", fluent: 0x0E2AC, filled: 0x0E2C0)
+        add("storefront",                           nil       , "go-home-symbolic", "storefront", fluent: 0x0E22E, filled: 0x0E242)
+        add("dollarsign.circle",                    nil       , "credit-card-symbolic", "paid", fluent: 0x0F54F, filled: 0x0F559)
+        add("dollarsign",                           nil       , "credit-card-symbolic", "attach_money", fluent: 0x0E43E, filled: 0x0E44A)
+        add("eurosign",                             nil       , "credit-card-symbolic", "euro", fluent: 0x0E43E, filled: 0x0E44A)
+        add("sterlingsign",                         nil       , "credit-card-symbolic", "currency_pound", fluent: 0x0F54F, filled: 0x0F559)
+        add("yensign",                              nil       , "credit-card-symbolic", "currency_yen", fluent: 0x0F54F, filled: 0x0F559)
+        add("chart.xyaxis.line",                    nil       , "utilities-system-monitor-symbolic", "timeline", fluent: 0x0E458, filled: 0x0E464)
+        add("chart.bar.xaxis",                      nil       , "utilities-system-monitor-symbolic", "bar_chart", fluent: 0x0E457, filled: 0x0E463)
+        add("chart.bar.doc.horizontal",             nil       , "utilities-system-monitor-symbolic", "bar_chart", fluent: 0x0E457, filled: 0x0E463)
+        add("sparkle",                              "\u{F4A5}", "starred-symbolic", "auto_awesome", fluent: 0x0EB33, filled: 0x0EB3C)
+        add("star.bubble",                          "\u{F4A5}", "starred-symbolic", "auto_awesome", fluent: 0x0EB33, filled: 0x0EB3C)
+        add("questionmark.bubble.fill",             "\u{E897}", "dialog-question-symbolic", "live_help", fluent: 0x0F220, filled: 0x0F220)
+        add("testtube.2",                           nil       , "applications-science-symbolic", "science", fluent: 0x0F1D7, filled: 0x0F1D7)
+        add("figure.child",                         nil       , "avatar-default-symbolic", "accessibility_new", fluent: 0x0F103, filled: 0x0F103)
+        add("waveform.path",                        "\u{E9D2}", "utilities-system-monitor-symbolic", "show_chart", fluent: 0x0E45D, filled: 0x0E469)
+        add("doc.slash",                            nil       , "dialog-warning-symbolic", "description", fluent: 0x0E52E, filled: 0x0E53A)
+        add("externaldrive.badge.exclamationmark",  nil       , "drive-harddisk-symbolic", "storage", fluent: 0x0E475, filled: 0x0E481)
+        add("gauge.with.dots.needle.67percent",     nil       , "utilities-system-monitor-symbolic", "speed", fluent: 0x0F4C7, filled: 0x0F4D1)
+        add("flask",                                nil       , "applications-science-symbolic", "science", fluent: 0x0F1D7, filled: 0x0F1D7)
+        add("atom",                                 nil       , "applications-science-symbolic", "hub", fluent: 0x0F659, filled: 0x0F663)
+        add("scale.3d",                             nil       , "accessories-calculator-symbolic", "balance", fluent: 0x0EA50, filled: 0x0EA58)
+        add("compass.drawing",                      nil       , "find-location-symbolic", "explore", fluent: 0x0F310, filled: 0x0F310)
+        add("scope",                                nil       , "find-location-symbolic", "gps_fixed", fluent: 0x0F781, filled: 0x0F799)
+        add("wind",                                 nil       , "weather-windy-symbolic", "air", fluent: 0x0F89E, filled: 0x0F8B6)
+        add("cloud.bolt",                           nil       , "weather-storm-symbolic", "thunderstorm", fluent: 0x0F8A4, filled: 0x0F8BC)
+        add("cloud.snow",                           nil       , "weather-snow-symbolic", "ac_unit", fluent: 0x0F892, filled: 0x0F8AA)
+        add("cloud.drizzle",                        nil       , "weather-showers-scattered-symbolic", "grain", fluent: 0x0EE3E, filled: 0x0EE3E)
+        add("cloud.fog",                            nil       , "weather-fog-symbolic", "filter_drama", fluent: 0x0F874, filled: 0x0F88C)
+        add("tornado",                              nil       , "weather-storm-symbolic", "tornado", fluent: 0x0F89E, filled: 0x0F8B6)
+        add("sunrise",                              nil       , "weather-clear-symbolic", "wb_twilight", fluent: 0x0EE52, filled: 0x0EE52)
+        add("sunset",                               nil       , "weather-clear-symbolic", "wb_twilight", fluent: 0x0EE52, filled: 0x0EE52)
+        add("moon.stars",                           nil       , "weather-clear-night-symbolic", "nights_stay", fluent: 0x0F87D, filled: 0x0F895)
+        add("hourglass.tophalf.filled",             nil       , "preferences-system-time-symbolic", "hourglass_top", fluent: 0x0EF6D, filled: 0x0EF6D)
+        add("calendar.badge.plus",                  nil       , "x-office-calendar-symbolic", "event_available", fluent: 0x0F211, filled: 0x0F211)
+        add("calendar.badge.clock",                 nil       , "x-office-calendar-symbolic", "schedule", fluent: 0x0F21D, filled: 0x0F21D)
+        add("calendar.circle",                      nil       , "x-office-calendar-symbolic", "calendar_month", fluent: 0xF0284, filled: 0xF0297)
+        add("tag.fill",                             nil       , "mail-mark-important-symbolic", "label", fluent: 0x0F77C, filled: 0x0F794, preferFilled: true)
+        add("flag.checkered",                       nil       , "flag-symbolic", "tour", fluent: 0x0F070, filled: 0x0F070)
+        add("rosette",                              nil       , "starred-symbolic", "workspace_premium", fluent: 0x0EA27, filled: 0x0EA2F)
+        add("crown",                                nil       , "starred-symbolic", "workspace_premium", fluent: 0x0F06F, filled: 0x0F06F)
+        add("puzzlepiece",                          nil       , "applications-games-symbolic", "extension", fluent: 0x0E9E9, filled: 0x0E9F1)
+        add("ticket",                               nil       , "emblem-default-symbolic", "confirmation_number", fluent: 0x0ED7C, filled: 0x0ED7C)
+        add("suitcase",                             nil       , "applications-office-symbolic", "luggage", fluent: 0x0E79B, filled: 0x0E7A9)
+        add("archivebox.fill",                      nil       , "folder-symbolic", "archive", fluent: 0x0F139, filled: 0x0F139, preferFilled: true)
+        add("eyedropper.halffull",                  nil       , "color-select-symbolic", "colorize", fluent: 0x0E5FD, filled: 0x0E60A)
+        add("wand.and.rays",                        nil       , "applications-graphics-symbolic", "auto_fix_high", fluent: 0x0EE37, filled: 0x0EE37)
+        add("0.circle",                             nil       , "accessories-calculator-symbolic", "filter_none", fluent: 0xF0343, filled: 0xF0356)
+        add("1.circle",                             nil       , "accessories-calculator-symbolic", "looks_one", fluent: 0x0E885, filled: 0x0E893)
+        add("2.circle",                             nil       , "accessories-calculator-symbolic", "looks_two", fluent: 0xF024F, filled: 0xF0262)
+        add("3.circle",                             nil       , "accessories-calculator-symbolic", "looks_3", fluent: 0xF0255, filled: 0xF0268)
+        add("4.circle",                             nil       , "accessories-calculator-symbolic", "looks_4", fluent: 0xF025B, filled: 0xF026E)
+        add("5.circle",                             nil       , "accessories-calculator-symbolic", "looks_5", fluent: 0xF0261, filled: 0xF0274)
+        add("6.circle",                             nil       , "accessories-calculator-symbolic", "looks_6", fluent: 0xF0349, filled: 0xF035C)
+        add("7.circle",                             nil       , "accessories-calculator-symbolic", "filter_7", fluent: 0xF034F, filled: 0xF0362)
+        add("8.circle",                             nil       , "accessories-calculator-symbolic", "filter_8", fluent: 0xF0355, filled: 0xF0368)
+        add("9.circle",                             nil       , "accessories-calculator-symbolic", "filter_9", fluent: 0xF035B, filled: 0xF036E)
+        add("equal",                                nil       , "list-drag-handle-symbolic", "drag_handle", fluent: 0x0EF7F, filled: 0x0EF7F)
+        add("multiply",                             nil       , "accessories-calculator-symbolic", "close", fluent: 0x0F369, filled: 0x0F369)
+        add("divide",                               nil       , "accessories-calculator-symbolic", "calculate", fluent: 0x0F20A, filled: 0x0F20A)
+        add("sum",                                  nil       , "accessories-calculator-symbolic", "functions", fluent: 0x0E7E6, filled: 0x0E7F4)
+        add("function",                             nil       , "accessories-calculator-symbolic", "functions", fluent: 0x0E7E2, filled: 0x0E7F0)
+        add("infinity",                             nil       , "accessories-calculator-symbolic", "all_inclusive", fluent: 0x0EA27, filled: 0x0EA2F)
+        add("plus.forwardslash.minus",              nil       , "accessories-calculator-symbolic", "exposure", fluent: 0x0E00B, filled: 0x0E00B)
+        add("triangle",                             nil       , "media-playback-start-symbolic", "change_history", fluent: 0x0EDA6, filled: 0x0EDA6)
+        add("diamond",                              nil       , "emblem-default-symbolic", "diamond", fluent: 0x0E4BB, filled: 0x0E4C7)
+        add("hexagon",                              nil       , "emblem-default-symbolic", "hexagon", fluent: 0xF02B4, filled: 0xF02C7)
+        add("pentagon",                             nil       , "emblem-default-symbolic", "pentagon", fluent: 0x0E8E8, filled: 0x0E8FA)
+        add("octagon",                              nil       , "process-stop-symbolic", "stop", fluent: 0x0F72A, filled: 0x0F742)
+        add("oval",                                 nil       , "radio-symbolic", "lens", fluent: 0x0E8A2, filled: 0x0E8B0)
+        add("capsule",                              nil       , "radio-symbolic", "medication", fluent: 0x0F6F1, filled: 0x0F6FA)
+        add("rhombus",                              nil       , "emblem-default-symbolic", "diamond", fluent: 0x0EA20, filled: 0x0EA28)
+        add("seal",                                 nil       , "emblem-ok-symbolic", "verified", fluent: 0x0F27E, filled: 0x0F27E)
+        add("checkmark.seal",                       nil       , "emblem-ok-symbolic", "verified", fluent: 0x0E30A, filled: 0x0E31F)
+        add("xmark.seal",                           nil       , "window-close-symbolic", "cancel", fluent: 0x0F36D, filled: 0x0F36D)
+        add("arrow.triangle.branch",                nil       , "network-transmit-symbolic", "call_split", fluent: 0x0E1D9, filled: 0x0E1ED)
+        add("arrow.triangle.merge",                 nil       , "network-receive-symbolic", "call_merge", fluent: 0x0E7F7, filled: 0x0E805)
+        add("arrow.triangle.swap",                  nil       , "object-flip-horizontal-symbolic", "swap_horiz", fluent: 0x0F18D, filled: 0x0F18D)
+        add("arrow.triangle.pull",                  nil       , "view-refresh-symbolic", "compare_arrows", fluent: 0x0E1DB, filled: 0x0E1EF)
+        add("arrow.down.left.video",                nil       , "camera-video-symbolic", "videocam", fluent: 0x0F84C, filled: 0x0F864)
+        add("arrow.up.and.down",                    nil       , "pan-up-symbolic", "height", fluent: 0x0E084, filled: 0x0E084)
+        add("arrow.left.and.right",                 nil       , "pan-start-symbolic", "sync_alt", fluent: 0xF02A1, filled: 0xF02B4)
+        add("rotate.left",                          nil       , "object-rotate-left-symbolic", "rotate_left", fluent: 0x0F187, filled: 0x0F187)
+        add("gobackward",                           nil       , "edit-undo-symbolic", "replay", fluent: 0x0F13F, filled: 0x0F13F)
+        add("goforward",                            nil       , "edit-redo-symbolic", "forward_10", fluent: 0x0F13D, filled: 0x0F13D)
+        add("gobackward.10",                        nil       , "media-seek-backward-symbolic", "replay_10", fluent: 0x0EAFB, filled: 0x0EB04)
+        add("goforward.10",                         nil       , "media-seek-forward-symbolic", "forward_10", fluent: 0x0EB00, filled: 0x0EB09)
+        add("gobackward.30",                        nil       , "media-seek-backward-symbolic", "replay_30", fluent: 0x0F674, filled: 0x0F67E)
+        add("goforward.30",                         nil       , "media-seek-forward-symbolic", "forward_30", fluent: 0x0F3FE, filled: 0x0F3FD)
+        add("pip.enter",                            nil       , "view-restore-symbolic", "picture_in_picture_alt", fluent: 0x0E97D, filled: 0x0E98F)
+        add("pip.exit",                             nil       , "view-fullscreen-symbolic", "picture_in_picture", fluent: 0x0E980, filled: 0x0E992)
+        add("airplayvideo",                         nil       , "video-display-symbolic", "cast", fluent: 0x0F26C, filled: 0x0F26C)
+        add("airplayaudio",                         nil       , "audio-speakers-symbolic", "cast_connected", fluent: 0x0EB42, filled: 0x0EB4B)
+        add("subtitles",                            nil       , "media-view-subtitles-symbolic", "subtitles", fluent: 0x0EBCC, filled: 0x0EBC6)
+        add("music.mic",                            nil       , "audio-input-microphone-symbolic", "mic", fluent: 0x0E7F9, filled: 0x0E807)
+        add("guitars",                              nil       , "audio-x-generic-symbolic", "music_note", fluent: 0x0E851, filled: 0x0E85F)
+        add("pianokeys",                            nil       , "audio-x-generic-symbolic", "piano", fluent: 0x0E854, filled: 0x0E862)
+        add("radio",                                nil       , "audio-x-generic-symbolic", "radio", fluent: 0x0F644, filled: 0x0F64E)
+        add("tuningfork",                           nil       , "audio-x-generic-symbolic", "graphic_eq", fluent: 0x0E851, filled: 0x0E85F)
+        add("paintbrush.pointed",                   nil       , "applications-graphics-symbolic", "brush", fluent: 0x0F592, filled: 0x0F59C)
+        add("scribble",                             nil       , "applications-graphics-symbolic", "gesture", fluent: 0x0E575, filled: 0x0E581)
+        add("lasso",                                nil       , "applications-graphics-symbolic", "gesture", fluent: 0x0E756, filled: 0x0E764)
+        add("selection.pin.in.out",                 nil       , "edit-select-all-symbolic", "select_all", fluent: 0x0F697, filled: 0x0F6A0)
+        add("text.justify",                         nil       , "format-justify-fill-symbolic", "format_align_justify", fluent: 0x0F79D, filled: 0x0F7B5)
+        add("text.word.spacing",                    nil       , "format-text-symbolic", "space_bar", fluent: 0x0ED0C, filled: 0x0ED0D)
+        add("textformat.abc",                       nil       , "format-text-symbolic", "abc", fluent: 0x0F7E4, filled: 0x0F7FC)
+        add("textformat.123",                       nil       , "format-text-symbolic", "pin", fluent: 0x0F57A, filled: 0x0F584)
+        add("character.cursor.ibeam",               nil       , "format-text-symbolic", "text_fields", fluent: 0x0E443, filled: 0x0E44F)
+        add("paragraphsign",                        nil       , "format-text-symbolic", "subject", fluent: 0x0ED42, filled: 0x0ED42)
+        add("list.bullet.indent",                   nil       , "view-list-symbolic", "format_list_bulleted", fluent: 0x0F7AE, filled: 0x0F7C6)
+        add("list.bullet.rectangle",                nil       , "view-list-symbolic", "list_alt", fluent: 0x0F8CB, filled: 0x0F8E3)
+        add("pencil.tip",                           nil       , "document-edit-symbolic", "create", fluent: 0x0E8D7, filled: 0x0E8E9)
+        add("pencil.and.outline",                   nil       , "document-edit-symbolic", "edit", fluent: 0x0F3DD, filled: 0x0F3DC)
+        add("paperclip.badge.ellipsis",             nil       , "mail-attachment-symbolic", "attach_file", fluent: 0x0F1A9, filled: 0x0F1A9)
+        add("folder.badge.gearshape",               nil       , "folder-symbolic", "folder_special", fluent: 0x0F42E, filled: 0x0F432)
+        add("folder.badge.person.crop",             nil       , "folder-remote-symbolic", "folder_shared", fluent: 0x0EECE, filled: 0x0EECE)
+        add("doc.text.magnifyingglass",             nil       , "edit-find-symbolic", "find_in_page", fluent: 0x0F3AE, filled: 0x0F3AE)
+        add("doc.badge.arrow.up",                   nil       , "document-send-symbolic", "upload_file", fluent: 0x0E4E8, filled: 0x0E4F4)
+        add("doc.badge.clock",                      nil       , "document-open-recent-symbolic", "history", fluent: 0x0E548, filled: 0x0E554)
+        add("doc.badge.ellipsis",                   nil       , "text-x-generic-symbolic", "description", fluent: 0x0F378, filled: 0x0F378)
+        add("cylinder",                             nil       , "drive-harddisk-symbolic", "storage", fluent: 0x0E466, filled: 0x0E472)
+        add("cylinder.split.1x2",                   nil       , "drive-harddisk-symbolic", "storage", fluent: 0x0E466, filled: 0x0E472)
+        add("memorychip",                           nil       , "computer-symbolic", "memory", fluent: 0x0E9F3, filled: 0x0E9FB)
+        add("archivebox.circle",                    nil       , "package-x-generic-symbolic", "archive", fluent: 0x0F139, filled: 0x0F139)
+        add("tray.2",                               nil       , "mail-inbox-symbolic", "all_inbox", fluent: 0x0ED9E, filled: 0x0ED9E)
+        add("magazine",                             nil       , "accessories-dictionary-symbolic", "menu_book", fluent: 0x0E178, filled: 0x0E18C)
+        add("text.book.closed",                     nil       , "accessories-dictionary-symbolic", "book", fluent: 0x0F8FD, filled: 0x0E172)
+        add("person.crop.circle.badge.plus",        nil       , "contact-new-symbolic", "person_add", fluent: 0x0F5C2, filled: 0x0F5CC)
+        add("person.crop.circle.badge.minus",       nil       , "list-remove-symbolic", "person_remove", fluent: 0x0E92D, filled: 0x0E93F)
+        add("person.crop.circle.badge.xmark",       nil       , "action-unavailable-symbolic", "person_off", fluent: 0x0F5D4, filled: 0x0F5DE)
+        add("person.crop.square",                   nil       , "avatar-default-symbolic", "account_box", fluent: 0x0F31F, filled: 0x0F31F)
+        add("person.wave.2",                        nil       , "audio-input-microphone-symbolic", "record_voice_over", fluent: 0x0F5DE, filled: 0x0F5E8)
+        add("figure.stand",                         nil       , "preferences-desktop-accessibility-symbolic", "accessibility_new", fluent: 0x0F103, filled: 0x0F103)
+        add("accessibility",                        nil       , "preferences-desktop-accessibility-symbolic", "accessibility", fluent: 0x0F103, filled: 0x0F103)
+        add("hand.point.up",                        nil       , "input-touchpad-symbolic", "touch_app", fluent: 0x0EC8D, filled: 0x0EC8B)
+        add("hand.tap",                             nil       , "input-touchpad-symbolic", "touch_app", fluent: 0x0EC8D, filled: 0x0EC8B)
+        add("hand.wave",                            nil       , "face-smile-symbolic", "waving_hand", fluent: 0x0EF04, filled: 0x0EF04)
+        add("bubble.right",                         nil       , "chat-message-new-symbolic", "chat_bubble_outline", fluent: 0x0F286, filled: 0x0F286)
+        add("ellipsis.bubble",                      nil       , "chat-message-new-symbolic", "sms", fluent: 0x0F286, filled: 0x0F286)
+        add("ellipses.bubble",                      nil       , "chat-message-new-symbolic", "sms", fluent: 0x0F286, filled: 0x0F286)
+        add("arrowtriangle.up",                     "\u{E74A}", "go-up-symbolic", "arrow_drop_up", fluent: 0x0F19B, filled: 0x0F19B)
+        add("arrowtriangle.up.circle",              "\u{E74A}", "go-up-symbolic", "arrow_circle_up", fluent: 0x0F19B, filled: 0x0F19B)
+        add("arrowtriangle.down",                   "\u{E74B}", "go-down-symbolic", "arrow_drop_down", fluent: 0x0F192, filled: 0x0F192)
+        add("arrowtriangle.down.circle",            "\u{E74B}", "go-down-symbolic", "arrow_circle_down", fluent: 0x0F192, filled: 0x0F192)
+        add("arrowtriangle.left",                   "\u{E72B}", "go-previous-symbolic", "arrow_left", fluent: 0x0F194, filled: 0x0F194)
+        add("arrowtriangle.right",                  "\u{E72A}", "go-next-symbolic", "arrow_right", fluent: 0x0F198, filled: 0x0F198)
+        add("quote.bubble",                         nil       , "chat-message-new-symbolic", "comment", fluent: 0x0F286, filled: 0x0F286)
+        add("phone.arrow.up.right",                 nil       , "call-start-symbolic", "call_made", fluent: 0x0E286, filled: 0x0E29A)
+        add("phone.arrow.down.left",                nil       , "call-start-symbolic", "call_received", fluent: 0x0E280, filled: 0x0E294)
+        add("phone.badge.plus",                     nil       , "call-start-symbolic", "add_ic_call", fluent: 0x0E276, filled: 0x0E28A)
+        add("voicemail",                            nil       , "mail-unread-symbolic", "voicemail", fluent: 0x0F863, filled: 0x0F87B)
+        add("teletype",                             nil       , "call-start-symbolic", "tty", fluent: 0x0E270, filled: 0x0E284)
+        add("heart.text.square",                    nil       , "emblem-favorite-symbolic", "monitor_heart", fluent: 0x0E701, filled: 0x0E70E)
+        add("bandage",                              nil       , "help-about-symbolic", "healing", fluent: 0x0F6F1, filled: 0x0F6FA)
+        add("syringe",                              nil       , "help-about-symbolic", "vaccines", fluent: 0x0EBE2, filled: 0x0EBDC)
+        add("lungs",                                nil       , "emoji-body-symbolic", "air", fluent: 0x0F724, filled: 0x0F73C)
+        add("brain",                                nil       , "applications-science-symbolic", "psychology", fluent: 0x0F1EE, filled: 0x0F1EE)
+        add("figure.mind.and.body",                 nil       , "avatar-default-symbolic", "self_improvement", fluent: 0x0F5BD, filled: 0x0F5C7)
+        add("bed.double.fill",                      nil       , "night-light-symbolic", "bed", fluent: 0x0F1D9, filled: 0x0F1D9, preferFilled: true)
+        add("sofa",                                 nil       , "go-home-symbolic", "weekend", fluent: 0x0E426, filled: 0x0E432)
+        add("lamp.desk",                            nil       , "display-brightness-symbolic", "light", fluent: 0x0F4D6, filled: 0x0F4E0)
+        add("fan",                                  nil       , "weather-windy-symbolic", "mode_fan_off", fluent: 0x0F89E, filled: 0x0F8B6)
+        add("thermometer.snowflake",                nil       , "weather-snow-symbolic", "ac_unit", fluent: 0x0F78F, filled: 0x0F7A7)
+        add("thermometer.sun",                      nil       , "weather-clear-symbolic", "thermostat", fluent: 0x0F78F, filled: 0x0F7A7)
+        add("humidity",                             nil       , "weather-showers-symbolic", "water_drop", fluent: 0x0E590, filled: 0x0E59C)
+        add("aqi.medium",                           nil       , "weather-windy-symbolic", "air", fluent: 0x0F871, filled: 0x0F889)
+        add("tree",                                 nil       , "weather-clear-symbolic", "park", fluent: 0x0EDA3, filled: 0x0EDA3)
+        add("mountain.2",                           nil       , "image-x-generic-symbolic", "landscape", fluent: 0xF00E8, filled: 0xF00E7)
+        add("tent",                                 nil       , "go-home-symbolic", "festival", fluent: 0x0ECA4, filled: 0x0ECA2)
+        add("beach.umbrella",                       nil       , "weather-clear-symbolic", "beach_access", fluent: 0x0E149, filled: 0x0E154)
+        add("flashlight.on.circle",                 nil       , "display-brightness-symbolic", "flashlight_on", fluent: 0x0E629, filled: 0x0E636)
+        add("car.2",                                nil       , "car-symbolic", "directions_car", fluent: 0x0F848, filled: 0x0F860)
+        add("airplane.departure",                   nil       , "airplane-mode-symbolic", "flight_takeoff", fluent: 0x0F112, filled: 0x0F112)
+        add("airplane.arrival",                     nil       , "airplane-mode-symbolic", "flight_land", fluent: 0x0E0EE, filled: 0x0E0EE)
+        add("signpost.right",                       nil       , "find-location-symbolic", "signpost", fluent: 0x0F365, filled: 0x0F365)
+        add("mappin.slash",                         nil       , "mark-location-symbolic", "location_off", fluent: 0x0E789, filled: 0x0E797)
+        add("location.north",                       nil       , "find-location-symbolic", "navigation", fluent: 0x0F560, filled: 0x0F56A)
+        add("globe.europe.africa",                  nil       , "preferences-desktop-locale-symbolic", "public", fluent: 0x0F45A, filled: 0x0F45E)
+        add("globe.asia.australia",                 nil       , "preferences-desktop-locale-symbolic", "public", fluent: 0x0F45A, filled: 0x0F45E)
+        add("bag.badge.plus",                       nil       , "emblem-default-symbolic", "shopping_bag", fluent: 0x0F76F, filled: 0x0F787)
+        add("giftcard",                             nil       , "package-x-generic-symbolic", "card_giftcard", fluent: 0x0F4CE, filled: 0x0F4D8)
+        add("wallet.pass",                          nil       , "credit-card-symbolic", "wallet", fluent: 0x0EE2C, filled: 0x0EE2C)
+        add("barcode.viewfinder",                   nil       , "qr-code-symbolic", "qr_code_scanner", fluent: 0x0F1BA, filled: 0x0F1BA)
+        add("viewfinder",                           nil       , "camera-photo-symbolic", "center_focus_strong", fluent: 0x0EA54, filled: 0x0EA5C)
+        add("camera.viewfinder",                    nil       , "camera-photo-symbolic", "photo_camera", fluent: 0x0EA56, filled: 0x0EA5E)
+        add("camera.filters",                       nil       , "applications-graphics-symbolic", "filter_vintage", fluent: 0x0F2F5, filled: 0x0F2F5)
+        add("livephoto",                            nil       , "camera-photo-symbolic", "motion_photos_on", fluent: 0x0F4F0, filled: 0x0F4FA)
+        add("sparkles.tv",                          nil       , "video-display-symbolic", "tv", fluent: 0x0EDC2, filled: 0x0EDC2)
+        add("alarm.waves.left.and.right",           nil       , "alarm-symbolic", "alarm_on", fluent: 0x0F2E1, filled: 0x0F2E1)
+        add("deskclock",                            nil       , "preferences-system-time-symbolic", "schedule", fluent: 0x0F2DD, filled: 0x0F2DD)
+        add("calendar.day.timeline.left",           nil       , "x-office-calendar-symbolic", "view_agenda", fluent: 0x0F213, filled: 0x0F213)
+        add("checklist.checked",                    nil       , "emblem-ok-symbolic", "fact_check", fluent: 0x0EC99, filled: 0x0EC97)
+        add("checkmark.rectangle",                  nil       , "checkbox-checked-symbolic", "check_box", fluent: 0x0F28D, filled: 0x0F28D)
+        add("xmark.rectangle",                      nil       , "window-close-symbolic", "disabled_by_default", fluent: 0x0E4C4, filled: 0x0E4D0)
+        add("exclamationmark.octagon",              nil       , "dialog-error-symbolic", "report", fluent: 0x0F3F1, filled: 0x0F3F0)
+        add("exclamationmark.bubble",               nil       , "dialog-warning-symbolic", "feedback", fluent: 0x0E2F4, filled: 0x0E308)
+        add("questionmark.bubble",                  nil       , "dialog-question-symbolic", "live_help", fluent: 0x0F220, filled: 0x0F220)
+        add("shield.lefthalf.filled",               nil       , "security-high-symbolic", "security", fluent: 0x0F6BE, filled: 0x0F6C7)
+        add("lock.slash",                           nil       , "changes-allow-symbolic", "lock_open", fluent: 0x0E795, filled: 0x0E7A3)
+        add("key.viewfinder",                       nil       , "dialog-password-symbolic", "vpn_key", fluent: 0x0F4B6, filled: 0x0F4C0)
+        add("network.badge.shield.half.filled",     nil       , "security-high-symbolic", "vpn_lock", fluent: 0x0E6BB, filled: 0x0E6C8)
+        add("wifi.router",                          nil       , "network-wireless-symbolic", "router", fluent: 0x0EA3B, filled: 0x0EA43)
+        add("cable.connector",                      nil       , "drive-removable-media-symbolic", "usb", fluent: 0x0EDCF, filled: 0x0EDCF)
+        add("powerplug",                            nil       , "battery-full-charging-symbolic", "power", fluent: 0x0E999, filled: 0x0E9AB)
+        add("bolt.batteryblock",                    nil       , "battery-full-charging-symbolic", "battery_charging_full", fluent: 0x0F1CF, filled: 0x0F1CF)
+        add("gauge.open.with.lines.needle.33percent", nil       , "utilities-system-monitor-symbolic", "speed", fluent: 0x0F4C7, filled: 0x0F4D1)
+        add("apple.terminal",                       nil       , "utilities-terminal-symbolic", "terminal", fluent: 0x0EE6F, filled: 0x0EE6F)
+        add("curlybraces",                          nil       , "text-x-script-symbolic", "data_object", fluent: 0x0E1D5, filled: 0x0E1E9)
+        add("brackets",                             nil       , "text-x-script-symbolic", "data_array", fluent: 0x0F2EF, filled: 0x0F2EF)
+        add("chevron.left.2",                       nil       , "go-first-symbolic", "keyboard_double_arrow_left", fluent: 0x0E32A, filled: 0x0E33F)
+        add("chevron.right.2",                      nil       , "go-last-symbolic", "keyboard_double_arrow_right", fluent: 0x0E32B, filled: 0x0E340)
+        add("chevron.up.2",                         nil       , "go-top-symbolic", "keyboard_double_arrow_up", fluent: 0x0E32D, filled: 0x0E342)
+        add("chevron.down.2",                       nil       , "go-bottom-symbolic", "keyboard_double_arrow_down", fluent: 0x0E329, filled: 0x0E33E)
+        add("arrow.uturn.up",                        nil       , "edit-undo-symbolic", "u_turn_right", fluent: 0x0F021, filled: 0x0F021)
+        add("arrow.uturn.down",                      nil       , "edit-undo-symbolic", "u_turn_left", fluent: 0x0F067, filled: 0x0F067)
+        add("arrow.clockwise.icloud",                nil       , "emblem-synchronizing-symbolic", "cloud_sync", fluent: 0x0E3AE, filled: 0x0E3C3)
+        add("arrow.counterclockwise.icloud",         nil       , "emblem-synchronizing-symbolic", "cloud_sync", fluent: 0x0E3AE, filled: 0x0E3C3)
+        add("return",                                nil       , "insert-text-symbolic", "keyboard_return", fluent: 0x0E0C0, filled: 0x0E0C0)
+        add("escape",                                nil       , "window-close-symbolic", "exit_to_app", fluent: 0x0E4C4, filled: 0x0E4D0)
+        add("control",                               nil       , "input-keyboard-symbolic", "keyboard_control_key", fluent: 0x0F2B6, filled: 0x0F2B6)
+        add("shift",                                 nil       , "go-up-symbolic", "north", fluent: 0x0E751, filled: 0x0E75F)
+        add("capslock",                              nil       , "go-up-symbolic", "keyboard_capslock", fluent: 0x0E753, filled: 0x0E761)
+        add("delete.forward",                        nil       , "edit-clear-symbolic", "backspace", fluent: 0x0F1B1, filled: 0x0F1B1)
+        add("eject",                                 nil       , "media-eject-symbolic", "eject", fluent: 0x0E0BE, filled: 0x0E0BE)
+        add("macwindow.badge.plus",                  nil       , "window-new-symbolic", "add_to_queue", fluent: 0x0F8BD, filled: 0x0F8D5)
+        add("rectangle.split.3x1",                   nil       , "view-column-symbolic", "view_column", fluent: 0xF0496, filled: 0xF04C1)
+        add("rectangle.split.2x2",                   nil       , "view-grid-symbolic", "grid_view", fluent: 0x0F462, filled: 0x0F466)
+        add("rectangle.stack",                       nil       , "view-paged-symbolic", "layers", fluent: 0x0F792, filled: 0x0F7AA)
+        add("rectangle.portrait",                    nil       , "orientation-portrait-left-symbolic", "crop_portrait", fluent: 0xF08FA, filled: 0xF0977)
+        add("rectangle.landscape",                   nil       , "orientation-landscape-symbolic", "crop_landscape", fluent: 0x0EA09, filled: 0x0EA11)
+        add("rectangle.inset.filled.and.person.filled", nil       , "video-display-symbolic", "present_to_all", fluent: 0x0E9C7, filled: 0x0E9CF)
+        add("sidebar.squares.left",                  nil       , "sidebar-show-symbolic", "view_sidebar", fluent: 0x0E8B0, filled: 0x0E8BE)
+        add("sidebar.squares.right",                 nil       , "sidebar-show-right-symbolic", "view_sidebar", fluent: 0x0E8BD, filled: 0x0E8CF)
+        add("aspectratio",                           nil       , "zoom-fit-best-symbolic", "aspect_ratio", fluent: 0x0EA16, filled: 0x0EA1E)
+        add("crop.rotate",                           nil       , "object-rotate-right-symbolic", "crop_rotate", fluent: 0x0F493, filled: 0x0F49A)
+        add("skew",                                  nil       , "applications-graphics-symbolic", "transform", fluent: 0x0F6AD, filled: 0x0F6B6)
+        add("app",                                   nil       , "application-x-executable-symbolic", "apps", fluent: 0x0F133, filled: 0x0F133)
+        add("app.badge",                             nil       , "application-x-executable-symbolic", "apps", fluent: 0x0F136, filled: 0x0F136)
+        add("square.on.square",                      nil       , "edit-copy-symbolic", "content_copy", fluent: 0x0F32B, filled: 0x0F32B)
+        add("circle.grid.3x3",                       nil       , "view-grid-symbolic", "dialpad", fluent: 0x0F35E, filled: 0x0F35E)
+        add("switch.2",                              nil       , "preferences-system-symbolic", "tune", fluent: 0x0ED90, filled: 0x0ED90)
+        add("slider.vertical.3",                     nil       , "preferences-system-symbolic", "tune", fluent: 0x0F587, filled: 0x0F591)
+        add("text.badge.checkmark",                  nil       , "emblem-ok-symbolic", "playlist_add_check", fluent: 0x0F7B9, filled: 0x0F7D1)
+        add("list.star",                             nil       , "starred-symbolic", "star", fluent: 0x0ECE2, filled: 0x0ECE0)
+        add("character.book.closed",                 nil       , "accessories-dictionary-symbolic", "menu_book", fluent: 0x0E175, filled: 0x0E189)
+        add("scribble.variable",                     nil       , "applications-graphics-symbolic", "gesture", fluent: 0x0F4A7, filled: 0x0F4AE)
+        add("swatchpalette",                         nil       , "applications-graphics-symbolic", "palette", fluent: 0x0F2F7, filled: 0x0F2F7)
+        add("doc.append",                            nil       , "document-edit-symbolic", "post_add", fluent: 0x0E4DB, filled: 0x0E4E7)
+        add("externaldrive.badge.plus",              nil       , "drive-harddisk-symbolic", "storage", fluent: 0x0E6E3, filled: 0x0E6F0)
+        add("externaldrive.connected.to.line.below", nil       , "network-server-symbolic", "dns", fluent: 0x0F769, filled: 0x0F781)
+        add("cpu.fill",                              nil       , "computer-symbolic", "memory", fluent: 0x0E4AC, filled: 0x0E4B8)
+        add("tablecells.badge.ellipsis",             nil       , "x-office-spreadsheet-symbolic", "table_view", fluent: 0x0EC4E, filled: 0x0EC48)
+        add("chart.dots.scatter",                    nil       , "utilities-system-monitor-symbolic", "scatter_plot", fluent: 0x0E459, filled: 0x0E465)
+        add("chart.line.downtrend.xyaxis",           nil       , "utilities-system-monitor-symbolic", "trending_down", fluent: 0x0E45D, filled: 0x0E469)
+        add("chart.line.flattrend.xyaxis",           nil       , "utilities-system-monitor-symbolic", "trending_flat", fluent: 0x0E458, filled: 0x0E464)
+        add("waveform.circle",                       nil       , "audio-input-microphone-symbolic", "graphic_eq", fluent: 0x0EB2F, filled: 0x0EB38)
+        add("film.stack",                            nil       , "video-x-generic-symbolic", "movie", fluent: 0x0E82C, filled: 0x0E83A)
+        add("video.bubble",                          nil       , "camera-video-symbolic", "video_chat", fluent: 0x0EDF9, filled: 0x0EDF9)
+        add("play.rectangle",                        nil       , "media-playback-start-symbolic", "smart_display", fluent: 0x0F605, filled: 0x0F60F)
+        add("pause.rectangle",                       nil       , "media-playback-pause-symbolic", "pause_presentation", fluent: 0x0F5A1, filled: 0x0F5AB)
+        add("playpause",                             nil       , "media-playback-start-symbolic", "play_arrow", fluent: 0x0F605, filled: 0x0F60F)
+        add("repeat.1",                              nil       , "media-playlist-repeat-song-symbolic", "repeat_one", fluent: 0x0EF33, filled: 0x0EF33)
+        add("goforward.15",                          nil       , "media-seek-forward-symbolic", "forward_10", fluent: 0x0EB00, filled: 0x0EB09)
+        add("gobackward.15",                         nil       , "media-seek-backward-symbolic", "replay_10", fluent: 0x0EAFB, filled: 0x0EB04)
+        add("music.quarternote.3",                   nil       , "audio-x-generic-symbolic", "music_note", fluent: 0x0E854, filled: 0x0E862)
+        add("headphones.circle",                     nil       , "audio-headphones-symbolic", "headphones", fluent: 0x0E6EE, filled: 0x0E6FB)
+        add("photo.stack",                           nil       , "image-x-generic-symbolic", "photo_library", fluent: 0x0E725, filled: 0x0E732)
+        add("photo.artframe",                        nil       , "image-x-generic-symbolic", "filter_frames", fluent: 0x0F488, filled: 0x0F48F)
+        add("camera.metering.center.weighted",       nil       , "camera-photo-symbolic", "center_focus_weak", fluent: 0x0F254, filled: 0x0F254)
+        add("battery.0",                             nil       , "battery-empty-symbolic", "battery_0_bar", fluent: 0x0F1BB, filled: 0x0F1BB)
+        add("antenna.radiowaves.left.and.right.slash", nil       , "network-wireless-offline-symbolic", "signal_wifi_off", fluent: 0x0EE59, filled: 0x0EE59)
+        add("dot.radiowaves.left.and.right",         nil       , "network-wireless-symbolic", "podcasts", fluent: 0x0F4F0, filled: 0x0F4FA)
+        add("cellularbars",                          nil       , "network-cellular-signal-excellent-symbolic", "signal_cellular_alt", fluent: 0x0F271, filled: 0x0F271)
+        add("simcard",                               nil       , "network-cellular-symbolic", "sim_card", fluent: 0x0F6E3, filled: 0x0F6EC)
+        add("airpods",                               nil       , "audio-headphones-symbolic", "headphones", fluent: 0x0E6EE, filled: 0x0E6FB)
+        add("homepod",                               nil       , "audio-speakers-symbolic", "speaker", fluent: 0x0EB42, filled: 0x0EB4B)
+        add("printer.filled.and.paper",              nil       , "printer-symbolic", "print", fluent: 0x0F62A, filled: 0x0F634)
+        add("keyboard.chevron.compact.down",         nil       , "input-keyboard-symbolic", "keyboard_hide", fluent: 0x0E74B, filled: 0x0E759)
+        add("phone.connection",                      nil       , "call-start-symbolic", "phone_in_talk", fluent: 0x0E278, filled: 0x0E28C)
+        add("envelope.arrow.triangle.branch",        nil       , "mail-forward-symbolic", "forward_to_inbox", fluent: 0x0E7AA, filled: 0x0E7B8)
+        add("paperplane.circle",                     nil       , "mail-send-symbolic", "send", fluent: 0x0F699, filled: 0x0F6A2)
+        add("bubble.left.and.exclamationmark.bubble.right", nil       , "dialog-warning-symbolic", "feedback", fluent: 0x0E2F4, filled: 0x0E308)
+        add("ellipsis.message",                      nil       , "mail-message-new-symbolic", "chat", fluent: 0x0F286, filled: 0x0F286)
+        add("person.text.rectangle",                 nil       , "avatar-default-symbolic", "badge", fluent: 0x0F31F, filled: 0x0F31F)
+        add("person.badge.clock",                    nil       , "avatar-default-symbolic", "manage_accounts", fluent: 0x0E92B, filled: 0x0E93D)
+        add("person.badge.key",                      nil       , "avatar-default-symbolic", "vpn_key", fluent: 0x0E933, filled: 0x0E945)
+        add("person.badge.shield.checkmark",         nil       , "security-high-symbolic", "verified_user", fluent: 0x0F6D9, filled: 0x0F6E2)
+        add("hand.draw",                             nil       , "document-edit-symbolic", "draw", fluent: 0x0E6D7, filled: 0x0E6E4)
+        add("eurosign.circle",                       nil       , "emblem-money-symbolic", "euro", fluent: 0x0F54F, filled: 0x0F559)
+        add("sterlingsign.circle",                   nil       , "emblem-money-symbolic", "currency_pound", fluent: 0x0F54F, filled: 0x0F559)
+        add("yensign.circle",                        nil       , "emblem-money-symbolic", "currency_yen", fluent: 0x0F54F, filled: 0x0F559)
+        add("percent",                               nil       , "accessories-calculator-symbolic", "percent", fluent: 0x0E7E6, filled: 0x0E7F4)
+        add("number.circle",                         nil       , "accessories-calculator-symbolic", "pin", fluent: 0x0E88C, filled: 0x0E89A)
+        add("cart.badge.minus",                      nil       , "emblem-default-symbolic", "remove_shopping_cart", fluent: 0x0E2AC, filled: 0x0E2C0)
+        add("basket",                                nil       , "emblem-default-symbolic", "shopping_basket", fluent: 0x0F76F, filled: 0x0F787)
+        add("shippingbox.and.arrow.backward",        nil       , "package-x-generic-symbolic", "inventory_2", fluent: 0x0E1BD, filled: 0x0E1D1)
+        add("truck.box",                             nil       , "package-x-generic-symbolic", "local_shipping", fluent: 0x0EDEC, filled: 0x0EDEC)
+        add("receipt",                               nil       , "x-office-document-symbolic", "receipt", fluent: 0x0E9FE, filled: 0x0EA06)
+        add("qrcode.viewfinder",                     nil       , "qr-code-symbolic", "qr_code_scanner", fluent: 0x0E9EC, filled: 0x0E9F4)
+        add("location.north.line",                   nil       , "find-location-symbolic", "navigation", fluent: 0xF0065, filled: 0xF0069)
+        add("location.slash",                        nil       , "location-services-disabled-symbolic", "location_off", fluent: 0x0E789, filled: 0x0E797)
+        add("signpost.left",                         nil       , "find-location-symbolic", "signpost", fluent: 0x0F365, filled: 0x0F365)
+        add("ev.charger",                            nil       , "battery-full-charging-symbolic", "ev_station", fluent: 0x0F1CF, filled: 0x0F1CF)
+        add("parkingsign",                           nil       , "find-location-symbolic", "local_parking", fluent: 0x0F002, filled: 0x0F002)
+        add("scooter",                               nil       , "find-location-symbolic", "electric_scooter", fluent: 0x0EDD2, filled: 0x0EDD2)
+        add("sun.min",                               nil       , "weather-clear-symbolic", "wb_sunny", fluent: 0x0EE52, filled: 0x0EE52)
+        add("sun.haze",                              nil       , "weather-fog-symbolic", "filter_drama", fluent: 0x0EE41, filled: 0x0EE41)
+        add("cloud.moon",                            nil       , "weather-few-clouds-night-symbolic", "nights_stay", fluent: 0x0F883, filled: 0x0F89B)
+        add("cloud.heavyrain",                       nil       , "weather-showers-symbolic", "water_drop", fluent: 0x0F889, filled: 0x0F8A1)
+        add("cloud.hail",                            nil       , "weather-snow-symbolic", "ac_unit", fluent: 0x0F877, filled: 0x0F88F)
+        add("cloud.sleet",                           nil       , "weather-snow-symbolic", "ac_unit", fluent: 0x0F88F, filled: 0x0F8A7)
+        add("hare",                                  nil       , "emoji-nature-symbolic", "pets", fluent: 0x0E051, filled: 0x0E051)
+        add("tortoise",                              nil       , "emoji-nature-symbolic", "pets", fluent: 0x0E055, filled: 0x0E055)
+        add("bird",                                  nil       , "emoji-nature-symbolic", "pets", fluent: 0x0F126, filled: 0x0F126)
+        add("fish",                                  nil       , "emblem-default-symbolic", "set_meal", fluent: 0x0EEFF, filled: 0x0EEFF)
+        add("ladybug",                               nil       , "dialog-warning-symbolic", "bug_report", fluent: 0x0E206, filled: 0x0E21A)
+        add("lock.rotation",                         nil       , "object-rotate-right-symbolic", "screen_lock_rotation", fluent: 0x0E963, filled: 0x0E975)
+        add("opticid",                               nil       , "dialog-password-symbolic", "visibility", fluent: 0x0E5F2, filled: 0x0E5FF)
+        add("exclamationmark.shield",                nil       , "security-low-symbolic", "gpp_maybe", fluent: 0x0F6C2, filled: 0x0F6CB)
+        add("bolt.shield",                           nil       , "security-high-symbolic", "security", fluent: 0x0EAC8, filled: 0x0EAD1)
+        add("bookmark.slash",                        nil       , "user-bookmarks-symbolic", "bookmark_remove", fluent: 0x0E198, filled: 0x0E1AC)
+        add("flag.slash",                            nil       , "flag-symbolic", "flag", fluent: 0x0E616, filled: 0x0E623)
+        add("tag.slash",                             nil       , "tag-symbolic", "label_off", fluent: 0x0EC80, filled: 0x0EC7E)
+        add("star.leadinghalf.filled",               nil       , "semi-starred-symbolic", "star_half", fluent: 0x0EBAE, filled: 0x0F723)
+        add("heart.slash",                           nil       , "emblem-favorite-symbolic", "heart_broken", fluent: 0x0E6FD, filled: 0x0E70A)
+        add("bell.and.waves.left.and.right",         nil       , "preferences-system-notifications-symbolic", "notifications_active", fluent: 0x0F11E, filled: 0x0F11E)
+        add("clock.badge.checkmark",                 nil       , "preferences-system-time-symbolic", "schedule", fluent: 0x0F2E1, filled: 0x0F2E1)
+        add("clock.badge.exclamationmark",           nil       , "preferences-system-time-symbolic", "schedule", fluent: 0x0F2E1, filled: 0x0F2E1)
+        add("calendar.badge.exclamationmark",        nil       , "x-office-calendar-symbolic", "event_busy", fluent: 0x0E249, filled: 0x0E25D)
+        add("hand.raised.slash",                     nil       , "action-unavailable-symbolic", "do_not_touch", fluent: 0x0E6DB, filled: 0x0E6E8)
+        add("house.and.flag",                        nil       , "go-home-symbolic", "home", fluent: 0x0F480, filled: 0x0F487)
+        add("backpack",                              nil       , "emblem-default-symbolic", "backpack", fluent: 0x0F8F2, filled: 0x0E142)
+        add("medal",                                 nil       , "starred-symbolic", "military_tech", fluent: 0x0EA2F, filled: 0x0EA37)
+        add("dice",                                  nil       , "applications-games-symbolic", "casino", fluent: 0x0E68A, filled: 0x0E697)
+        add("theatermasks",                          nil       , "applications-multimedia-symbolic", "theater_comedy", fluent: 0x0E82C, filled: 0x0E83A)
+        add("binoculars",                            nil       , "edit-find-symbolic", "search", fluent: 0x0F68F, filled: 0x0F699)
+        add("hourglass.bottomhalf.filled",           nil       , "preferences-system-time-symbolic", "hourglass_bottom", fluent: 0x0EF6D, filled: 0x0EF6D)
+        add("metronome",                             nil       , "preferences-system-time-symbolic", "timer", fluent: 0x0F2DD, filled: 0x0F2DD)
+        add("level",                                 nil       , "applications-engineering-symbolic", "straighten", fluent: 0x0F67C, filled: 0x0F686)
+        add("screwdriver",                           nil       , "preferences-system-symbolic", "build", fluent: 0x0EE87, filled: 0x0EE87)
+        add("wrench.adjustable",                     nil       , "preferences-system-symbolic", "build", fluent: 0x0EE86, filled: 0x0EE86)
+        add("circle.dotted",                         nil       , "media-record-symbolic", "radio_button_unchecked", fluent: 0xF0111, filled: 0xF0110)
+        add("circle.dashed",                         nil       , "media-record-symbolic", "radio_button_unchecked", fluent: 0xF0111, filled: 0xF0110)
+        add("circle.righthalf.filled",               nil       , "display-brightness-symbolic", "contrast", fluent: 0x0F2BD, filled: 0x0F2BD)
+        add("circle.tophalf.filled",                 nil       , "display-brightness-symbolic", "contrast", fluent: 0x0F2BD, filled: 0x0F2BD)
+        add("circle.bottomhalf.filled",              nil       , "display-brightness-symbolic", "contrast", fluent: 0x0F2BD, filled: 0x0F2BD)
+        add("square.dashed",                         nil       , "edit-select-all-symbolic", "select_all", fluent: 0x0F697, filled: 0x0F6A0)
+        add("square.lefthalf.filled",                nil       , "view-dual-symbolic", "vertical_split", fluent: 0x0EB86, filled: 0x0EB8F)
+        add("square.righthalf.filled",               nil       , "view-dual-symbolic", "vertical_split", fluent: 0x0EB75, filled: 0x0EB7E)
+        add("square.split.1x2",                      nil       , "view-dual-symbolic", "horizontal_split", fluent: 0xF04A8, filled: 0xF0509)
+        add("square.split.2x1",                      nil       , "view-dual-symbolic", "vertical_split", fluent: 0xF0499, filled: 0xF04CD)
+        add("square.split.2x2",                      nil       , "view-grid-symbolic", "grid_view", fluent: 0x0F462, filled: 0x0F466)
+        add("gearshape.arrow.triangle.2.circlepath", nil       , "emblem-synchronizing-symbolic", "settings_backup_restore", fluent: 0x0F6A9, filled: 0x0F6B2)
+        add("network.slash",                         nil       , "network-offline-symbolic", "wifi_off", fluent: 0x0E6B9, filled: 0x0E6C6)
+        add("wifi.exclamationmark",                  nil       , "network-wireless-acquiring-symbolic", "wifi_tethering_error", fluent: 0x0EE5C, filled: 0x0EE5C)
+        add("bolt.horizontal",                       nil       , "battery-full-charging-symbolic", "bolt", fluent: 0x0E618, filled: 0x0E625)
+        add("bolt.horizontal.circle",                nil       , "battery-full-charging-symbolic", "bolt", fluent: 0x0E618, filled: 0x0E625)
+        add("bolt.car",                              nil       , "battery-full-charging-symbolic", "electric_car", fluent: 0x0EDE0, filled: 0x0EDE0)
+        add("power.circle",                          nil       , "system-shutdown-symbolic", "power_settings_new", fluent: 0x0F60E, filled: 0x0F618)
+        add("sleep",                                 nil       , "weather-clear-night-symbolic", "bedtime", fluent: 0x0EB0C, filled: 0x0EB15)
+        add("zzz",                                   nil       , "weather-clear-night-symbolic", "bedtime", fluent: 0x0EB0C, filled: 0x0EB15)
+        add("moon.zzz",                              nil       , "weather-clear-night-symbolic", "nights_stay", fluent: 0x0F87D, filled: 0x0F895)
+        add("externaldrive.fill.badge.checkmark",    nil       , "drive-harddisk-symbolic", "storage", fluent: 0x0E6E3, filled: 0x0E6F0)
+        add("camera.macro",                          nil       , "camera-photo-symbolic", "macro_off", fluent: 0x0F254, filled: 0x0F254)
+        add("camera.on.rectangle",                   nil       , "camera-photo-symbolic", "photo_camera", fluent: 0x0F254, filled: 0x0F254)
+        add("camera.shutter.button",                 nil       , "camera-photo-symbolic", "camera", fluent: 0x0F254, filled: 0x0F254)
+        add("photo.on.rectangle.angled",             nil       , "image-x-generic-symbolic", "photo_library", fluent: 0x0E725, filled: 0x0E732)
+        add("photo.tv",                              nil       , "video-display-symbolic", "tv", fluent: 0x0EDC2, filled: 0x0EDC2)
+        add("film.circle",                           nil       , "video-x-generic-symbolic", "movie", fluent: 0x0E82C, filled: 0x0E83A)
+        add("tv.circle",                             nil       , "video-display-symbolic", "tv", fluent: 0x0EDC2, filled: 0x0EDC2)
+        add("play.square",                           nil       , "media-playback-start-symbolic", "smart_display", fluent: 0x0F605, filled: 0x0F60F)
+        add("pause.square",                          nil       , "media-playback-pause-symbolic", "pause_circle", fluent: 0x0F5A1, filled: 0x0F5AB)
+        add("stop.square",                           nil       , "media-playback-stop-symbolic", "stop_circle", fluent: 0x0F72A, filled: 0x0F742)
+        add("backward.frame",                        nil       , "media-seek-backward-symbolic", "skip_previous", fluent: 0xF02DE, filled: 0xF02F1)
+        add("forward.frame",                         nil       , "media-seek-forward-symbolic", "skip_next", fluent: 0xF02DC, filled: 0xF02EF)
+        add("speaker.wave.3",                        nil       , "audio-volume-high-symbolic", "volume_up", fluent: 0x0EB42, filled: 0x0EB4B)
+        add("mic.circle",                            nil       , "audio-input-microphone-symbolic", "mic", fluent: 0x0E7F9, filled: 0x0E807)
+        add("waveform.slash",                        nil       , "audio-volume-muted-symbolic", "graphic_eq", fluent: 0x0E7FE, filled: 0x0E80C)
+        add("person.2.circle",                       nil       , "system-users-symbolic", "groups", fluent: 0x0F5B0, filled: 0x0F5BA)
+        add("person.2.slash",                        nil       , "system-users-symbolic", "group_off", fluent: 0x0F5B4, filled: 0x0F5BE)
+        add("person.3.sequence",                     nil       , "system-users-symbolic", "groups", fluent: 0x0F5B8, filled: 0x0F5C2)
+        add("person.crop.circle.badge.exclamationmark", nil       , "dialog-warning-symbolic", "person", fluent: 0xF040C, filled: 0xF041F)
+        add("person.crop.circle.badge.questionmark", nil       , "dialog-question-symbolic", "person_search", fluent: 0x0F5D6, filled: 0x0F5E0)
+        add("shared.with.you",                       nil       , "folder-publicshare-symbolic", "people", fluent: 0x0F5B8, filled: 0x0F5C2)
+        add("rectangle.stack.person.crop",           nil       , "system-users-symbolic", "recent_actors", fluent: 0x0E40D, filled: 0x0E419)
+        add("envelope.circle",                       nil       , "mail-unread-symbolic", "mail", fluent: 0x0F506, filled: 0x0F510)
+        add("envelope.open.badge.clock",             nil       , "mail-read-symbolic", "schedule_send", fluent: 0x0F510, filled: 0x0F51A)
+        add("paperclip.circle",                      nil       , "mail-attachment-symbolic", "attach_file", fluent: 0x0F1A9, filled: 0x0F1A9)
+        add("phone.circle",                          nil       , "call-start-symbolic", "call", fluent: 0x0E270, filled: 0x0E284)
+        add("phone.down.circle",                     nil       , "call-stop-symbolic", "call_end", fluent: 0x0F247, filled: 0x0F247)
+        add("video.circle",                          nil       , "camera-video-symbolic", "videocam", fluent: 0x0F84C, filled: 0x0F864)
+        add("video.slash.circle",                    nil       , "camera-disabled-symbolic", "videocam_off", fluent: 0x0F851, filled: 0x0F869)
+        add("message.badge",                         nil       , "mail-message-new-symbolic", "mark_chat_unread", fluent: 0x0E2EB, filled: 0x0E2FF)
+        add("doc.plaintext",                         nil       , "text-x-generic-symbolic", "article", fluent: 0x0E557, filled: 0x0E563)
+        add("doc.text.image",                        nil       , "x-office-document-symbolic", "article", fluent: 0xF0176, filled: 0xF0176)
+        add("doc.questionmark",                      nil       , "dialog-question-symbolic", "find_in_page", fluent: 0x0E531, filled: 0x0E53D)
+        add("doc.viewfinder",                        nil       , "scanner-symbolic", "document_scanner", fluent: 0x0F3AE, filled: 0x0F3AE)
+        add("folder.circle",                         nil       , "folder-symbolic", "folder", fluent: 0x0F418, filled: 0x0F41C)
+        add("folder.badge.questionmark",             nil       , "folder-symbolic", "folder", fluent: 0x0F418, filled: 0x0F41C)
+        add("book.circle",                           nil       , "accessories-dictionary-symbolic", "menu_book", fluent: 0x0F8FD, filled: 0x0E172)
+        add("book.pages",                            nil       , "accessories-dictionary-symbolic", "auto_stories", fluent: 0x0E178, filled: 0x0E18C)
+        add("books.vertical.circle",                 nil       , "accessories-dictionary-symbolic", "library_books", fluent: 0x0E762, filled: 0x0E770)
+        add("bookmark.circle",                       nil       , "user-bookmarks-symbolic", "bookmark", fluent: 0x0F1F5, filled: 0x0F1F5)
+        add("newspaper.circle",                      nil       , "x-office-document-symbolic", "newspaper", fluent: 0x0F565, filled: 0x0F56F)
+        add("note",                                  nil       , "text-x-generic-symbolic", "sticky_note_2", fluent: 0x0F56B, filled: 0x0F575)
+        add("note.text.badge.plus",                  nil       , "document-new-symbolic", "note_add", fluent: 0x0F56E, filled: 0x0F578)
+        add("list.bullet.clipboard",                 nil       , "edit-paste-symbolic", "assignment", fluent: 0x0E348, filled: 0x0E35D)
+        add("clipboard",                             nil       , "edit-paste-symbolic", "content_paste", fluent: 0x0F2C9, filled: 0x0F2C9)
+        add("calendar.badge.minus",                  nil       , "x-office-calendar-symbolic", "event_busy", fluent: 0x0F219, filled: 0x0F219)
+        add("clock.arrow.2.circlepath",              nil       , "emblem-synchronizing-symbolic", "update", fluent: 0x0F190, filled: 0x0F190)
+        add("heart.circle",                          nil       , "emblem-favorite-symbolic", "favorite", fluent: 0x0E6FF, filled: 0x0E70C)
+        add("bolt.heart",                            nil       , "emblem-favorite-symbolic", "monitor_heart", fluent: 0x0E701, filled: 0x0E70E)
+        add("eye.circle",                            nil       , "view-reveal-symbolic", "visibility", fluent: 0x0E5F2, filled: 0x0E5FF)
+        add("brain.head.profile",                    nil       , "emblem-default-symbolic", "psychology", fluent: 0x0F1EE, filled: 0x0F1EE)
+        add("figure.wave",                           nil       , "avatar-default-symbolic", "waving_hand", fluent: 0x0F5D2, filled: 0x0F5DC)
+        add("dumbbell",                              nil       , "emblem-default-symbolic", "fitness_center", fluent: 0x0E5AF, filled: 0x0E5BC)
+        add("sportscourt",                           nil       , "applications-games-symbolic", "sports", fluent: 0x0EB66, filled: 0x0EB6F)
+        add("soccerball",                            nil       , "applications-games-symbolic", "sports_soccer", fluent: 0x0EB71, filled: 0x0EB7A)
+        add("basketball",                            nil       , "applications-games-symbolic", "sports_basketball", fluent: 0x0EB6C, filled: 0x0EB75)
+        add("baseball",                              nil       , "applications-games-symbolic", "sports_baseball", fluent: 0x0EB6A, filled: 0x0EB73)
+        add("football",                              nil       , "applications-games-symbolic", "sports_football", fluent: 0x0EB68, filled: 0x0EB71)
+        add("tennisball",                            nil       , "applications-games-symbolic", "sports_tennis", fluent: 0x0EB71, filled: 0x0EB7A)
+        add("leaf.circle",                           nil       , "emoji-nature-symbolic", "eco", fluent: 0x0F4D1, filled: 0x0F4DB)
+        add("drop.circle",                           nil       , "weather-showers-symbolic", "water_drop", fluent: 0x0E590, filled: 0x0E59C)
+        add("carrot",                                nil       , "emblem-default-symbolic", "restaurant", fluent: 0x0EEFD, filled: 0x0EEFD)
+        add("wineglass",                             nil       , "emblem-default-symbolic", "wine_bar", fluent: 0x0E58B, filled: 0x0E597)
+        add("mug",                                   nil       , "emblem-default-symbolic", "local_cafe", fluent: 0x0F3C4, filled: 0x0F3C4)
+        add("house.circle",                          nil       , "go-home-symbolic", "home", fluent: 0x0F480, filled: 0x0F487)
+        add("door.left.hand.open",                   nil       , "application-exit-symbolic", "meeting_room", fluent: 0x0E562, filled: 0x0E56E)
+        add("door.left.hand.closed",                 nil       , "application-exit-symbolic", "door_front", fluent: 0x0E562, filled: 0x0E56E)
+        add("lightbulb.circle",                      nil       , "display-brightness-symbolic", "lightbulb", fluent: 0x0F4D6, filled: 0x0F4E0)
+        add("lightbulb.slash",                       nil       , "display-brightness-symbolic", "lightbulb", fluent: 0x0F4D6, filled: 0x0F4E0)
+        add("bathtub",                               nil       , "go-home-symbolic", "bathtub", fluent: 0x0F04D, filled: 0x0F04D)
+        add("shield.checkered",                      nil       , "security-high-symbolic", "shield", fluent: 0x0F6BE, filled: 0x0F6C7)
+        add("xmark.shield",                          nil       , "security-low-symbolic", "gpp_bad", fluent: 0x0F6C0, filled: 0x0F6C9)
+        add("info.bubble",                           nil       , "dialog-information-symbolic", "info", fluent: 0x0F4A3, filled: 0x0F4AA)
+        add("questionmark.app",                      nil       , "dialog-question-symbolic", "help_center", fluent: 0x0F63D, filled: 0x0F647)
+        add("plus.app",                              nil       , "list-add-symbolic", "add_box", fluent: 0x0E007, filled: 0x0E007)
+        add("multiply.circle",                       nil       , "window-close-symbolic", "cancel", fluent: 0x0F36D, filled: 0x0F36D)
+        add("divide.circle",                         nil       , "accessories-calculator-symbolic", "calculate", fluent: 0x0E7E6, filled: 0x0E7F4)
+        add("equal.circle",                          nil       , "accessories-calculator-symbolic", "drag_handle", fluent: 0x0E5E1, filled: 0x0E5EE)
+        add("a.circle",                              nil       , "accessories-character-map-symbolic", "text_fields", fluent: 0x0F7E4, filled: 0x0F7FC)
+        add("b.circle",                              nil       , "accessories-character-map-symbolic", "format_bold", fluent: 0x0F7A4, filled: 0x0F7BC)
+        add("i.circle",                              nil       , "accessories-character-map-symbolic", "format_italic", fluent: 0x0F7F4, filled: 0x0F80C)
+        add("u.circle",                              nil       , "accessories-character-map-symbolic", "format_underlined", fluent: 0x0F80A, filled: 0x0F823)
+        add("text.cursor",                           nil       , "insert-text-symbolic", "text_fields", fluent: 0x0E448, filled: 0x0E454)
+        add("text.insert",                           nil       , "insert-text-symbolic", "post_add", fluent: 0x0EF80, filled: 0x0EF80)
+        add("text.append",                           nil       , "insert-text-symbolic", "post_add", fluent: 0x0EF80, filled: 0x0EF80)
+        add("text.redaction",                        nil       , "view-conceal-symbolic", "visibility_off", fluent: 0x0E5F5, filled: 0x0E602)
+        add("line.3.horizontal.circle",              nil       , "open-menu-symbolic", "menu", fluent: 0x0F560, filled: 0x0F56A)
+        add("ellipsis.vertical.bubble",              nil       , "mail-message-new-symbolic", "more_vert", fluent: 0x0F286, filled: 0x0F286)
+        add("arrow.up.arrow.down.circle",            nil       , "view-sort-ascending-symbolic", "swap_vert", fluent: 0x0F18A, filled: 0x0F18A)
+        add("arrow.left.arrow.right.circle",         nil       , "object-flip-horizontal-symbolic", "swap_horiz", fluent: 0x0F18D, filled: 0x0F18D)
+        add("arrow.left.to.line",                    nil       , "go-first-symbolic", "first_page", fluent: 0x0F16C, filled: 0x0F16C)
+        add("arrow.right.to.line",                   nil       , "go-last-symbolic", "last_page", fluent: 0x0F16A, filled: 0x0F16A)
+        add("arrow.up.forward.square",               nil       , "window-new-symbolic", "open_in_new", fluent: 0x0F582, filled: 0x0F58C)
+        add("arrow.up.right.video",                  nil       , "camera-video-symbolic", "videocam", fluent: 0x0F84C, filled: 0x0F864)
+        add("arrow.triangle.2.circlepath.camera",    nil       , "camera-photo-symbolic", "flip_camera_android", fluent: 0x0E2A2, filled: 0x0E2B6)
+        add("arrow.triangle.2.circlepath.circle",    nil       , "emblem-synchronizing-symbolic", "sync", fluent: 0x0F193, filled: 0x0F193)
+        add("checkmark.bubble",                      nil       , "emblem-ok-symbolic", "mark_chat_read", fluent: 0xF0C0F, filled: 0xF0C8C)
+        add("checkmark.diamond",                     nil       , "emblem-ok-symbolic", "verified", fluent: 0x0F298, filled: 0x0F298)
+        add("xmark.diamond",                         nil       , "dialog-error-symbolic", "cancel", fluent: 0x0F36D, filled: 0x0F36D)
+        add("exclamationmark.circle.fill",           nil       , "dialog-warning-symbolic", "error", fluent: 0x0F3F1, filled: 0x0F3F0)
+        add("questionmark.diamond",                  nil       , "dialog-question-symbolic", "help", fluent: 0x0F63D, filled: 0x0F647)
+        add("plus.diamond",                          nil       , "list-add-symbolic", "add_circle", fluent: 0x0F10C, filled: 0x0F10C)
+        add("minus.diamond",                         nil       , "list-remove-symbolic", "remove_circle", fluent: 0x0F7B0, filled: 0x0F7C8)
+        add("plus.square.on.square",                 nil       , "edit-copy-symbolic", "library_add", fluent: 0x0E41F, filled: 0x0E42B)
+        add("plus.rectangle.on.folder",              nil       , "folder-new-symbolic", "create_new_folder", fluent: 0x0F41C, filled: 0x0F420)
+        add("trash.slash",                           nil       , "user-trash-symbolic", "delete_forever", fluent: 0x0F352, filled: 0x0F352)
+        add("trash.circle",                          nil       , "user-trash-symbolic", "delete", fluent: 0x0F34C, filled: 0x0F34C)
+        add("pencil.circle",                         nil       , "document-edit-symbolic", "edit", fluent: 0x0F3DD, filled: 0x0F3DC)
+        add("pencil.slash",                          nil       , "document-edit-symbolic", "edit_off", fluent: 0x0E5B7, filled: 0x0E5C4)
+        add("pencil.tip.crop.circle",                nil       , "document-edit-symbolic", "edit", fluent: 0x0E8D7, filled: 0x0E8E9)
+        add("scissors.badge.ellipsis",               nil       , "edit-cut-symbolic", "content_cut", fluent: 0x0F33A, filled: 0x0F33A)
+        add("paperplane.fill",                       nil       , "mail-send-symbolic", "send", fluent: 0x0F699, filled: 0x0F6A2)
+        add("sparkle.magnifyingglass",               nil       , "edit-find-symbolic", "manage_search", fluent: 0xF0636, filled: 0xF06B2)
+        add("location.magnifyingglass",              nil       , "find-location-symbolic", "location_searching", fluent: 0x0F4F8, filled: 0x0F502)
+        add("globe.badge.chevron.backward",          nil       , "preferences-system-network-symbolic", "public", fluent: 0x0F45A, filled: 0x0F45E)
+        add("icloud.circle",                         nil       , "weather-overcast-symbolic", "cloud", fluent: 0x0F2E4, filled: 0x0F2E4)
+        add("icloud.slash",                          nil       , "network-offline-symbolic", "cloud_off", fluent: 0x0E3A8, filled: 0x0E3BD)
+        add("checkmark.icloud",                      nil       , "emblem-ok-symbolic", "cloud_done", fluent: 0x0E399, filled: 0x0E3AE)
+        add("xmark.icloud",                          nil       , "dialog-error-symbolic", "cloud_off", fluent: 0x0E39F, filled: 0x0E3B4)
+        add("lock.icloud",                           nil       , "security-high-symbolic", "cloud", fluent: 0x0E399, filled: 0x0E3AE)
+        add("key.icloud",                            nil       , "dialog-password-symbolic", "vpn_key", fluent: 0x0F4B6, filled: 0x0F4C0)
+        add("person.icloud",                         nil       , "avatar-default-symbolic", "cloud", fluent: 0x0F2E4, filled: 0x0F2E4)
+        add("bolt.icloud",                           nil       , "battery-full-charging-symbolic", "cloud_sync", fluent: 0x0E3AE, filled: 0x0E3C3)
+        add("exclamationmark.icloud",                nil       , "dialog-warning-symbolic", "cloud_off", fluent: 0x0EFDB, filled: 0x0EFDB)
+        add("display.2",                             nil       , "video-display-symbolic", "desktop_windows", fluent: 0x0F359, filled: 0x0F359)
+        add("display.trianglebadge.exclamationmark", nil       , "video-display-symbolic", "desktop_access_disabled", fluent: 0x0F359, filled: 0x0F359)
+        add("laptopcomputer.and.iphone",             nil       , "computer-symbolic", "devices", fluent: 0x0F5EA, filled: 0x0F5F4)
+        add("ipad.and.iphone",                       nil       , "computer-symbolic", "devices", fluent: 0x0F5F4, filled: 0x0F5FE)
+        add("iphone.gen3",                           nil       , "phone-symbolic", "smartphone", fluent: 0x0F5E0, filled: 0x0F5EA)
+        add("iphone.slash",                          nil       , "phone-symbolic", "phonelink_erase", fluent: 0x0E95A, filled: 0x0E96C)
+        add("macbook",                               nil       , "computer-symbolic", "laptop", fluent: 0x0F4C3, filled: 0x0F4CD)
+        add("macstudio",                             nil       , "computer-symbolic", "desktop_mac", fluent: 0x0F359, filled: 0x0F359)
+        add("macpro.gen3",                           nil       , "computer-symbolic", "desktop_windows", fluent: 0x0F359, filled: 0x0F359)
+        add("homepodmini",                           nil       , "audio-speakers-symbolic", "speaker", fluent: 0x0EB42, filled: 0x0EB4B)
+        add("appletv",                               nil       , "video-display-symbolic", "tv", fluent: 0x0EDC2, filled: 0x0EDC2)
+        add("visionpro",                             nil       , "video-display-symbolic", "view_in_ar", fluent: 0x0E6AA, filled: 0x0E6B7)
         // Compound names whose base alone reads as a different icon (circle.hexagongrid is not
         // a circle) or that have no base entry at all.
-        entry("arrow.up.forward",                           nil       , "go-jump-symbolic", "open_in_new", fluent: 0x0F582, filled: 0x0F58C),
-        entry("character.textbox",                          nil       , "insert-text-symbolic", "abc", fluent: 0x0F80F, filled: 0x0F828),
-        entry("circle.grid.2x2",                            nil       , "view-grid-symbolic", "grid_view", fluent: 0x0E6C4, filled: 0x0E6D1),
-        entry("circle.hexagongrid",                         nil       , "view-grid-symbolic", "hexagon", fluent: 0xF02B6, filled: 0xF02C9),
-        entry("doc.text.below.ecg",                         nil       , "x-office-document-symbolic", "assessment", fluent: 0x0E50A, filled: 0x0E516),
-        entry("iphone.and.arrow.forward",                   nil       , "phone-symbolic", "devices", fluent: 0x0E956, filled: 0x0E968),
-        entry("photo.badge.exclamationmark",                nil       , "image-missing-symbolic", "broken_image", fluent: 0x0E72C, filled: 0x0E739),
-        entry("plus.rectangle",                             "\u{E710}", "list-add-symbolic", "add_box", fluent: 0x0E007, filled: 0x0E007),
-        entry("plus.circle",                                "\u{E710}", "list-add-symbolic", "add_circle", fluent: 0x0F10C, filled: 0x0F10C),
-        entry("minus.circle",                               "\u{E738}", "list-remove-symbolic", "remove_circle", fluent: 0x0F7B0, filled: 0x0F7C8),
-        entry("safari",                                     nil       , "web-browser-symbolic", "public", fluent: 0x0F310, filled: 0x0F310),
-        entry("square.grid.3x2",                            nil       , "view-grid-symbolic", "dashboard", fluent: 0x0F462, filled: 0x0F466),
-        entry("xmark.octagon",                              "\u{EA39}", "dialog-error-symbolic", "dangerous", fluent: 0x0F36D, filled: 0x0F36D),
-        entry("rectangle.stack.badge.plus",                 nil       , "view-paged-symbolic", "library_add", fluent: 0xF0144, filled: 0xF0143),
-        entry("gauge",                                 "\u{EC4A}", "power-profile-performance-symbolic", "speed", fluent: 0x0F4C7, filled: 0x0F4D1),
-        entry("gauge.with.needle",                     "\u{EC4A}", "power-profile-performance-symbolic", "speed", fluent: 0x0F4C7, filled: 0x0F4D1),
-        entry("list.dash.header.rectangle",            "\u{E8FD}", "view-list-symbolic", "list_alt", fluent: 0x0ECD9, filled: 0x0ECD7),
-        entry("apps.iphone",                           "\u{E8EA}", "view-app-grid-symbolic", "apps", fluent: 0x0F5E0, filled: 0x0F5EA),
-        entry("checkerboard.rectangle",                "\u{F0E2}", "view-grid-symbolic", "grid_on", fluent: 0x0EC09, filled: 0x0EC03),
-        entry("chessboard",                            "\u{F0E2}", "view-grid-symbolic", "grid_on", fluent: 0x0F462, filled: 0x0F466),
-        entry("chevron.backward",                      "\u{E76B}", "go-previous-symbolic", "chevron_left", fluent: 0x0F2AA, filled: 0x0F2AA),
-        entry("chevron.forward",                       "\u{E76C}", "go-next-symbolic", "chevron_right", fluent: 0x0F2B0, filled: 0x0F2B0),
-        entry("forward",                               "\u{E893}", "media-seek-forward-symbolic", "fast_forward", fluent: 0x0F3FE, filled: 0x0F3FD),
-        entry("backward",                              "\u{E892}", "media-seek-backward-symbolic", "fast_rewind", fluent: 0x0F628, filled: 0x0F632),
-        entry("arrow.turn.down.right",                 nil       , "mail-forward-symbolic", "subdirectory_arrow_right", fluent: 0x0F00E, filled: 0x0F00E),
-        entry("arrow.turn.down.left",                  nil       , "mail-reply-sender-symbolic", "subdirectory_arrow_left", fluent: 0x0F177, filled: 0x0F177),
-        entry("battery.100percent",                    "\u{E83F}", "battery-full-symbolic", "battery_full", fluent: 0x0E143, filled: 0x0E14E),
-        entry("dial.medium",                           "\u{E9E9}", "power-profile-performance-symbolic", "tune", fluent: 0x0F4C7, filled: 0x0F4D1),
-        entry("speedometer",                           "\u{EC4A}", "power-profile-performance-symbolic", "speed", fluent: 0x0ED9B, filled: 0x0ED9B),
-        entry("target",                                "\u{E707}", "mark-location-symbolic", "track_changes", fluent: 0x0F781, filled: 0x0F799),
-        entry("text.bubble",                           "\u{E8BD}", "chat-message-new-symbolic", "chat_bubble_outline", fluent: 0xF06F0, filled: 0xF076D),
-        entry("text.bubble.fill",                      "\u{E8BD}", "chat-message-new-symbolic", "chat_bubble", fluent: 0xF06F0, filled: 0xF076D, preferFilled: true),
-        entry("party.popper",                          "\u{F4A5}", "emoji-activities-symbolic", "celebration", fluent: 0xF0189, filled: 0xF0189),
-        entry("figure.fencing",                        "\u{E7FC}", "applications-games-symbolic", "sports", fluent: 0x0EEDC, filled: 0x0EEDC),
-        entry("point.topleft.down.to.point.bottomright.curvepath", "\u{E9D2}", "view-wrapped-symbolic", "timeline", fluent: 0x0E637, filled: 0x0E644),
-        entry("questionmark.square.dashed",            "\u{E9CE}", "dialog-question-symbolic", "help_outline", fluent: 0x0F63D, filled: 0x0F647),
-        entry("exclamationmark.arrow.triangle.2.circlepath", "\u{E7BA}", "dialog-warning-symbolic", "sync_problem", fluent: 0x0E113, filled: 0x0E113),
-        entry("questionmark.square",                                  nil       , "dialog-question-symbolic", "help_center", fluent: 0x0F638, filled: 0x0F642),
-    ], uniquingKeysWith: { first, _ in first }) // branches often add the same symbol; never trap
+        add("arrow.up.forward",                           nil       , "go-jump-symbolic", "open_in_new", fluent: 0x0F582, filled: 0x0F58C)
+        add("character.textbox",                          nil       , "insert-text-symbolic", "abc", fluent: 0x0F80F, filled: 0x0F828)
+        add("circle.grid.2x2",                            nil       , "view-grid-symbolic", "grid_view", fluent: 0x0E6C4, filled: 0x0E6D1)
+        add("circle.hexagongrid",                         nil       , "view-grid-symbolic", "hexagon", fluent: 0xF02B6, filled: 0xF02C9)
+        add("doc.text.below.ecg",                         nil       , "x-office-document-symbolic", "assessment", fluent: 0x0E50A, filled: 0x0E516)
+        add("iphone.and.arrow.forward",                   nil       , "phone-symbolic", "devices", fluent: 0x0E956, filled: 0x0E968)
+        add("photo.badge.exclamationmark",                nil       , "image-missing-symbolic", "broken_image", fluent: 0x0E72C, filled: 0x0E739)
+        add("plus.rectangle",                             "\u{E710}", "list-add-symbolic", "add_box", fluent: 0x0E007, filled: 0x0E007)
+        add("plus.circle",                                "\u{E710}", "list-add-symbolic", "add_circle", fluent: 0x0F10C, filled: 0x0F10C)
+        add("minus.circle",                               "\u{E738}", "list-remove-symbolic", "remove_circle", fluent: 0x0F7B0, filled: 0x0F7C8)
+        add("safari",                                     nil       , "web-browser-symbolic", "public", fluent: 0x0F310, filled: 0x0F310)
+        add("square.grid.3x2",                            nil       , "view-grid-symbolic", "dashboard", fluent: 0x0F462, filled: 0x0F466)
+        add("xmark.octagon",                              "\u{EA39}", "dialog-error-symbolic", "dangerous", fluent: 0x0F36D, filled: 0x0F36D)
+        add("rectangle.stack.badge.plus",                 nil       , "view-paged-symbolic", "library_add", fluent: 0xF0144, filled: 0xF0143)
+        add("gauge",                                 "\u{EC4A}", "power-profile-performance-symbolic", "speed", fluent: 0x0F4C7, filled: 0x0F4D1)
+        add("gauge.with.needle",                     "\u{EC4A}", "power-profile-performance-symbolic", "speed", fluent: 0x0F4C7, filled: 0x0F4D1)
+        add("list.dash.header.rectangle",            "\u{E8FD}", "view-list-symbolic", "list_alt", fluent: 0x0ECD9, filled: 0x0ECD7)
+        add("apps.iphone",                           "\u{E8EA}", "view-app-grid-symbolic", "apps", fluent: 0x0F5E0, filled: 0x0F5EA)
+        add("checkerboard.rectangle",                "\u{F0E2}", "view-grid-symbolic", "grid_on", fluent: 0x0EC09, filled: 0x0EC03)
+        add("chessboard",                            "\u{F0E2}", "view-grid-symbolic", "grid_on", fluent: 0x0F462, filled: 0x0F466)
+        add("chevron.backward",                      "\u{E76B}", "go-previous-symbolic", "chevron_left", fluent: 0x0F2AA, filled: 0x0F2AA)
+        add("chevron.forward",                       "\u{E76C}", "go-next-symbolic", "chevron_right", fluent: 0x0F2B0, filled: 0x0F2B0)
+        add("forward",                               "\u{E893}", "media-seek-forward-symbolic", "fast_forward", fluent: 0x0F3FE, filled: 0x0F3FD)
+        add("backward",                              "\u{E892}", "media-seek-backward-symbolic", "fast_rewind", fluent: 0x0F628, filled: 0x0F632)
+        add("arrow.turn.down.right",                 nil       , "mail-forward-symbolic", "subdirectory_arrow_right", fluent: 0x0F00E, filled: 0x0F00E)
+        add("arrow.turn.down.left",                  nil       , "mail-reply-sender-symbolic", "subdirectory_arrow_left", fluent: 0x0F177, filled: 0x0F177)
+        add("battery.100percent",                    "\u{E83F}", "battery-full-symbolic", "battery_full", fluent: 0x0E143, filled: 0x0E14E)
+        add("dial.medium",                           "\u{E9E9}", "power-profile-performance-symbolic", "tune", fluent: 0x0F4C7, filled: 0x0F4D1)
+        add("speedometer",                           "\u{EC4A}", "power-profile-performance-symbolic", "speed", fluent: 0x0ED9B, filled: 0x0ED9B)
+        add("target",                                "\u{E707}", "mark-location-symbolic", "track_changes", fluent: 0x0F781, filled: 0x0F799)
+        add("text.bubble",                           "\u{E8BD}", "chat-message-new-symbolic", "chat_bubble_outline", fluent: 0xF06F0, filled: 0xF076D)
+        add("text.bubble.fill",                      "\u{E8BD}", "chat-message-new-symbolic", "chat_bubble", fluent: 0xF06F0, filled: 0xF076D, preferFilled: true)
+        add("party.popper",                          "\u{F4A5}", "emoji-activities-symbolic", "celebration", fluent: 0xF0189, filled: 0xF0189)
+        add("figure.fencing",                        "\u{E7FC}", "applications-games-symbolic", "sports", fluent: 0x0EEDC, filled: 0x0EEDC)
+        add("point.topleft.down.to.point.bottomright.curvepath", "\u{E9D2}", "view-wrapped-symbolic", "timeline", fluent: 0x0E637, filled: 0x0E644)
+        add("questionmark.square.dashed",            "\u{E9CE}", "dialog-question-symbolic", "help_outline", fluent: 0x0F63D, filled: 0x0F647)
+        add("exclamationmark.arrow.triangle.2.circlepath", "\u{E7BA}", "dialog-warning-symbolic", "sync_problem", fluent: 0x0E113, filled: 0x0E113)
+        add("questionmark.square",                                  nil       , "dialog-question-symbolic", "help_center", fluent: 0x0F638, filled: 0x0F642)
+        return table
+    }()
 }
