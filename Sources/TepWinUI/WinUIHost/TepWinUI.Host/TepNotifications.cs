@@ -156,7 +156,7 @@ internal static class TepNotifications
                 AppNotificationManager.Default.Show(new AppNotification(Payload(shown)) { Tag = Tag(shown.Id), SuppressDisplay = shown.IsQuiet });
                 break;
             case "schedule" when command.Notification is { } planned:
-                Cancel([planned.Id]);
+                Cancel(new[] { planned.Id });
                 Plan(planned);
                 break;
             case "cancel":
